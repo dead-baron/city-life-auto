@@ -202,7 +202,10 @@ export function keyBoard(w = 32, d = 32, tier = 1) {
 }
 
 // ---- the bathroom --------------------------------------------------------------------------------------------------
-// the shower: its tray, the tiled back, the head; a curtain half drawn in a cheap one, glass posts in a good one
+// the shower: its tray, the tiled back, the head; a curtain pulled back to one end in a cheap one, a glass panel along
+// one side in a good one. Nothing across its front - the side the camera looks in from - so whoever is showering is seen
+// (the owner, 12-02: "make sure the showers don't have shower walls blocking the view inside the shower"; the curtain
+// half across the front and the good one's glass door hid them)
 export function shower(w = 64, d = 32, tier = 1) {
   const P = L4(tier), m = new Vox(w, d, 64);
   const tray = m.mat({ ramp: R('#eef0f2'), k: 4 }), tile = m.mat({ ramp: R(tier >= 2 ? '#d8e4ea' : '#c8ccc4'), k: 3, shade: (x, y, z) => (Math.round(x) % 6 === 0 || Math.round(z) % 6 === 0 ? -0.7 : 0) });
@@ -210,13 +213,12 @@ export function shower(w = 64, d = 32, tier = 1) {
   m.box(1, 1, 0, w - 1, d - 1, 3, tray); m.box(1, 1, 3, w - 1, 4, 60, tile);
   m.box(w / 2 - 1, 4, 50, w / 2 + 1, 10, 52, chrome); m.box(w / 2 - 3, 8, 47, w / 2 + 3, 12, 50, chrome);
   m.box(w / 2 - 1, d / 2 - 1, 2, w / 2 + 1, d / 2 + 1, 3, drain);
-  if (tier <= 1) {
-    const cur = m.mat({ ramp: R(tier ? '#6aa0c8' : '#c8c8b0'), k: 3, shade: (x) => (Math.round(x) % 4 === 0 ? -0.8 : 0) });
-    m.box(1, d - 3, 58, w - 1, d - 2, 59, chrome); m.box(1, d - 3, 8, Math.round(w * 0.4), d - 2, 58, cur);
-  } else {
+  if (tier <= 1) {   // (the rail across the top; the curtain bunched at the left end, its folds)
+    const cur = m.mat({ ramp: R(tier ? '#6aa0c8' : '#c8c8b0'), k: 3, shade: (x) => (Math.round(x) % 2 === 0 ? -0.8 : 0) });
+    m.box(1, d - 3, 58, w - 1, d - 2, 59, chrome); m.box(1, d - 6, 10, 6, d - 2, 58, cur);
+  } else {   // (a glass panel down the right side, front to back, its chrome edge; the front open)
     const gl = m.mat({ ramp: R('#cfe6ee', 5, 3), k: 3, flag: F_GLASS | F_NOCAST });
-    for (const x of [1, w - 2]) m.box(x, d - 3, 3, x + 1, d - 1, 58, chrome);
-    m.box(1, d - 3, 57, w - 1, d - 1, 58, chrome); m.box(Math.round(w * 0.55), d - 2, 4, w - 2, d - 1, 56, gl);
+    m.box(w - 3, 4, 3, w - 2, d - 1, 56, gl); m.box(w - 3, d - 2, 3, w - 1, d - 1, 58, chrome); m.box(w - 3, 4, 56, w - 1, d - 1, 58, chrome);
   }
   void P;
   return m;
