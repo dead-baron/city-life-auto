@@ -146,6 +146,15 @@ export function update(m) {
     if (T.h !== G.h) { G.h = T.h; G.shown.clear(); G.queue.length = 0; G.fly = null; }   // (a new hand: the last swept away)
     const have = (s) => { const q = G.shown.get(`${s.h}:${s.i}`); return (q && (s.flip ? q.c === s.c : true)) || (G.fly && G.fly.s.h === s.h && G.fly.s.i === s.i && !s.flip); };
     G.queue = dealOrder(T).filter((s) => !have(s));
+  } else if (T.g === 'th') {
+    if (T.n !== G.h) { G.h = T.n; G.seen = new Map(); }   // (a new hand: the last swept away)
+    G.seen ||= new Map();
+    let k = 0;
+    const now = performance.now() / 1000;
+    T.board.forEach((c, i) => { const key = `b${i}:${c}`; if (!G.seen.has(key)) { G.seen.set(key, now + 0.18 * k++); } });
+    T.seats.forEach((S, i) => S && S.cards.forEach((c, j) => { const key = `s${i}:${j}:${c}`; if (!G.seen.has(key)) G.seen.set(key, now + 0.06 * k++); }));
+    G.turnAt = now; G.leftAt = T.left;
+    if (T.turn === T.me && T.turn >= 0 && (!was || was.turn !== T.turn || was.n !== T.n)) G.o.sfx('click', 0.5);   // (your turn)
   } else if (T.g === 'rou' && T.h !== G.h) {
     const first = G.h < 0;
     G.h = T.h;
@@ -160,16 +169,17 @@ export function update(m) {
 // ---- the choices: the menu's own, as buttons ------------------------------------------------------------------------
 const LABEL = { 'cs:deal': 'DEAL', 'cs:hit': 'HIT', 'cs:stand': 'STAND', 'cs:double': 'DOUBLE', 'cs:stake': 'STAKE', 'cs:num': 'RANDOM #', 'cs:floor': 'FLOOR', close: 'LEAVE',
   'cs:rb:red': 'RED', 'cs:rb:black': 'BLACK', 'cs:rb:odd': 'ODD', 'cs:rb:even': 'EVEN', 'cs:rb:low': '1-18', 'cs:rb:high': '19-36', 'cs:rb:d1': '1-12', 'cs:rb:d2': '13-24', 'cs:rb:d3': '25-36', 'cs:rb:n': 'MY #' };
-const HOT = { KeyH: 'cs:hit', KeyS: 'cs:stand', KeyD: 'cs:double' };
+const HOT = { KeyH: 'cs:hit', KeyS: 'cs:stand', KeyD: 'cs:double' }, HOT_TH = { KeyC: 'cs:th:c', KeyF: 'cs:th:fold', KeyR: 'cs:th:raise' };
 const busy = () => !!(G && (G.queue.length || G.fly || spinning()));
 function spinning() { return !!(G && G.T && G.T.g === 'rou' && G.wheel.at > 0); }
 function buttons() {
   if (!G || !G.m) return [];
   const T = G.T, rou = T && T.g === 'rou', list = [];
   for (const q of G.m.opts) {
-    if (!(q.id in LABEL)) continue;
+    const th = q.id.startsWith('cs:th:');
+    if (!(q.id in LABEL) && !th) continue;
     if (busy() && q.id !== 'close' && q.id !== 'cs:floor') continue;   // (while the cards are going out or the wheel turns: wait)
-    let t = LABEL[q.id];
+    let t = th ? thLabel(q) : LABEL[q.id];
     if (q.id === 'cs:deal') t = `DEAL ${money(T.stake)}`;
     if (q.id === 'cs:stake') t = `STAKE ${money(T.stake)}`;
     if (q.id === 'cs:rb:n') t = `BET ON ${T.num}`;
@@ -177,7 +187,8 @@ function buttons() {
   }
   // roulette: the outside bets are boxes on the layout itself, the rest along the bottom; blackjack: one row
   if (rou) for (const b of list) { const Z = BOXES[b.id]; if (Z) Object.assign(b, Z); }
-  const rows = [list.filter((b) => b.w === undefined)];
+  const rows = [];   // (as many rows as it takes, each fitted across)
+  for (const b of list.filter((q) => q.w === undefined)) { const row = rows[rows.length - 1], w = textW(b.t) + 8; if (!row || row.reduce((n, q) => n + textW(q.t) + 11, 0) + w > W - 6) rows.push([b]); else row.push(b); }
   let y = H - 13 * rows.length - 2;
   for (const row of rows) {
     const w0 = row.reduce((s, b) => s + textW(b.t) + 8 + 3, -3);
@@ -187,8 +198,15 @@ function buttons() {
   }
   return [...rows.flat(), ...list.filter((b) => b.box)];   // (the bottom row first: what the arrows start on)
 }
+// hold'em's choices, short: the server's own words (Call $20, Raise to $80, All in ($400) ...)
+function thLabel(q) {
+  const id = q.id;
+  if (id === 'cs:th:stand') return 'STAND UP';
+  if (id === 'cs:th:sit') return `SIT DOWN ${String(q.label).match(/\$[\d,]+/) ? String(q.label).match(/\$[\d,]+/)[0] : ''}`.trim();
+  return String(q.label).toUpperCase().replace(/\s*\(.*\)$/, (m) => (id === 'cs:th:allin' ? m.toUpperCase().replace(/[()]/g, '') : ''));
+}
 function hot(code, B, go = false) {
-  const id = HOT[code] || (code === 'Enter' ? 'cs:deal' : null), b = id && B.find((q) => q.id === id);
+  const id = (G.T && G.T.g === 'th' ? HOT_TH : HOT)[code] || (code === 'Enter' ? 'cs:deal' : null), b = id && B.find((q) => q.id === id || q.id.startsWith(id));
   if (b && go) press(b);
   return !!b;
 }
@@ -248,7 +266,7 @@ function draw() {
   fitScreen(G.cv, g, W, H, false);
   room(g);
   if (!G.T) { text(g, 'TAKING A SEAT...', W / 2, H / 2, '#fff', 1, 'c'); return; }
-  if (G.T.g === 'bj') drawBJ(g); else drawRou(g);
+  if (G.T.g === 'bj') drawBJ(g); else if (G.T.g === 'th') drawTH(g); else drawRou(g);
   // the croupier's word: the server's line, under the title
   const sub = G.m && G.m.sub ? String(G.m.sub) : '';
   if (sub && !busy()) { const s = sub.length > 60 ? `${sub.slice(0, 58)}..` : sub; panel(g, 4, 2, textW(s) + 8, 11); text(g, s.toUpperCase(), 8, 5, '#f4e6b0'); }
@@ -375,4 +393,57 @@ function boxDraw(g, b, on) {
   g.fillStyle = red ? '#b8222a' : black ? '#16161c' : FELT[2]; g.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
   if (!red && !black) text(g, b.t, b.x + b.w / 2, b.y + 3, b.dis ? '#777' : '#f4f0e4', 1, 'c', false);
   if (on) { g.strokeStyle = '#ffd24a'; g.lineWidth = 1; g.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
+}
+
+// ---- Texas hold'em ------------------------------------------------------------------------------------------------------
+// the six seats round an oval table, yours at the bottom; the board and the pot in the middle
+const OV = { x: 128, y: 66, rx: 96, ry: 40 };
+export function thSeat(n, i, me) {
+  const k = ((i - Math.max(0, me) + n) % n), a = Math.PI / 2 + (k / n) * Math.PI * 2;
+  return { x: Math.round(OV.x + Math.cos(a) * (OV.rx + 4)), y: Math.round(OV.y + Math.sin(a) * (OV.ry + 4)) };
+}
+function drawTH(g) {
+  const T = G.T, n = T.seats.length, now = performance.now() / 1000;
+  // the table: an oval of felt in its padded rail
+  for (let y = -OV.ry - 6; y <= OV.ry + 6; y++) { const h = Math.round((OV.rx + 6) * Math.sqrt(Math.max(0, 1 - (y / (OV.ry + 6)) ** 2))); g.fillStyle = RAIL; g.fillRect(OV.x - h, OV.y + y, h * 2, 1); }
+  for (let y = -OV.ry; y <= OV.ry; y++) { const h = Math.round(OV.rx * Math.sqrt(Math.max(0, 1 - (y / OV.ry) ** 2))); for (let x = -h; x < h; x++) { g.fillStyle = FELT[(hash(x, y, 9) & 7) === 0 ? 2 : 1]; g.fillRect(OV.x + x, OV.y + y, 1, 1); } }
+  // the board: five places, the cards turned in as they come
+  for (let i = 0; i < 5; i++) {
+    const x = OV.x - 34 + i * 14, y = OV.y - 12, c = T.board[i];
+    if (c === undefined) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x, y, CW, CH); continue; }
+    const t0 = G.seen && G.seen.get(`b${i}:${c}`), f = t0 === undefined ? 1 : Math.max(0, Math.min(1, (now - t0) / 0.25));
+    if (f > 0) drawCard(g, x, y, f < 0.5 ? -1 : c, f >= 1 ? 1 : Math.max(0.1, Math.abs(1 - 2 * f)));
+  }
+  if (T.pot) { const t = `POT ${money(T.pot)}`; chips(g, OV.x - textW(t) / 2 - 8, OV.y + 10, T.pot); text(g, t, OV.x, OV.y + 7, '#ffe98a', 1, 'c'); }
+  // every seat
+  T.seats.forEach((S, i) => {
+    const P = thSeat(n, i, T.me), mine = i === T.me, turn = i === T.turn;
+    if (!S) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(P.x, P.y, 12, 5, 0, 0, 6.29); g.fill(); return; }
+    const dim = S.folded ? 0.45 : 1;
+    g.globalAlpha = dim;
+    // (its cards turned in toward the middle of the table, its bet nearer still - as at a real table)
+    // (the head and foot of the table: turned in toward the middle; the sides: on the far side of the name, the bet
+    // toward the middle - so two seats on one side keep apart)
+    const mid = Math.abs(P.x - OV.x) < 20, cx = mid ? P.x : P.x, cy = mid ? P.y + (OV.y - P.y) * 0.5 : P.y < OV.y ? P.y - 11 : P.y + 27;
+    S.cards.forEach((c, j) => {
+      const t0 = G.seen && G.seen.get(`s${i}:${j}:${c}`), f = t0 === undefined ? 1 : Math.max(0, Math.min(1, (now - t0) / 0.2));
+      if (f > 0) drawCard(g, cx - 13 + j * 13, cy - 8, c, 1);
+    });
+    g.globalAlpha = 1;
+    const name = String(S.name).toUpperCase().slice(0, 10);
+    panel(g, P.x - 24, P.y - 2, 48, 18, turn ? '#ffd24a' : mine ? '#c8a050' : '#5a4a30', turn ? 'rgba(60,44,8,.95)' : 'rgba(8,10,24,.9)');
+    text(g, name, P.x, P.y + 1, mine ? '#ffd24a' : '#fff', 1, 'c');
+    text(g, S.folded ? 'FOLDED' : S.allin ? 'ALL IN' : money(S.stack), P.x, P.y + 9, S.folded ? '#888' : S.allin ? '#ff8a7a' : '#9fe29a', 1, 'c');
+    if (turn && T.left > 0) {   // (how long they have: a bar under the name running down)
+      const left = Math.max(0, G.leftAt - (now - G.turnAt)), w = Math.round(44 * Math.min(1, left / T.turnS));
+      g.fillStyle = left < 6 ? '#ff6a5a' : '#ffd24a'; g.fillRect(P.x - 22, P.y + 17, w, 2);
+    }
+    if (S.bet) {   // (beside its cards at the head and foot of the table; toward the middle at the sides)
+      const bx = mid ? Math.round(cx) + 26 : Math.round(P.x + (OV.x - P.x) * 0.42), by = mid ? Math.round(cy) + 2 : P.y + 8;
+      chips(g, bx, by, S.bet); text(g, money(S.bet), bx, by + 3, '#f4f0e4', 1, 'c');
+    }
+    if (i === T.btn) { g.fillStyle = '#f4f0e4'; g.beginPath(); g.arc(P.x + 28, P.y - 4, 4, 0, 6.29); g.fill(); text(g, 'D', P.x + 28, P.y - 6, INK, 1, 'c', false); }
+  });
+  if (T.me < 0) banner(g, W, OV.y + 18, `BUY IN FOR ${money(T.buyIn)} - YOUR CHIPS COME BACK AS CASH`, '#fff');
+  else if (T.done && T.line) banner(g, W, OV.y + 18, String(T.line).toUpperCase().slice(0, 50), '#9fe29a');
 }
