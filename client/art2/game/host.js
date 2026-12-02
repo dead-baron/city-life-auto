@@ -73,6 +73,26 @@ import { SPECIES, APOSE } from '../../../shared/fauna.js';
 import { WEAPONS, BLADE_COLORS, hexRgb } from '../../../shared/items.js';
 const BOOM_I = WEAPONS.boomtest.i, BOOM_COL = [1, 0.62, 0.24], BOOM_LIFT = 6, BOOM_SIDE_Y = 0.3;   // (BOOM_SIDE_Y: seen from the side, a figure's two arms are drawn near its middle line - the far and the near hand are not a body's width apart down the screen)   // (BOOM_LIFT: the glow raised in depth only - y and z0 both - so the hand's own arm doesn't cover it)
 const BOOM_HANDS = { idle: [2, 8, 12], aim: [12, 3, 24], back: [1, 7, 18], punch: [[5, 4, 23], [12, 3, 25], [16, 2, 25]] };
+// walking and running: each hand swings against its leg as the people's art does (art2/people.js gait: GAIT's stance
+// travel Ss, swing back Sb / forward Sf, stance share duty and arm swing, by gait level walk0-walk3); a run carries the
+// hands higher, arms bent (the owner, 12-02: the flames "stay in the center of the player where the flames would be if
+// the player was idling" while walking or running)
+const BOOM_GAIT = [{ Ss: 16, Sb: 8, Sf: 8, duty: 0.6, arm: 7, run: 0 }, { Ss: 12, Sb: 10, Sf: 8, duty: 0.42, arm: 6, run: 1 }, { Ss: 14, Sb: 13, Sf: 10, duty: 0.36, arm: 7, run: 1 }, { Ss: 16, Sb: 16, Sf: 11, duty: 0.32, arm: 8.5, run: 1 }];
+export function boomGaitHand(pose, frame, right, out = [0, 0, 0]) {
+  const G = BOOM_GAIT[+pose[4] || 0] || BOOM_GAIT[0], ph = ((frame % 6) + 6) % 6 / 6, q = (ph + (right ? 0.5 : 0)) % 1;
+  // the leg on the hand's side: forward (+) or back (-) of the hips, through its stance and its swing
+  let y;
+  if (q < G.duty) y = G.Ss * (0.5 - q / G.duty);   // (planted: carried back under the body)
+  else {   // (swung forward again: a run's foot first goes up behind, then reaches out - people.js gait's swing path)
+    const u = (q - G.duty) / (1 - G.duty), K = G.run ? [[0, -G.Ss / 2], [0.22, -G.Sb], [0.55, -G.Sb * 0.1], [0.8, G.Sf], [1, G.Ss / 2]] : [[0, -G.Ss / 2], [1, G.Ss / 2]];
+    let i = 1; while (i < K.length - 1 && u > K[i][0]) i++;
+    y = K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]);
+  }
+  const sw = Math.max(-1.2, Math.min(1.2, -y / (G.run ? (G.Sb + G.Sf) / 2 : G.Ss / 2))) * G.arm;
+  const I = BOOM_HANDS.idle;
+  out[0] = I[0] + sw; out[1] = G.run ? I[1] - 1 : I[1]; out[2] = G.run ? I[2] + 5 + Math.max(0, sw) * 0.8 : I[2] + Math.abs(sw) * 0.25;
+  return out;
+}
 import { flagPose, flagWind, flagSprite, FLAG_LIFTS, FLAG_DIRS, FLAG_FRAMES, umbrellaStyle, umbrellaSprite, umbrellaShape, parachuteSprite, fountainSprite, FOUNTAIN_FRAMES, FOUNTAIN_S, partSprite, handGlow } from './liveart.js';   // (flags in the wind, umbrellas' canopies, fountains' water)
 const PLASMA_I = WEAPONS.plasma.i;   // (the plasma blade: its light in the hand, _lights)
 
@@ -2064,10 +2084,11 @@ export class World2 {
     const a = p.ra || 0, ca = Math.cos(a), sa = Math.sin(a), o = this.opts, E = this.E;
     const punch = ppose === 'punch', fr = punch ? pf % 3 : 0, side = punch && pf >= 3 ? -1 : 1;
     const H = punch ? BOOM_HANDS.punch[fr] : ppose === 'aim' || ppose === 'aimw' ? BOOM_HANDS.aim : BOOM_HANDS.idle;
+    const walk = !punch && typeof ppose === 'string' && ppose.startsWith('walk');   // (walk0-walk3: the hands swing - boomGaitHand)
     const fl = Math.floor(now * 9 + p.id) & 1;
     o.alpha = 1; o.flash = 0; o.xray = false; o.shadow = false; o.tint = null; o.flipX = false; o.air = true;
     for (const s of [1, -1]) {
-      const thrown = punch && s === side, h = thrown ? H : punch ? BOOM_HANDS.back : H, k = thrown && fr > 0 ? 2 : fl;
+      const thrown = punch && s === side, h = thrown ? H : punch ? BOOM_HANDS.back : walk ? boomGaitHand(ppose, pf, s > 0, s > 0 ? this._bgR || (this._bgR = [0, 0, 0]) : this._bgL || (this._bgL = [0, 0, 0])) : H, k = thrown && fr > 0 ? 2 : fl;
       const x = p.rx + ca * h[0] - sa * h[1] * s, y = p.ry + sa * h[0] + ca * h[1] * s * BOOM_SIDE_Y, key = this._conv(`bhand|${k}`, () => handGlow(k), true);
       if (key) { E.drawSprite(key, x, y + BOOM_LIFT, z0 + h[2] + BOOM_LIFT, o); this.n.drawn++; }
       const L = this.boomL[this.nBoomL] || (this.boomL[this.nBoomL] = [0, 0, 0, 0, 0]);
