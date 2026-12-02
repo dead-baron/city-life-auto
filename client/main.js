@@ -514,7 +514,7 @@ function onText(m) {
       if (!!m.devMode !== !!S.devMode) { S.devMode = !!m.devMode; setupDev(); if (topOverlay() === 'devpw' && S.devMode) closeOverlay('devpw'); requestPlayers(); if (S.devMode && S.openDevOnEnter) { S.openDevOnEnter = false; openOverlay('dev'); } }
       { const g = document.getElementById('dev-god'); if (g) g.classList.toggle('on', !!m.god); }
       break;
-    case 'menu': S.hud.openMenu(m); if (m.ad) adsFor(m.ad); break;   // (a counter, a shop, someone to talk to - and the first-time experience's question: m.ask; the job computer's ad: client/ads.js)
+    case 'menu': if (m.table || S.cardsOpen) { cardTable(m); break; } S.hud.openMenu(m); if (m.ad) adsFor(m.ad); break;   // (a counter, a shop, someone to talk to - and the first-time experience's question: m.ask; the job computer's ad: client/ads.js)
     case 'ftue': loadFtue().then((f) => f.onMsg(m)).catch(() => {}); break;   // the first-time experience: the arrival, the first goal's end, a first-time moment (client/ftue.js)
     case 'look': S.look = { x: m.x, y: m.y, t0: performance.now(), dur: (m.s || 6) * 1000, px: null, py: null }; break;   // (a telescope: the view swings out there a while)
     case 'stars': S.stars = { what: m.what, seed: m.seed | 0, dur: m.s || 9, t0: performance.now(), px: null, py: null }; if (!drawStarView) import('./stargaze.js').then((mod) => { drawStarView = mod.drawStarView; }).catch((e) => console.warn('[stargaze]', e)); break;   // (the observatory: the night sky through the eyepiece)
@@ -560,6 +560,19 @@ function onText(m) {
     case 'chat': case 'emote': case 'chatstate': case 'chatsay': case 'modres': case 'contacts': case 'inbox': case 'acct': case 'admin': case 'agegate': launchCall('msg', m); break;   // (the launch foundation: client/chat.js, account.js)   // the fires on the ground near you: grass, a dumpster, a kitchen (H68: firefighter.js)
     default: break;
   }
+}
+
+// A casino's blackjack or roulette played at its table, on its own screen (client/cardtable.js; server casino.js
+// tableView): the menu's choices as its buttons. A menu without a table (back to the floor): the screen closed, that menu.
+function cardTable(m) {
+  const mod = S.arcadeMod && S.arcadeMod.release ? S.arcadeMod : null;
+  if (!m.table) { S.cardsOpen = false; if (mod) mod.release(); if (topOverlay() === 'arcade') closeOverlay('arcade'); S.hud.openMenu(m); return; }
+  S.cardsM = m;
+  if (S.cardsOpen && mod && topOverlay() === 'arcade') { mod.update(m); return; }
+  S.cardsOpen = true; if (S.hud.menuOpen) S.hud.closeMenu();
+  openOverlay('arcade'); $('arc-hint').textContent = input.device === 'touch' ? 'Tap ✕ to leave the table' : 'Esc / B to leave the table';
+  import('./cardtable.js').then((c) => { S.arcadeMod = c; if (topOverlay() === 'arcade') c.start({ m: S.cardsM, send: (opt) => send({ t: 'menu', poi: m.poi, opt }), close: () => closeOverlay('arcade'), sfx }); })
+    .catch((e) => { console.warn('[cards]', e); S.cardsOpen = false; closeOverlay('arcade'); S.hud.openMenu(m); });
 }
 
 function ent(id, kind) {
