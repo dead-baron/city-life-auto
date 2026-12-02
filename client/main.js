@@ -21,7 +21,7 @@ import { initInput, sample, input, takeNumberPick, tabHeld, tabDown, cancelTabTa
 import { GroundCache, drawOverheadProp, debrisColors, lampHead, interiorArt, drawShopDoor } from './render/tiles.js';
 import { PROP_SIZES } from '../shared/prefab-data.js';
 import { atlas, loadAtlas, loadGlowSheets, loadInteriorArt, drawVehicle, drawVehicleShadow, drawVehicleWreck, drawCrate, drawBag, pedSprite, PED_BOX, vehicleSide } from './render/sprites.js';
-import { FX, windowMuzzle, drawLeans, afloatUnder, trailSteps } from './render/fx.js';
+import { FX, windowMuzzle, drawLeans, afloatUnder, trailSteps, WATER_RING, waterRing } from './render/fx.js';
 import { Booms } from './render/boom.js';          // explosions, run over, onto the hood (tasks #363, #361)
 import { Campfires } from './render/campfx.js';     // the campfires' embers, flares and glow (task #360)
 import { HUD, fitLine } from './hud.js';
@@ -1562,7 +1562,7 @@ function drawArt2Marks(F) {
   g.save();
   g.lineWidth = 2;
   for (const t of fx.tracers) { g.strokeStyle = t.color + (1 - t.t / 0.08).toFixed(2) + ')'; g.beginPath(); g.moveTo(t.x1, t.y1); g.lineTo(t.x2, t.y2); g.stroke(); }
-  for (const r of fx.rings) { const k = r.t / r.max; g.strokeStyle = r.color + (1 - k).toFixed(2) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(r.x, r.y, r.r * (0.3 + k), 0, 6.28); g.stroke(); }
+  for (const r of fx.rings) { const k = r.t / r.max; if (r.color === WATER_RING) { waterRing(g, r.x, r.y, r.r * (0.3 + k), 1 - k, (r.x | 0) ^ (r.y | 0)); continue; } g.strokeStyle = r.color + (1 - k).toFixed(2) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(r.x, r.y, r.r * (0.3 + k), 0, 6.28); g.stroke(); }
   fx.drawArcs(g);   // (blade streaks)
   for (const c of fx.chunks) {
     if (!c.on || !c.img) continue;
