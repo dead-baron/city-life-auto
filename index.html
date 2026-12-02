@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>City Life Auto</title>
+<meta name="description" content="City Life Auto - a top-down multiplayer extraction life-sim sandbox in your browser. No download, play as a guest instantly.">
+<!-- the share card (social links, chat previews): the lit logo over the city at night - tools/build_logo.py -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="City Life Auto">
+<meta property="og:description" content="A free multiplayer top-down city sandbox in your browser - drive, work, hustle and explore with everyone online. No download.">
+<meta property="og:url" content="https://deadbaron.com/city-life-auto/">
+<meta property="og:image" content="https://deadbaron.com/city-life-auto/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The City Life Auto neon sign lit over the city at night">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="City Life Auto">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="assets/fonts/CLAPixel-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/CLAPixel-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="client/style.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="world" class="hidden"></canvas>
+  <canvas id="view"></canvas>
+
+  <!-- the HUD, Direction A (the owner's SNES pad, 2026-11-12; the zone map: the same rules on every screen). Top left the
+       world: the minimap, the clock under it, the status chips (the debug button quiet beside them). Top centre the
+       objective as one line (a tap opens the job / quit) and at most two notices under it, gone after a few seconds. Top
+       right you: one row of system buttons - phone, map, chat, menu - and one plate: health, the vest's armor when you
+       wear one, stamina while it matters, the cash and the stars. The middle clear; on touch the move stick bottom left
+       and the action cluster bottom right (client/touchslots.js), the cards and the prompt between the thumbs (above
+       them upright); with a keyboard or a pad the prompt bottom centre with the key's own glyph and what you hold bottom
+       right. Every panel navy with a gold rim, square, a hard shadow; CLA Pixel everywhere (client/style.css) -->
+  <div id="hud" class="hidden">
+    <div id="hud-tl">
+      <div id="radar-wrap"><canvas id="radar" width="168" height="168"></canvas></div>
+      <div id="rclock"><i id="rc-tod" class="ic" data-ic="sun"></i><span id="rc-time"></span><i id="rc-wx" class="ic hidden" data-ic="rain"></i></div>
+      <button id="b-dev" type="button" aria-label="Debug menu" title="Debug menu (`)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5 7.5 4.5M15 6.5l1.5-2"/><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 11v9M3 10l4 2M21 10l-4 2M3 18l4-2M21 18l-4-2M2.5 14H7M17 14h4.5"/></svg></button>
+      <div id="status"></div>
+    </div>
+    <div id="hud-tc">
+      <div id="job" class="hidden"></div>
+      <div id="hud-msg">
+        <div id="trainbar" class="hidden"><b id="tb-where"></b><div class="rob-bar hidden" id="tb-crack"><i id="tb-fill"></i></div><span id="tb-next"></span></div>
+      </div>
+      <div id="toasts"></div>
+    </div>
+    <div id="hud-tr">
+      <div id="hud-btns"><button id="b-phone" class="rbtn" type="button" aria-label="Phone" title="Phone (P)"><i class="ic" data-gl="smartphone"></i><span class="kchip kbm-only">P</span></button><button id="b-map" class="rbtn" type="button" aria-label="Map" title="Map (M)"><i class="ic" data-gl="map"></i><span class="kchip kbm-only">M</span></button><button id="b-chat" class="rbtn" type="button" aria-label="Chat" title="Chat (T)"><i class="ic" data-gl="message-circle-more"></i><span class="kchip kbm-only">T</span></button><button id="b-emo" class="rbtn" type="button" aria-label="Emotes" title="Emotes (B)"><i class="ic" data-gl="smile"></i><span class="kchip kbm-only">B</span></button><button id="b-bag" class="rbtn" type="button" aria-label="Bag" title="Bag (I)"><i class="ic" data-gl="backpack"></i><span class="kchip kbm-only">I</span></button><button id="b-menu" class="rbtn" type="button" aria-label="Menu" title="Menu (Esc)"><i class="ic" data-gl="menu"></i><span class="kchip kbm-only">ESC</span></button></div>
+      <div id="hud-stat">
+        <div id="vitals">
+          <div class="vrow hp"><i class="ic" data-ic="heart"></i><span class="vl">Health</span><div class="vbar"><div id="hp-lag" class="lag"></div><div id="hp-fill" class="fill hp"></div></div><b id="hp-n">100</b></div>
+          <div class="vrow ar hidden" id="ar-row"><i class="ic" data-ic="shield"></i><span class="vl">Armor</span><div class="vbar"><div id="ar-fill" class="fill ar"></div></div><b id="ar-n">0</b></div>
+          <div class="vrow st"><i class="ic" data-ic="bolt"></i><span class="vl">Stamina</span><div class="vbar"><div id="st-fill" class="fill st"></div></div><b id="st-n">100</b></div>
+        </div>
+        <div id="purse">
+          <div id="money"><span id="cash">$0</span><span id="cash-up" aria-hidden="true"></span><span id="hot" class="hidden"></span></div>
+          <div id="stars"></div>
+          <div id="bank"><i class="ic" data-ic="bank"></i><span id="bank-n">$0</span></div>
+        </div>
+      </div>
+      <div id="vchip" class="hidden"></div>
+      <div id="clock"></div>
+    </div>
+    <div id="weapon"><i id="w-swap" class="ic touch-only" data-gl="chevron-right"></i><div id="w-icon"></div><i id="w-glyph" class="ic" aria-hidden="true"></i><div id="w-info"><div id="w-name">Fists</div><div id="w-ammo"></div></div><div id="w-quick"></div></div>
+    <div id="qbar" class="kbm-only" aria-label="Quick bar"></div>
+    <div id="hud-low"><div id="cruiser-hint" class="hidden"></div><div id="ftue-line" class="off" aria-live="polite"></div><div id="helpbox" class="off" aria-live="polite"></div><div id="rob" class="hidden"><b>ROBBERY</b><div class="rob-bar"><i id="rob-fill"></i></div><span id="rob-take"></span></div></div>
+    <div id="hints" class="off"></div>
+    <div id="edgewarn" class="hidden"></div>
+    <div id="w-carry"></div>
+    <div id="fishbar" class="bigkey hidden"></div>
+    <div id="fishspot" aria-hidden="true"></div>
+    <div id="net"></div>
+  </div>
+
+
+  <div id="touch" class="hidden">
+    <div id="zone-l"></div>
+    <div id="stick-l" class="stick"><div class="knob"></div></div>
+    <!-- chat by the thumb (the owner, 11-12: the top row was a stretch): a tap the chat sheet - in the bottom band beside
+         the move stick on its side, over the move stick's zone upright (client/main.js); the emotes' button beside it
+         (the owner, 11-13: emotes apart from chat - a tap the emote picker: client/emotes.js) -->
+    <button id="b-talk" type="button" aria-label="Chat" title="Chat"><i class="ic" data-gl="message-circle-more"></i></button>
+    <button id="b-emote" type="button" aria-label="Emotes" title="Emotes"><i class="ic" data-gl="smile"></i></button>
+    <!-- one button per action; client/touchslots.js puts the ones what you're doing needs in their slots (shared/controls.js TOUCH_STATES) -->
+    <div id="tbtns">
+      <div id="stick-r" class="stick" data-b="stick"><div class="ring"></div><div class="knob"><i class="ic" data-gl="crosshair"></i></div><span class="lbl">AIM</span></div>
+      <button data-b="fire">FIRE</button>
+      <button data-b="dive">ROLL</button>
+      <button data-b="action">ACT</button>
+      <button data-b="vehicle">CAR</button>
+      <button data-b="throw">THROW</button>
+      <button data-b="block">BLOCK</button>
+      <button data-b="reload">RELOAD</button>
+      <button data-b="horn">HORN</button>
+      <button data-b="sprint">GALLOP</button>
+      <button data-b="climb">CLIMB</button>
+      <button data-b="descend">DOWN</button>
+      <button data-b="use">ITEMS</button>
+      <button data-b="light" id="b-light">LIGHT</button>
+      <button data-b="cruiser" id="b-cruiser">COP CAR</button>
+      <button data-b="firetog" id="firetog" class="lit" title="Aim stick fires when pushed all the way">FIRE ON</button>
+      <button data-b="dev" id="dev-btn" class="hidden">DEV</button>
+    </div>
+  </div>
+
+  <div id="interior" class="hidden"><canvas id="int-cv"></canvas><button id="int-open">▲ Front desk</button></div>
+  <div id="jail" class="hidden"><h2>IN A CELL</h2><p id="j-at"></p><p id="j-time"></p><button id="j-bail" class="sbtn"></button><small id="j-note"></small></div>
+  <div id="wheel" class="hidden"></div>
+  <div id="wpick" class="hidden"></div>
+  <div id="wwheel" class="hidden"></div>
+  <div id="spec-pad" class="hidden"></div>
+  <div id="spec" class="hidden"></div>
+  <div id="arcade" class="hidden"><div class="arc-frame"><canvas id="arc-cv" width="256" height="224"></canvas><div id="arc-hint">Esc / B to leave the cabinet</div><button id="arc-x" class="x" type="button" aria-label="Leave the game">✕</button></div></div>
+  <!-- a counter, a shop, someone to talk to (client/hud.js openMenu; UI-10 after UIC-16 and UIC-18): docked at the foot -
+       a few lines with no prices are a conversation (who, what they say, the answers numbered), a shop has your wallet in
+       its head and, with guns, their damage and range and a tab for each kind -->
+  <div id="menu" class="hidden"><div class="panel"><div class="mhead"><span id="m-face" class="ic"></span><h2 id="m-title"></h2><span id="m-wallet"></span><button id="m-close" aria-label="Close"><i class="ic" data-ic="close"></i></button></div><p id="m-sub"></p><div id="m-board" class="hidden"></div><div id="m-money"></div><div id="m-tabs" class="tabs hidden" role="tablist"></div><div id="m-opts"></div><p id="m-foot"></p></div></div>
+
+  <div id="death" class="hidden"><h1 id="d-title">WASTED</h1></div>   <!-- (the panel and its map: client/deathscreen.js) -->
+  <div id="district"></div>
+
+  <div id="dev" class="hidden"></div>
+  <!-- the title screen (UIC-08): the logo; while the city loads its "Connecting..." line, the bar and a rotating tip
+       (client/titlescreen.js); then the menu - PLAY, CHARACTER and SETTINGS, the graphics you're on - with your card
+       bottom left (the sign-in slot on it) and who's online bottom right -->
+  <div id="title" class="loading">
+    <!-- the neon sign (the owner's logo): switched off here, its lit layers added and switched on by client/titlelogo.js -->
+    <div id="logo" role="img" aria-label="City Life Auto"><img class="lg-off" src="assets/logo/unlit.webp" width="1120" height="730" alt=""></div>
+    <div id="t-status" role="status">Connecting...</div>
+    <div id="t-off" class="hidden" role="status" aria-live="polite"></div>
+    <div id="t-load"><div id="t-warm" class="pbar"><i></i></div><p id="t-tip"></p></div>
+    <div id="t-buttons">
+      <button id="t-resume" class="hidden"><i class="t-tri"></i>RESUME</button>
+      <button id="play" disabled><i class="t-tri"></i>PLAY</button>
+      <button id="practice">PRACTICE OFFLINE</button>
+    </div>
+    <div id="t-row2"><button id="t-char" class="btn" disabled><i class="t-cav ic" data-ic="user"></i>CHARACTER</button><button id="t-settings" class="btn"><i class="ic" data-ic="settings"></i>SETTINGS</button></div>
+    <div id="t-gfx"><span class="t-gl">Graphics</span><div id="t-gfxseg" role="radiogroup" aria-label="Graphics"></div><small id="t-gfxwhy"></small></div>
+    <div id="t-practice">Practice runs a private city on this device. Nothing is saved and your online account is untouched. Cheats panel: <span class="kbm-only">press `</span><span class="pad-only">Start → Debug / cheats</span><span class="touch-only">the DEV button</span>.</div>
+    <div id="t-tools"><button id="t-install" class="btn hidden">INSTALL APP</button><button id="t-fs" class="btn">FULLSCREEN</button><button id="t-discord" class="btn hidden" title="The player Discord: news, help and bug reports">DISCORD</button><button id="t-support" class="btn hidden" title="Support the game on Ko-fi: it keeps the servers running"><i class="ic" data-ic="heart"></i><span>SUPPORT</span></button></div>
+    <div id="t-foot">
+      <div id="t-card" class="hidden"><i class="t-av ic" data-ic="user"></i><div class="t-who"><b id="t-name"></b><small id="t-xp"></small><small id="t-sam"></small></div><button id="t-signin" class="t-sign" type="button">SIGN IN</button></div>
+      <div id="t-online" class="hidden"><i></i><span></span></div>
+    </div>
+    <div id="t-ver"></div>
+    <div id="t-note">Online progress saves automatically to this browser.</div>
+  </div>
+  <!-- the sign-in panel and the first-launch gate: slots for the launch work (client/account.js on branch launch) to
+       fill - main.js accountUi(); until it's there the panel says sign-in is coming soon (UI-10) -->
+  <div id="signin" class="hidden overlay"><div class="panel" role="dialog" aria-labelledby="signin-h">
+    <div class="mhead"><button class="x back" type="button" data-back aria-label="Back"><i class="ic" data-ic="back"></i></button><h2 id="signin-h">SIGN IN</h2></div>
+    <div id="signin-body" data-slot="account"></div>
+  </div></div>
+  <div id="gate" class="hidden overlay"><div class="panel" role="dialog" aria-labelledby="gate-h" aria-modal="true">
+    <div class="mhead"><h2 id="gate-h">BEFORE YOU PLAY</h2></div>
+    <div id="gate-body" data-slot="gate"></div>
+  </div></div>
+  <!-- the hub (UI-3; UI-10 after UIC-07): the pause list first (Esc, Start, MENU) - RESUME, MAP, PHONE, INVENTORY, PEOPLE,
+       SETTINGS, LOG OFF, LEAVE GAME - and each screen with the same head: back and its name top left, close top right
+       (client/main.js openHub, hubBack) -->
+  <div id="hub" class="hidden">
+    <div class="hub-frame" role="dialog" aria-label="Menu">
+      <div id="ph-status" aria-hidden="true"><i class="ph-sig"><b></b><b></b><b></b><b></b></i><span id="ph-time"></span><i class="ph-bat"></i></div>
+      <div id="hub-bar">
+        <button id="hub-back" type="button" aria-label="Back"><i class="ic" data-ic="back"></i><span class="kchip kbm-only">ESC</span></button>
+        <h1 id="hub-title">MAP</h1>
+        <button id="hub-close" class="x" type="button" aria-label="Close"><i class="ic" data-ic="close"></i></button>
+      </div>
+      <div id="hub-body">
+  <div id="pause" class="hidden overlay hubtab"><div class="pz">
+    <div class="pz-head"><img src="assets/logo/oneline.webp" width="774" height="138" alt="City Life Auto"><b>PAUSED</b><button id="pz-close" class="x" type="button" aria-label="Close"><i class="ic" data-ic="close"></i></button></div>
+    <div class="pz-list" role="menu" aria-label="Paused">
+      <button class="pz-row pz-go" role="menuitem" data-p="resume"><i class="ic" data-ic="play"></i><span>RESUME</span><span class="kchip kbm-only">ESC</span></button>
+      <button class="pz-row" role="menuitem" data-p="map"><i class="ic" data-ic="map"></i><span>MAP</span><span class="kchip kbm-only">M</span></button>
+      <button class="pz-row" role="menuitem" data-p="phone"><i class="ic" data-ic="handset"></i><span>PHONE</span><span class="kchip kbm-only">P</span></button>
+      <button class="pz-row" role="menuitem" data-p="bag"><i class="ic" data-ic="bag"></i><span>INVENTORY</span><span class="kchip kbm-only">I</span></button>
+      <button class="pz-row" role="menuitem" data-p="people"><i class="ic" data-ic="people"></i><span>PEOPLE</span></button>
+      <button class="pz-row" role="menuitem" data-p="settings"><i class="ic" data-ic="settings"></i><span>SETTINGS</span></button>
+      <button class="pz-row" role="menuitem" data-p="bug"><i class="ic" data-ic="bug"></i><span>REPORT A BUG</span></button>
+      <button class="pz-row" role="menuitem" data-p="logoff" id="pz-logoff"><i class="ic" data-ic="logoff"></i><span>LOG OFF<small id="pz-off-note">safe: stand still 10 s</small></span></button>
+      <button class="pz-row pz-leave" role="menuitem" data-p="leave"><i class="ic" data-ic="door"></i><span>LEAVE GAME</span></button>
+    </div>
+    <div class="pz-foot not-touch"><span class="pad-only"><span class="g-pad g-a">A</span> SELECT</span><span class="pad-only"><span class="g-pad g-b">B</span> BACK</span><span class="kbm-only"><span class="kchip">ENTER</span> SELECT</span><span class="kbm-only"><span class="kchip">ESC</span> BACK</span></div>
+  </div></div>
+  <div id="bigmap" class="hidden hubtab">
+    <div id="bm-body">
+      <div id="bm-panel"><div id="bm-list"></div><div id="bigmap-hint"></div></div>
+      <div id="bm-mapwrap"><canvas id="bigmap-c"></canvas><div class="bm-zoom"><button type="button" data-z="-" aria-label="Zoom out"><i class="ic" data-ic="minus"></i></button><button type="button" data-z="+" aria-label="Zoom in"><i class="ic" data-ic="plus"></i></button><button type="button" data-z="me" aria-label="Find me"><i class="ic" data-ic="aim"></i></button></div><button id="bm-tp" class="hidden" title="Debug: teleport to your waypoint">🛠 TELEPORT HERE</button></div>
+    </div>
+  </div>
+  <div id="phone" class="hidden overlay hubtab at-home"><div class="ph-body">
+    <div class="ph-top hidden"><button id="ph-back" class="btn hidden" type="button">Back</button><span id="ph-clock">Phone</span></div>
+    <div id="ph-screen"></div>
+  </div></div>
+  <div id="inv" class="hidden overlay hubtab"></div>
+  <div id="players" class="hidden overlay hubtab"><div class="people">
+    <section><h2>PLAYERS ONLINE<small id="pl-sub"></small></h2><div class="m-opts" id="pl-list"></div></section>
+    <section><h2>CREW</h2><div id="pp-crew"></div></section>
+  </div></div>
+  <div id="settings" class="hidden overlay hubtab"><div class="panel set-wrap">
+    <nav id="set-nav" class="tabs" role="tablist" aria-label="Settings sections">
+      <button class="tab" role="tab" data-sec="graphics">GRAPHICS</button><button class="tab" role="tab" data-sec="sound">SOUND</button><button class="tab" role="tab" data-sec="controls">CONTROLS</button><button class="tab" role="tab" data-sec="game">GAME</button><button class="tab" role="tab" data-sec="chat">CHAT</button><button class="tab" role="tab" data-sec="account">ACCOUNT</button><button class="tab" role="tab" data-sec="help">HELP</button><button class="tab" role="tab" data-sec="legal">LEGAL</button>
+    </nav>
+    <div id="set-body">
+      <section data-sec="controls" hidden>
+        <div class="set-head"><h2>CONTROLS</h2><div id="set-dev" class="seg" role="tablist" aria-label="Device"><button role="tab" data-dev="kbm">Keyboard and mouse</button><button role="tab" data-dev="pad">Gamepad</button><button role="tab" data-dev="touch">Touch</button></div></div>
+        <div id="set-binds"></div>
+        <h3>OPTIONS</h3>
+        <label class="srow" data-for="kbm"><span>Keyboard driving</span><select id="s-kbdrive"><option value="car">Controls 1: W gas, S brake, A/D steer</option><option value="direction">Controls 2: WASD points the way</option></select></label>
+        <label class="srow" data-for="pad"><span>Gamepad driving</span><select id="s-paddrive"><option value="triggers">Classic: RT gas, LT brake</option><option value="stick">Point the left stick</option></select></label>
+        <label class="srow" data-for="touch"><span>The aim stick pushed into its red ring fires (the FIRE ON button)</span><input type="checkbox" id="s-edgefire"></label>
+        <label class="srow" data-for="pad"><span>The right stick pushed all the way fires too</span><input type="checkbox" id="s-padfire"></label>
+        <label class="srow" data-for="pad touch"><span>Vibration</span><input type="checkbox" id="s-vibrate"></label>
+        <p id="set-note"></p>
+      </section>
+      <section data-sec="game" hidden><h2>GAME</h2>
+        <label class="srow"><span>Safety mode: ask again before a crime (off by default)</span><input type="checkbox" id="s-safety"></label>
+        <label class="srow"><span>Shop symbols over doors near you</span><input type="checkbox" id="s-shopmarks"></label>
+        <label class="srow"><span>First-time tips (a line the first time you meet something new)</span><input type="checkbox" id="s-tips"></label>
+      </section>
+      <section data-sec="chat" hidden><h2>CHAT</h2>
+        <div id="s-chatbox" data-slot="chat">
+          <p class="msub">Chat's settings come up once you're online: the channels (near, crew, faction, phone messages), and who you've muted or blocked.</p>
+        </div>
+      </section>
+      <section data-sec="sound" hidden><h2>SOUND</h2><div id="s-soundbox"></div></section>
+      <section data-sec="graphics"><h2>GRAPHICS</h2>
+        <label class="srow"><span>Fullscreen</span><input type="checkbox" id="s-fsnow"></label>
+        <div id="s-gfxbox" class="gfxbox"></div>
+        <label class="srow"><span>Keep it smooth (ease off the sharpness when the frame rate drops)</span><input type="checkbox" id="s-smooth"></label>
+        <label class="srow"><span>Fullscreen when playing on a phone</span><input type="checkbox" id="s-autofs"></label>
+        <label class="srow"><span>Performance overlay (for bug reports)</span><input type="checkbox" id="s-diag"></label>
+      </section>
+      <section data-sec="account" hidden><h2>ACCOUNT</h2>
+        <div class="sacct">
+          <p class="msub">Your name - what other players see over your head and in their crews:</p>
+          <div class="m-opts devpw-row"><input id="s-name-in" type="text" maxlength="16" placeholder="Your name" autocomplete="off" spellcheck="false"><button class="btn" id="s-name-use">Save</button></div>
+          <p class="msub" id="s-name-msg"></p>
+          <button class="sbtn" id="s-signin">Sign in</button>
+          <div id="s-newsbox" data-slot="news"></div>
+          <button class="sbtn play-only" data-h="look">Change how you look</button>
+          <label class="srow"><span>Plasma blade color</span><select id="s-blade"></select></label>
+          <p class="msub">Your character lives in this browser - no sign-up. To play it on another phone or computer, copy your transfer code here and paste it there.</p>
+          <button id="s-code-copy" class="sbtn">⧉ Copy my transfer code</button>
+          <div class="m-opts devpw-row"><input id="s-code-in" type="text" placeholder="Paste a transfer code" autocomplete="off" spellcheck="false"><button class="btn" id="s-code-use">Use it</button></div>
+          <button id="s-code-back" class="sbtn hidden">↶ Back to the character I had before</button>
+          <p class="msub" id="s-code-msg"></p>
+        </div>
+        <div class="set-danger"><h3>DANGER ZONE</h3>
+          <p>This erases your character for good: money, homes, cars, clothes, weapons, your record. It can't be undone.</p>
+          <button id="s-fresh" class="sbtn">Start fresh (erase my character)</button>
+          <p class="msub" id="s-fresh-msg"></p>
+        </div>
+      </section>
+      <section data-sec="help" hidden><h2>HELP</h2>
+        <div class="m-opts">
+          <button class="opt play-only" data-h="unstuck"><span class="t">Stuck? Get unstuck</span></button>
+          <button class="opt play-only" data-h="surrender"><span class="t">Surrender</span><span class="note">respawn, or turn yourself in</span></button>
+          <button class="opt play-only" data-h="cine"><span class="t">Cinematic mode</span><span class="note">clean screen, cameras, time of day</span></button>
+          <button class="opt" data-h="fullscreen"><span class="t">Fullscreen</span></button>
+          <button class="opt play-only" data-h="bug"><span class="t">Report a bug</span><span class="note">what happened, with a screenshot</span></button>
+          <button class="opt hidden" id="s-discord"><span class="t">Join our Discord</span><span class="note">news, help and bug reports</span></button>
+          <button class="opt hidden" id="s-support"><span class="t">Support the game</span><span class="note">on Ko-fi - it keeps the servers running</span></button>
+        </div>
+        <button id="s-install" class="sbtn">⬇ Install the app / install help</button>
+        <button id="s-repair" class="sbtn">↻ Repair install (clear offline data)</button>
+        <div class="m-opts">
+          <button class="opt quiet" data-h="devmode" id="h-devmode"><span class="t">Leave Dev Debug Mode (keep my progress)</span></button>
+          <button class="opt quiet play-only" data-h="dev" id="h-dev"><span class="t">Debug menu</span></button>
+        </div>
+      </section>
+      <section data-sec="legal" hidden><h2>LEGAL</h2>
+        <div id="s-legalbox" data-slot="legal">
+          <div class="set-card warn"><b>MATURE CONTENT</b><p>City Life Auto has mature themes: crime, violence, and online play with other people that isn't rated. Never share personal information with other players.</p></div>
+          <button class="opt" data-legal="terms" disabled><span class="t">Terms of service</span><span class="note">draft</span></button>
+          <button class="opt" data-legal="privacy" disabled><span class="t">Privacy policy</span><span class="note">draft</span></button>
+        </div>
+      </section>
+    </div>
+  </div></div>
+      </div>
+      <div id="hub-foot" class="pad-only"><span><span class="g-pad g-a">A</span> SELECT</span><span><span class="g-pad g-b">B</span> BACK</span><span class="hub-lr"><span class="g-pad g-bumper">LB</span><span class="g-pad g-bumper">RB</span> SWITCH</span><span class="hub-inv"><span class="g-pad g-bumper">LT</span><span class="g-pad g-bumper">RT</span> TABS</span><span class="hub-inv"><span class="g-pad g-x">X</span> EQUIP</span><span class="hub-inv"><span class="g-pad g-y">Y</span> DROP</span></div>
+    </div>
+  </div>
+  <div id="install" class="hidden overlay"><div class="panel">
+    <div class="mhead"><h2>INSTALL APP</h2><button class="x" data-close>✕</button></div>
+    <p class="msub" id="i-sub">Install City Life Auto as its own app.</p>
+    <div class="ibody" id="i-body"></div>
+    <button id="i-go" class="sbtn hidden">⬇ Install now</button>
+    <button id="i-repair" class="sbtn">↻ Repair install and reload</button>
+  </div></div>
+  <!-- the first-time experience's arrival (client/ftue.js; server/systems/ftue.js): first the card of the stations to
+       arrive at, then the train on the station's own line - out of the tunnel, into the platform, the doors open - the
+       next-stop sign and the station's card. Esc, B, a tap or Skip ends it (the card: the default station) -->
+  <div id="arrival" class="hidden overlay" role="dialog" aria-label="Arriving by train">
+    <div id="arr-pick" class="arr-pick"></div>
+    <div class="arr-led"><span id="arr-led"></span></div>
+    <div class="arr-card"><small>ARRIVING</small><b id="arr-name"></b><span id="arr-place"></span></div>
+    <button id="arr-skip" class="btn">Skip <span id="arr-skip-g"></span></button>
+  </div>
+  <div id="devpw" class="hidden overlay"><div class="panel">
+    <div class="mhead"><h2>DEV DEBUG MODE</h2><button class="x" data-close>✕</button></div>
+    <p class="msub">For testing on the live server. Your progress carries on as normal: whatever you do or get in dev mode stays when you leave it (or quit) - only the debug powers go.</p>
+    <div class="m-opts devpw-row"><input id="devpw-in" type="password" placeholder="Password" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="opt" id="devpw-go">Unlock</button></div>
+  </div></div>
+</div>
+<script type="module" src="client/splash.js"></script>   <!-- (the studio sting, over the title while the game loads: client/splash.js) -->
+<link rel="modulepreload" href="client/bootplan.js">
+<script type="module" src="client/boot.js"></script>
+</body>
+</html>
