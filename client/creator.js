@@ -56,6 +56,10 @@ const START_CSS = `#creator.cc-start .cc-left, #creator.cc-start .cc-foot, #crea
 #creator .cc-stage { position: relative; flex: 0 0 164px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--s1); padding: var(--s4) var(--s1) var(--s2); min-height: 300px; background: var(--shade); border: 2px solid var(--line); border-radius: var(--r2); color: var(--dim); font: 600 var(--fs-1) var(--ui); cursor: pointer; scroll-snap-align: center; touch-action: manipulation; overflow: hidden; transition: border-color var(--t1) var(--ease), background var(--t1) var(--ease); }
 #creator .cc-stage .cc-th { position: relative; width: 150px; height: 230px; border-radius: 0; }
 #creator .cc-stage:not(.on) .cc-th { filter: brightness(.6) saturate(.8); }
+/* a portrait not drawn yet: a silhouette (head and shoulders) that pulses until it's there - The Barista blank at 2 s
+   on a slow machine (12-01) */
+#creator .cc-th:not(.ok) { background: var(--shade); clip-path: polygon(40% 8%, 60% 8%, 66% 16%, 66% 30%, 60% 38%, 56% 40%, 56% 44%, 76% 50%, 84% 62%, 84% 100%, 16% 100%, 16% 62%, 24% 50%, 44% 44%, 44% 40%, 40% 38%, 34% 30%, 34% 16%); animation: cc-wait 1.1s steps(3) infinite alternate; }
+@keyframes cc-wait { from { opacity: .45; } to { opacity: 1; } }
 #creator .cc-stage.on { border-color: var(--gold); background: var(--pick), var(--shade); box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold-a); color: var(--cream); }
 #creator .cc-stage.on::before { content: ''; position: absolute; left: 50%; top: -4px; width: 130%; height: 84%; transform: translateX(-50%); background: var(--gold-t); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); pointer-events: none; }
 #creator .cc-plate { position: relative; font: 700 var(--fs-2) var(--ui); color: var(--dim); white-space: nowrap; }

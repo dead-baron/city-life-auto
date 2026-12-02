@@ -28,6 +28,13 @@ export const FADE_REACH = 20, FADE_ACROSS = 7;   // tiles: how far the open grou
 // really far away from the character so it just doesnt look good almost everywhere you go there are just half buildings.
 // We should just have the building turn transparent when you're behind it" - a building fades when its picture covers
 // you (and a walk-in's room, the awning over a door) and no more. Turn it back on to have the street-wide view again.
+// Whether a flat piece on the water (a foam streak: half its length hl, half its width hw, turned a) lies wholly clear of
+// a bridge's or the highway's deck - its middle, both ends and both sides (_wakeTrail)
+export function deckFree(M, x, y, a, hl, hw) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return !underDeckAt(M, x, y) && !underDeckAt(M, x + c * hl, y + s * hl) && !underDeckAt(M, x - c * hl, y - s * hl) &&
+    !underDeckAt(M, x - s * hw, y + c * hw) && !underDeckAt(M, x + s * hw, y - c * hw);
+}
 export const FADE_OPEN = false;
 export const FADE_NEAR = 4;   // tiles: a building you stand in front of fades only for the open ground behind it this few steps from you - going round it (_fades)
 const AWN_MIN = 6;   // a building's picture this far south of its foot is an overhang you can stand under (_fades)
@@ -1079,10 +1086,12 @@ export class World2 {
       for (const k of this.fallbacks) if (!this._fallback(k % 1000, Math.floor(k / 1000))) this.fallbacks.delete(k);
     }
   }
-  // whether any of a hull's length (bow, middle, stern) lies under a bridge deck (bridge tiles over the water)
+  // whether any of a hull's length (bow, middle, stern, and its foam just past each end) lies under a bridge deck
   _underDeck(x, y, a, L) {
     const M = this.map, c = Math.cos(a) * L * 0.5, s = Math.sin(a) * L * 0.5;
-    for (let k = -1; k <= 1; k++) if (underDeckAt(M, x + c * k, y + s * k)) return true;   // (a bridge's tiles, or water under the highway's deck)
+    // (a bridge's tiles, or water under the highway's deck; out to half a length past each end - the bow's foam collar
+    // reaches ahead of the hull, and it drew on the deck while the hull was still clear of it: the owner, 12-01)
+    for (let k = -3; k <= 3; k++) if (underDeckAt(M, x + c * k / 2, y + s * k / 2)) return true;
     return false;
   }
 
@@ -2927,15 +2936,18 @@ export class World2 {
       if (age < 0 || age > LIFE) continue;
       const x = W.d[j], y = W.d[j + 1];
       if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-      if (underDeckAt(this.map, x, y)) continue;   // (dropped under a bridge or a highway deck: the deck over it hides the foam - b1c)
+      // (dropped under a bridge or a highway deck: the deck over it hides the foam - b1c. And a piece dropped beside a
+      // deck isn't drawn if any of it would lie over the deck: a 16 px streak or the stern's churn just off the deck's
+      // edge drew a white streak on the road above - the owner, 12-01, a boat under a redwoods river bridge in the rain)
+      if (underDeckAt(this.map, x, y)) continue;
       const a = W.d[j + 2], hw = W.d[j + 4], sp = W.d[j + 5], f = 1 - age / LIFE, alpha = Math.pow(f, 1.3) * Math.min(1, sp / 300) * 0.9;
       const spread = hw * 0.8 + age * (10 + sp * 0.035), nx = -Math.sin(a), ny = Math.cos(a);
       for (let s = -1; s <= 1; s += 2) {
         const key = streak[(k + (s > 0 ? 1 : 0)) % 3];
         const qx = x + nx * spread * s, qy = y + ny * spread * s;
-        if (key && !underDeckAt(this.map, qx, qy)) E.drawDecal(key, qx, qy, a + s * 0.35, alpha, 0);
+        if (key && deckFree(this.map, qx, qy, a + s * 0.35, 8, 3)) E.drawDecal(key, qx, qy, a + s * 0.35, alpha, 0);
       }
-      if (age < 1 && churn) E.drawDecal(churn, x, y, a, (1 - age) * alpha, 0);
+      if (age < 1 && churn && deckFree(this.map, x, y, a, 12, 7)) E.drawDecal(churn, x, y, a, (1 - age) * alpha, 0);
     }
   }
   // foam: k 0-2 a streak along x (16 x 5), 3 the churned stern patch (24 x 14), white with blue-grey shading
