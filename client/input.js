@@ -389,7 +389,10 @@ export function sample(view) {
     if (p.dLeftEdge) input.padPhone = true;
     const driving = view.driver && (settings.padDrive !== 'stick' || !!view.air);   // (flying: the stick points the way, RT / LT climb and descend, R3 fires)
     if (view.air) { mx = p.lx; my = p.ly; if (p.rt > 0.3) bits |= IN.CLIMB; if (p.lt > 0.3) bits |= IN.DESCEND; }
-    else if (driving) {
+    else if (driving && (input.device === 'gamepad' || p.lx || p.rt || p.lt)) {
+      // (only while the pad is what you're driving with: a pad left plugged in, untouched, zeroed the keyboard's gas
+      // every frame - the owner, 12-02: "driving on the keyboard (pressing the arrow keys or WASD) doesnt drive the
+      // vehicle anymore" after switching back and forth)
       // GTA1/2-style car controls: RT gas, LT brake / reverse, left stick steers, A handbrake.
       // The right stick aims drive-by fire and R3 (clicking it) shoots (padFires below).
       bits |= IN.TANK;

@@ -334,6 +334,13 @@ vec3 glintCol(){
   float m = max(max(sunCol.r, sunCol.g), max(sunCol.b, 1e-3));
   return mix(vec3(1.0), sunCol / m, 0.85 * smoothstep(0.25, 0.7, m));
 }
+// still water's ripples along fixed heading a (12-02: laid along the wind's own heading, a turn raced far-out water)
+void ripplesAt(float a, vec2 w, float f, float t, out vec3 n1, out vec3 n2, out vec2 g0){
+  vec2 d1 = vec2(cos(a), sin(a)), e1 = vec2(-d1.y, d1.x);
+  vec2 q = vec2(dot(w, d1), dot(w, e1)) * f, r = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6);
+  n1 = wnoiseD(vec2(q.x * 0.11 - t * 0.35, q.y * 0.045 + 13.0)); n2 = wnoiseD(vec2(r.x * 0.23 - t * 0.6, r.y * 0.09 + 57.0));
+  g0 = d1 * (n1.y * 0.11 + (n2.y * 0.184 - n2.z * 0.054) * 0.5) + e1 * (n1.z * 0.045 + (n2.y * 0.138 + n2.z * 0.072) * 0.5);
+}
 float waterSurf(inout vec3 alb, inout vec3 n, int fl, float code, vec2 w, ivec2 wq){
   float glint = 0.0, t = time;
   int cf = int(code + 0.5);
@@ -360,28 +367,24 @@ float waterSurf(inout vec3 alb, inout vec3 n, int fl, float code, vec2 w, ivec2 
     // the wind's ripples: noise (and its slope) across the wind, drifting down it - swells at fixed angles glinted in rows
     // of white dashes over a whole bay (the owner, 10-26: "still rapid lines on large bodies of water"; test/calmwater)
     float f = inl ? 1.75 : 1.0, A = inl ? (pond ? 0.025 + wind4.x * 0.04 : 0.05 + wind4.x * 0.14) : 0.1 + wind4.x * 0.3;
-    vec2 q = vec2(dot(w, d1), dot(w, e1)) * f, r = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6);
-    vec3 n1 = wnoiseD(vec2(q.x * 0.11 - t * 0.35, q.y * 0.045 + 13.0)), n2 = wnoiseD(vec2(r.x * 0.23 - t * 0.6, r.y * 0.09 + 57.0));
-    vec2 g = (d1 * (n1.y * 0.11 + (n2.y * 0.184 - n2.z * 0.054) * 0.5) + e1 * (n1.z * 0.045 + (n2.y * 0.138 + n2.z * 0.072) * 0.5)) * (A * (inl ? 9.0 : 20.0) * f);
+    float sec = atan(d1.y, d1.x) / 0.7853982, s0 = floor(sec), bk = smoothstep(0.0, 1.0, sec - s0);
+    vec3 n1a, n2a, n1b, n2b; vec2 ga, gb;
+    ripplesAt(s0 * 0.7853982, w, f, t, n1a, n2a, ga);
+    ripplesAt((s0 + 1.0) * 0.7853982, w, f, t, n1b, n2b, gb);
+    vec3 n1 = mix(n1a, n1b, bk), n2 = mix(n2a, n2b, bk);
+    vec2 g = mix(ga, gb, bk) * (A * (inl ? 9.0 : 20.0) * f);
+    vec2 da = vec2(cos(s0 * 0.7853982), sin(s0 * 0.7853982)), db = vec2(cos((s0 + 1.0) * 0.7853982), sin((s0 + 1.0) * 0.7853982));
     alb *= 1.0 + (n1.x + n2.x * 0.5 - 0.75) * (inl ? (0.024 + wind4.x * 0.04) * (pond ? 0.35 : 1.0) : 0.05 + wind4.x * 0.06);
-    // (the water audit, 11-21 - the owner, 11-17: "water surface sparkle glistening rapidly". Measured with the art's
-    // clock stepped a tenth of a second (tools/nature/waterwatch.sh): 2 to 4% of a bay's pixels jumped every tenth of
-    // a second. The glints were single pixels under a needle-thin highlight on the ripples' slopes, so as the ripples
-    // slid by, each tenth of a second lit another set - and which pixels might glint was drawn afresh three times a
-    // second besides. A sparkle stands where it is now and breathes: one cell in fourteen can sparkle, each on its own
-    // beat of four to ten seconds, lit a fifth of the time, coming up and dying away; they gather on the ripples'
-    // crests (the broad field, which drifts slowly) and in the patches the sun finds)
+    // (a sparkle stands where it is and breathes on its own beat of 4-10 s, on the ripples' crests - the 11-21 audit)
     vec3 nw = normalize(vec3(n.xy + g, n.z));
     ivec2 gc = inl ? wq : ivec2(floor(w * 0.5));
     float gh = hash2(gc + ivec2(7, 7)), crest = n1.x * 0.6 + n2.x * 0.4;
-    // (the water pass, 11-24: at golden hour and sunset the water was a flat dark sheet - the concepts' evening water
-    // glitters, W1, BE5. With the sun low more cells sparkle, brighter, and - where the glint is added - in the sun's
-    // own colour. The moon's light is too weak to count as a low sun: the night stays as it was.)
+    // (the sun low: more cells sparkle, brighter, in its colour - 11-24)
     float low = smoothstep(0.62, 0.3, sunDir.z) * smoothstep(0.25, 0.7, max(sunCol.r, sunCol.g));
     glint = step(0.93 - 0.08 * low, hash2(gc + ivec2(31, 57))) * smoothstep(0.8 - 0.25 * low, 1.0, 0.5 + 0.5 * sin(t * (0.6 + gh * 0.9) + gh * 40.0)) * smoothstep(0.42 - 0.1 * low, 0.7, crest) * (pond ? 0.22 : inl ? 0.4 : 0.5) * (1.0 + 0.6 * low);
-    glint *= smoothstep(0.45, 0.55, wnoise(w * 0.0053 - d1 * (t * 0.03) + 7.0));
+    glint *= smoothstep(0.45, 0.55, mix(wnoise(w * 0.0053 - da * (t * 0.03) + 7.0), wnoise(w * 0.0053 - db * (t * 0.03) + 7.0), bk));
     float k = inl ? (cf >= 192 && cf < 216 ? 1.0 : cf >= 216 && cf < 232 ? float(cf - (pond ? 224 : 216)) / 7.0 : 0.0) : cf >= 239 && cf <= 254 ? float(cf - 239) / 15.0 : cf >= 191 && cf <= 238 ? 0.55 * (1.0 - float(cf - 191) / 47.0) : 0.0;
-    if (k > 0.2) alb += caustics(w + d1 * (t * 1.8), t * 0.45, k * (pond ? 0.6 : 0.9), wq);   // (still water: the net drifts slowly)
+    if (k > 0.2) alb += mix(caustics(w + da * (t * 1.8), t * 0.45, k * (pond ? 0.6 : 0.9), wq), caustics(w + db * (t * 1.8), t * 0.45, k * (pond ? 0.6 : 0.9), wq), bk);   // (still water: the net drifts slowly)
     if (inl) {
       n = nw;
       float sd = cf >= 192 && cf < 216 ? float(cf - 192) : 99.0, lap = 2.2 + sin(t * 1.3 + dot(w, vec2(0.05, 0.07))) * 1.1;
@@ -393,12 +396,7 @@ float waterSurf(inout vec3 alb, inout vec3 n, int fl, float code, vec2 w, ivec2 
   if (ci >= 143 && ci <= 238) {
     float sd = float(ci - 191);                                    // + out into the water, - up the beach
     float al = wnoise(w * vec2(0.012, 0.009));                      // along the shore: waves arrive at different times
-    // (the water pass, 11-24 - the owner, 11-23: "fast straight streaks" on the water, "waves forming out of a straight
-    // hard edge". A wave was one white line born whole on the last coded contour, 47 px out, and in at the shore 2.2 s
-    // later: along a straight beach, a ruled streak racing in. Now it comes in over 3.8 s of a 9 s cycle; out there it is
-    // a swell - a paler line that fades up from nothing as it leaves the band's edge - and it whitens only as it nears
-    // the sand; its line wanders along the shore in scallops and runs in lengths with gaps, so no two stretches break
-    // together. Concepts W2, E2, AQ1-A, BE5: lace at the water's edge, broken arcs behind it.)
+    // (a wave comes in over 3.8 s of a 9 s cycle, a swell out there whitening near the sand, in scallops - 11-24)
     float cyc = t / 9.0 + al * 0.6, c = fract(cyc);                 // this stretch of shore's place in its wave cycle
     const float CB = 0.42;                                          // the wave is in at the sand at c = CB
     float reach = 10.0 + al * 10.0;

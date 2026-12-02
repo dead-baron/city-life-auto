@@ -23,11 +23,7 @@ import { CHUNK, DECK_Z, EL_Z, groundZ } from './chunkgeom.js';   // (not the bak
 // most (else half its length + 34 px), round another player
 export const FADE_IN = 0.35, FADE_OUT = 0.5, CLR_FOOT = 64, CLR_VEH_MAX = 130, CLR_OTHER = 48;
 export const FADE_REACH = 20, FADE_ACROSS = 7;   // tiles: how far the open ground round you is followed, along and up or down - what lies over it fades (_fades)
-// FADE_OPEN: the open ground round you followed out and every building over it faded (the owner, 11-25: "see the entire
-// street and sidewalk from anywhere in the street"). Off 12-02 - the owner: "right now the buildings turn transparent
-// really far away from the character so it just doesnt look good almost everywhere you go there are just half buildings.
-// We should just have the building turn transparent when you're behind it" - a building fades when its picture covers
-// you (and a walk-in's room, the awning over a door) and no more. Turn it back on to have the street-wide view again.
+// FADE_OPEN: the street-wide fade (11-25), off since 12-02 ("half buildings" everywhere); FADE_LINE took its place
 // Whether a flat piece on the water (a foam streak: half its length hl, half its width hw, turned a) lies wholly clear of
 // a bridge's or the highway's deck - its middle, both ends and both sides (_wakeTrail)
 export function deckFree(M, x, y, a, hl, hw) {
@@ -36,6 +32,7 @@ export function deckFree(M, x, y, a, hl, hw) {
     !underDeckAt(M, x - s * hw, y + c * hw) && !underDeckAt(M, x + s * hw, y - c * hw);
 }
 export const FADE_OPEN = false;
+export const FADE_LINE = 12;   // tiles: how far your row and column of open ground are followed out - what lies over them fades (_fades)
 export const FADE_NEAR = 4;   // tiles: a building you stand in front of fades only for the open ground behind it this few steps from you - going round it (_fades)
 const AWN_MIN = 6;   // a building's picture this far south of its foot is an overhang you can stand under (_fades)
 const XF_MS = 320;   // a walk-in's swap: its pixel dissolve (engine.js XF_MS - the same; the engine loads lazily)
@@ -1515,6 +1512,28 @@ export class World2 {
       }
       for (const [b, sg] of this._openB) if (!want.has(b) && !(this._upZ && b >= EL_FADE && b < TREE_FADE)) want.set(b, sg);
     }
+    // the line you're on (12-02: "the buildings should show further ahead"): what lies over your row or column of open
+    // ground, FADE_LINE tiles each way, fades - not what covers other ground (a wide street's far side)
+    if (!FADE_OPEN && M && M.tiles && M.inside && !F.sub && !F.spec && !riding && !onTrain && !this._upZ) {
+      const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE), key = tx + ty * 65536 + this.chunkState.size * 4294967296;
+      if (this._lineKey !== key || (this._lineN = (this._lineN | 0) + 1) > 40) {
+        this._lineKey = key; this._lineN = 0;
+        const out = this._lineB || (this._lineB = new Map()), cells = this._lineC || (this._lineC = []);
+        out.clear(); cells.length = 0;
+        const open = (x, y) => { if (!M.inside(x, y)) return false; const t = M.tiles[M.idx(x, y)]; return t !== TT.BUILDING && t !== TT.WALL && t !== TT.FLOOR; };
+        if (open(tx, ty)) {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 1; k <= FADE_LINE && open(tx + dx * k, ty + dy * k); k++) cells.push(tx + dx * k, ty + dy * k);
+          for (const st of this.chunkState.values()) for (const r of st.blds || []) {
+            if (r[0] >= EL_FADE) continue;   // (buildings only: not the El's deck, not a tree)
+            for (let i = 0; i < cells.length; i += 2) {
+              const cx = (cells[i] + 0.5) * TILE, cy = (cells[i + 1] + 0.5) * TILE;
+              if (cx > r[1] + 8 && cx < r[3] - 8 && cy > r[2] && cy < Math.min(r[4], r[5]) && r[5] > py + 2) { const pw = r[3] - r[1], ph = r[4] - r[2]; out.set(r[0], pw < 72 || pw * 2.2 < ph ? -1 : 1); break; }
+            }
+          }
+        }
+      }
+      for (const [b, sg] of this._lineB) if (!want.has(b)) want.set(b, sg);
+    }
     // in a walk-in's room: whatever stands south of it and is drawn up over its floor fades while you're in (overRoom)
     const ib = F.insideB && F.insideB.walkIn && !F.sub && !F.spec ? F.insideB : null;
     if (ib) {
@@ -1916,6 +1935,21 @@ export class World2 {
     if (v._psp > 10 || Math.abs(v.av || 0) > 0.15) v._pph = ((v._pph ?? v.id * 0.37) + dt * PADDLE.rate * (0.55 + 0.45 * Math.min(1, v._psp / 160))) % 1;
     return Math.floor((v._pph ?? 0) * 4) & 3;
   }
+  // a vehicle on fire (VF.BURN): the art's looping flames standing up off it, each tongue on its own beat (12-02)
+  _vehFlames(v, def, now, z0, wreck) {
+    const A = this.A; if (!A || !A.fxKey) return;
+    const c = Math.cos(v.ra), s = Math.sin(v.ra), L = def.L || 90, top = def.kind === 'bike' ? 10 : 16;
+    const spots = def.kind === 'bike' ? [[0.05, 'fireSmall']] : wreck ? [[0.28, 'fireLarge'], [-0.02, 'fireLarge'], [-0.3, 'fireSmall']] : L > 110 ? [[0.32, 'fireLarge'], [0.05, 'fireSmall'], [-0.28, 'fireSmall']] : [[0.3, 'fireLarge'], [0.0, 'fireSmall']];
+    const o = this.flameO || (this.flameO = {}); o.alpha = 1; o.shadow = false; o.flash = 0; o.xray = false; o.flipX = false; o.tint = null;
+    for (let i = 0; i < spots.length; i++) {
+      const [k, name] = spots[i], inf = this._fx(name); if (!inf) continue;
+      const frm = Math.floor(now * (inf.fps || 10) + v.id * 1.7 + i * 2.3) % inf.frames;
+      const key = this._spr('actors', 'fx', A.fxKey(name, frm), [name, frm]);
+      if (!key) continue;
+      const side = (i === 1 ? 0.12 : -0.08) * (def.W || 40);
+      this.E.drawSprite(key, v.rx + c * L * k - s * side, v.ry + s * L * k + c * side, Math.max(0, z0) + top, o);
+    }
+  }
   _turret(v, f, N, z0) {
     const A = this.A, a = v.ra + ((v.parent >>> 24) & 255) / 256 * TAU, hi = quant(a, N), st = A.vehState(f & (VF.WRECK | VF.BURN), 1, 1, 0);
     const d = v._tud || (v._tud = { m: v.d.m, p: v.d.p, vr: v.d.vr, tn: v.d.tn, tt: 1 });
@@ -2094,7 +2128,7 @@ export class World2 {
       const L = this.boomL[this.nBoomL] || (this.boomL[this.nBoomL] = [0, 0, 0, 0, 0]);
       L[0] = x; L[1] = y; L[2] = z0 + h[2]; L[3] = k === 2 ? 150 : 64; L[4] = k === 2 ? 1.5 : 0.7; this.nBoomL++;
     }
-    o.air = false; o.shadow = true;
+    o.air = false; o.sky = false; o.shadow = true;
   }
   // Someone the plasma blade cut in two: the body as it lies, in two halves a little apart, the cut edges seared
   // (peds.js pedSprite opt.cut; both halves keep the body's anchor). false while the halves are still being made (the
@@ -2158,14 +2192,14 @@ export class World2 {
     // (up at its owner standing, a bounce in its stride racing round them: its shadow stays on the ground)
     const hop = happy ? (pose === 'idle' ? petHop(now, p.id) : pose === 'run' || pose === 'walk' ? petHop(now * 1.6, p.id) * 0.35 : 0) : 0;
     const up = p._up = pose === 'fly' ? 34 + Math.sin(now * 2.3 + p.id) * 5 : pose === 'climb' ? 16 : HIGH[pose] ? HIGH[pose] + Math.sin(now * 0.9 + p.id) * (pose === 'soar' ? 6 : 2) : hop;   // (p._up: waterlife.js - no wake in the air)
-    o.air = pose === 'fly' || hop > 0.5 || !!HIGH[pose];
+    o.air = pose === 'fly' || hop > 0.5 || !!HIGH[pose]; o.sky = pose === 'fly' || !!HIGH[pose];
     if (p.hitAt !== undefined && now - p.hitAt < 0.12) o.flash = 0.6;   // (hit: a white flash, like people)
     // a bird up in the air: its own shape on the ground, not the column the shadow march makes of something up off it
     const flies = up > 8 && S2 && S2.bird;
     const gz = this._z0(p, false);
     if (flies) { o.shadow = false; this._flyShadow(p.rx, p.ry, up, p.ra, SPAN[base] || 16, pose === 'fly' ? fr / n : pose === 'stoop' ? -1 : 0, gz); }
     E.drawSprite(sk, p.rx, p.ry, gz + up, o); this.n.drawn++;
-    o.air = false; o.shadow = true;
+    o.air = false; o.sky = false; o.shadow = true;
   }
 
   // a vehicle: the actors provider's model at heading hi of N (by tier), its lights, brakes, siren, wreck;
@@ -2245,6 +2279,7 @@ export class World2 {
     o.under = 0; o.xrayTop = 0;
     this.n.drawn++;
     if (def.turret) this._turret(v, f, N, z0);   // (a tank: its turret at its own angle - H58)
+    if ((f & VF.BURN) && def.kind !== 'boat' && !sinking) this._vehFlames(v, def, now, z0, !!(f & VF.WRECK));   // (on fire: real flames on it, not only the glow - the owner, 12-02)
     // riders on bikes and jet skis sit in the open; in an open boat at its seats (def.crew: the driver's, the one beside
     // it, then the back seats in turn - task #420), a rescue crew member kneeling at the side to pull someone in
     const Pd = this.Pd;
@@ -2539,11 +2574,11 @@ export class World2 {
       b._v2k = k;
       // flying: well up in the air (its shadow, when the sun reaches that far, falls well away from it) and no
       // mirror image in wet streets or water
-      const o = this.opts, z = b.fly ? b.z ?? Math.min(140, 10 + b.fly * 55) : 0; o.alpha = 1; o.xray = false; o.flash = 0; o.shadow = z < 8; o.tint = null; o.flipX = false; o.air = !!b.fly;
+      const o = this.opts, z = b.fly ? b.z ?? Math.min(140, 10 + b.fly * 55) : 0; o.alpha = 1; o.xray = false; o.flash = 0; o.shadow = z < 8; o.tint = null; o.flipX = false; o.air = !!b.fly; o.sky = !!b.fly;
       if (z >= 8) this._flyShadow(b.x, b.y, z, b.a, b.gull ? 22 : 14, Math.max(0, fr - air[0]) / (air[1] - air[0] + 1));   // (up in the air: its shape on the ground below)
       this.E.drawSprite(k, b.x, b.y, z, o);   // (b.z: gliding in to land, climbing away - client/birds.js)
     }
-    this.opts.air = false; this.opts.shadow = true;
+    this.opts.air = false; this.opts.sky = false; this.opts.shadow = true;
     // muzzle flashes (S.flashes, lit in _lights): the providers' flash sprite along the shot
     if (A && A.muzzleKey) for (const f of S.flashes) {
       if (f.kind === 'boom' || f.a === undefined) continue;

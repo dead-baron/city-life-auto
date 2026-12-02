@@ -1581,7 +1581,8 @@ export { PADDLE } from './rules-base.js';   // (a kayak's strokes: shared/physic
 // then the vehicle's toughness (VEHICLE_TOUGH) - a sedan into a tree at 400 px/s loses about a quarter of its health, a
 // bench about a twelfth, a trash bag nothing.
 export const SMASH_HURT = {
-  k: 12, ref: 100, pow: 1.5, def: 0.2, pedalMin: 0.5,   // (pedalMin: a bicycle is hurt only by what weighs this much or more; a horse by nothing)
+  k: 2.5, ref: 100, pow: 1.2, def: 0.2, pedalMin: 0.5,   // (12-02, the owner: "let players drive through a lot of breakable world objects before the car breaks down" - a sedan at full speed takes ~20 lamp posts, ~50 benches; was k 12, pow 1.5: three lamps at speed killed it)
+    // (pedalMin: a bicycle is hurt only by what weighs this much or more; a horse by nothing)
   w: {
     bags: 0, trashpile: 0, flowers_a: 0, flowers_big: 0, cone: 0.03, umbrella_r: 0.05, umbrella_b: 0.05, umbrella_g: 0.05, umbrella_y: 0.05,
     produce_a: 0.05, produce_b: 0.05, tent: 0.05, shrub_a: 0.08, shrub_b: 0.08, bush_a: 0.08, bush_b: 0.08, bush_c: 0.08, potted: 0.1, planks: 0.1,

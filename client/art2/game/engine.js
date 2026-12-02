@@ -83,7 +83,7 @@ export const QUALITY = [
   { name: 'High', chunks: 24, pages: 8, sway: 4 },
   { name: 'Ultra', chunks: 32, pages: 10, sway: 4 },
 ];
-const HMAX = 4096, GSINK = 4, DECAL_H = 3.5, FL = 16;
+const HMAX = 4096, GSINK = 4, DECAL_H = 3.5, FL = 16, SKY_D = 240;   // (SKY_D: a bird on the wing counts this much higher - not through the rocks, 12-02)
 const EMPTY = Object.freeze({});
 const Z4 = new Float32Array(4), ONE = new Float32Array([1]), CLR = new Float32Array(4);
 const CAM_OCT = octEncode(0, 0.55, 0.835);           // an upright card facing the camera
@@ -395,6 +395,7 @@ void main(){
   if ((bits & 4) != 0) fl |= 128;   // up in the air (F_AIR): the wet-ground mirror skips it
   float hd = (fl & ${F_GROUND}) != 0 ? max(h - ${GSINK.toFixed(1)}, 0.0) : h;
   if (vTint.w > 0.0) hd = min(hd, vTint.w);   // (o.under: a boat passing under a bridge - any deck over it hides it)
+  if ((bits & 8) != 0) hd += ${SKY_D.toFixed(1)};
   gl_FragDepth = clamp(1.0 - hd * ${(1 / HMAX).toFixed(8)}, 0.0, 1.0);
   float H = clamp(floor(h + 0.5), 0.0, 65535.0), hi = floor(H / 256.0);
   float ox = (bits & 1) != 0 ? (254.0 - floor(b.a * 255.0 + 0.5)) / 255.0 : b.a;
@@ -955,7 +956,7 @@ export class Art2Engine {
     if (this.nInst * FL >= this.inst.length) this.inst = this._grow(this.inst, this.ibSpr);
     const A = this.inst, b = this.nInst++ * FL, t = o.tint;
     A[b] = dx; A[b + 1] = dy; A[b + 2] = W; A[b + 3] = H;
-    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0);
+    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0) | (o.sky ? 8 : 0);
     A[b + 8] = z0; A[b + 9] = alpha; A[b + 10] = o.flash || 0; A[b + 11] = k;
     A[b + 12] = t ? t[0] : 1; A[b + 13] = t ? t[1] : 1; A[b + 14] = t ? t[2] : 1; A[b + 15] = o.under || 0;
     if (o.xray) {
