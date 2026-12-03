@@ -376,7 +376,7 @@ void main(){
 }`;
 const SPRITE_FS = HDR + `
 flat in vec4 vDst; flat in vec4 vSrc; flat in vec4 vPar; flat in vec4 vTint;
-uniform sampler2DArray tA, tB, tC; uniform ivec2 org;
+uniform sampler2DArray tA, tB, tC; uniform ivec2 org; uniform vec4 uCut[4];
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 ${GLSL_COMMON}
 void main(){
@@ -395,6 +395,8 @@ void main(){
   if ((bits & 4) != 0) fl |= 128;   // up in the air (F_AIR): the wet-ground mirror skips it
   float hd = (fl & ${F_GROUND}) != 0 ? max(h - ${GSINK.toFixed(1)}, 0.0) : h;
   if (vTint.w > 0.0) hd = min(hd, vTint.w);   // (o.under: a boat passing under a bridge - any deck over it hides it)
+  int ci = (bits >> 4) & 7;
+  if (ci > 0 && dot(uCut[ci - 1].xy, vec2(fq) + vec2(0.5, 0.5 + h)) > uCut[ci - 1].z) discard;   // (o.cut)
   if ((bits & 8) != 0) hd += ${SKY_D.toFixed(1)};
   gl_FragDepth = clamp(1.0 - hd * ${(1 / HMAX).toFixed(8)}, 0.0, 1.0);
   float H = clamp(floor(h + 0.5), 0.0, 65535.0), hi = floor(H / 256.0);
@@ -564,7 +566,7 @@ export class Art2Engine {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, WN, WN, 0, gl.RGBA, gl.UNSIGNED_BYTE, windNoise());
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.bindTexture(gl.TEXTURE_2D, null);
-    this.pSprite = glProgram(gl, SPRITE_VS, SPRITE_FS, IA, { tA: 3, tB: 4, tC: 5 });
+    try { this.pSprite = glProgram(gl, SPRITE_VS, SPRITE_FS, IA, { tA: 3, tB: 4, tC: 5 }); } catch (e) { console.warn('[art2] no sprite cut', e); this.pSprite = glProgram(gl, SPRITE_VS, SPRITE_FS.replace(/\n  if \(ci > 0[^\n]*/, ''), IA, { tA: 3, tB: 4, tC: 5 }); }   // (o.cut: a GPU that won't take it draws whole)
     this.pDecal = glProgram(gl, DECAL_VS, DECAL_FS, ['c', 'iA', 'iSrc', 'iSz', 'iPar'], { tA: 3 });
     this.pPresent = glProgram(gl, TRI_VS, PRESENT_FS, ['p'], { tF: 0 });
     this.pXray = glProgram(gl, XRAY_VS, XRAY_FS, IA, { tA: 3, tB: 4, tS: 6 });
@@ -910,7 +912,7 @@ export class Art2Engine {
     if (this.lost || this.disposed) return false;
     if (f.quality !== undefined && clampQ(f.quality) !== this.q) this.setQuality(f.quality);
     this.frameNo++; this.inFrame = true;
-    this.nInst = 0; this.nDec = 0; this.nXr = 0; this.nLights = 0;
+    this.nInst = 0; this.nDec = 0; this.nXr = 0; this.nLights = 0; this.nCuts = 0; this.cuts ||= new Float32Array(16);
     const P = f.preset || PRESETS_GAME.noon, T = LIGHT_TIERS[this.q];
     this.P = P; this.time = f.time || 0; this.wet = f.wet || 0; this.flash = f.flash || 0; this.fog = f.fog || 0;
     if (f.fades !== undefined) this.fades = f.fades;
@@ -956,7 +958,7 @@ export class Art2Engine {
     if (this.nInst * FL >= this.inst.length) this.inst = this._grow(this.inst, this.ibSpr);
     const A = this.inst, b = this.nInst++ * FL, t = o.tint;
     A[b] = dx; A[b + 1] = dy; A[b + 2] = W; A[b + 3] = H;
-    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0) | (o.sky ? 8 : 0);
+    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0) | (o.sky ? 8 : 0) | (o.cut ? this._cut(o.cut) << 4 : 0);
     A[b + 8] = z0; A[b + 9] = alpha; A[b + 10] = o.flash || 0; A[b + 11] = k;
     A[b + 12] = t ? t[0] : 1; A[b + 13] = t ? t[1] : 1; A[b + 14] = t ? t[2] : 1; A[b + 15] = o.under || 0;
     if (o.xray) {
@@ -966,6 +968,15 @@ export class Art2Engine {
       X[xb + 15] = o.xrayTop || 0;   // (the x-ray's copy: its own parts drawn on their own stand this tall over z0)
     }
     return true;
+  }
+  // o.cut [nx, ny, px, py]: none of it past that ground line (4 a frame)
+  _cut(q) {
+    const C = this.cuts, d = q[0] * (q[2] - this.ox) + q[1] * (q[3] - this.oy);
+    for (let i = 0; i < this.nCuts; i++) if (Math.abs(C[4 * i] - q[0]) + Math.abs(C[4 * i + 1] - q[1]) + Math.abs(C[4 * i + 2] - d) < 1e-3) return i + 1;
+    if (this.nCuts >= 4) return 0;
+    const i = this.nCuts++;
+    C[4 * i] = q[0]; C[4 * i + 1] = q[1]; C[4 * i + 2] = d;
+    return i + 1;
   }
   drawDecal(key, x, y, angle = 0, alpha = 1, z0 = 0, zt = 0) {
     if (!this.inFrame) return false;
@@ -1156,7 +1167,7 @@ export class Art2Engine {
     if (!this.nInst) return;
     const gl = this.gl, p = this.pSprite;
     gl.useProgram(p.p); gl.bindVertexArray(this.vaoSpr); this._bindAtlas();
-    gl.uniform2f(p.u.uScene, this.SW, this.SH); gl.uniform2i(p.u.org, this.org[0], this.org[1]);
+    gl.uniform2f(p.u.uScene, this.SW, this.SH); gl.uniform2i(p.u.org, this.org[0], this.org[1]); gl.uniform4fv(p.u.uCut, this.cuts);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.ibSpr); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.inst, 0, this.nInst * FL);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nInst);
   }

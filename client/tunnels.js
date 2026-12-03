@@ -7,7 +7,7 @@
 //     its walls, the dark rock beyond them, the lane markings, a row of lights along the ceiling, the dark between them,
 //     and the headlights of the cars in there lighting the road ahead.
 // Placeholder art in the game's palette, made in code (nothing to load).
-import { underCover, coverHides, TUNNEL_WALL } from '../shared/tunnels.js';
+import { underCover, coverHides, coverAtPx, TUNNEL_WALL } from '../shared/tunnels.js';
 
 const CLASSIC = typeof location !== 'undefined' && new URLSearchParams(location.search).get('art') === '1';   // (the classic renderer bakes nothing: it keeps this drawing)
 // how open each tunnel's hill is (tunnel id -> 0: the hill drawn, 1: faded away, its inside showing)
@@ -35,6 +35,20 @@ export function drawTunnels(g, F, map) {
     drawPortals(g, t, k);
     g.restore();
   }
+}
+
+// A train car (centre x, y, heading a, half its length) part in a tunnel the viewer at (vx, vy) isn't in: its mouth's line
+// across the car - [nx, ny, px, py], the normal into the bore - or null. The page draws the car (even with its centre in)
+// and the art engine cuts away all of it past that line (o.cut): it goes into the hill at the portal (the owner, 11-25:
+// "you see the front of the train go through the tunnel entrance and still looks like its above ground").
+export function mouthCut(m, vx, vy, x, y, a, half = 112) {
+  if (!m || !m.cover) return null;
+  const c = Math.cos(a) * half, s = Math.sin(a) * half, ca = coverAtPx(m, x + c, y + s), cb = coverAtPx(m, x - c, y - s);
+  if (ca === cb) return null;
+  const cv = coverAtPx(m, vx, vy), k = ca && ca !== cv ? ca : cb && cb !== cv ? cb : 0, t = k && m.tunnels && m.tunnels[k - 1];
+  let best = null, bd = half * 2;
+  for (const mo of (t && t.mouths) || []) { const d = Math.hypot(mo.x - x, mo.y - y); if (d < bd) { bd = d; best = mo; } }
+  return best ? [-best.ox, -best.oy, best.x, best.y] : null;
 }
 
 // the centre line as points, and each point's unit normal

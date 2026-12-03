@@ -3625,7 +3625,7 @@ function prepFrame(dt) {
     if (!vis(e) || !e.d) continue;
     if (((DIR && DIR.hideMe) || S.hideMe) && e === meEnt) continue;
     if (DIR && e !== meEnt && e !== myCar && DIR.hidden(e)) continue;   // (the camera's Show toggles: other players, people on foot, traffic - client/director.js)   // (the cinematic mode: your own character out of the picture; the arrival's, still on its train - client/ftue.js)
-    if (S.map.cover && e !== meEnt && e !== myCar && coverHides(S.map, sp.x, sp.y, e.rx, e.ry)) continue;   // under a tunnel's hill you aren't under (shared/tunnels.js)
+    if (S.map.cover && e !== meEnt && e !== myCar && coverHides(S.map, sp.x, sp.y, e.rx, e.ry) && !(e.kind === K.TRAIN && S.tunMod && S.tunMod.mouthCut(S.map, sp.x, sp.y, e.rx, e.ry, e.ra || 0))) continue;   // under a tunnel's hill you aren't under (shared/tunnels.js)
     if (e.kind === K.PED && e.parent) { const c = S.ents.get(e.parent); if (c && c.kind === K.TRAIN) { if (c.d && c.d.tr === myTrain) riders.push(e); continue; } } // riders of other trains are under the roof
     if (e.kind === K.TRAIN) cars.push(e);
     else if (e.kind === K.PED) peds.push(e);

@@ -732,9 +732,7 @@ export class World2 {
   }
 
   // ---- while another view draws the frame (riding through a tunnel: main.js v1Draws) -----------------------------
-  // Nothing is drawn or uploaded, but the way ahead keeps coming: the server's chunks downloaded and the rest baked into the
-  // browser's store (_fetchAhead, _prebake), along the line the train runs on (_prebakeList), so the town is there when
-  // the train comes up (10-15).
+  // Nothing drawn, but the chunks along the train's line ahead are fetched and baked (_prebakeList), ready when it comes up.
   stream(F) {
     if (this.failed || this.q === undefined) return;
     if (this.pool && this.pool.dead && !this._revivePool()) return;
@@ -850,8 +848,7 @@ export class World2 {
       this.tunIn = true; this.wantChunks.clear();
       if (this.pool && !this.pool.dead) this.pool.cancelWhere((jk) => jk[0] === 'c' && jk[1] !== 'B' && jk[1] !== 'C');
     }
-    // a new window of the world (the map swapped as the train runs on: setMap): the chunks already baked stay on screen and
-    // are baked again from it, after the ones still missing - the tunnel never goes blank at a region's edge
+    // a new window of the world (setMap): the baked chunks stay and are baked again after the missing ones
     if (this.tunMap !== this.map) { this.tunMap = this.map; this.tunNone = new Set(); this.tunGen = (this.tunGen | 0) + 1; this.tunOf ||= new Map(); }
     const c0 = Math.floor((this.vx0 - 200) / CHUNK), c1 = Math.floor((this.vx1 + 200) / CHUNK), r0 = Math.floor((this.vy0 - 200) / CHUNK), r1 = Math.floor((this.vy1 + 260) / CHUNK);
     const want = [];
@@ -2394,7 +2391,7 @@ export class World2 {
     }
   }
 
-  _train(c, now, myTrain) {
+  _train(c, now, myTrain, sp) {
     const def = TRAIN_CARS[c.d.c], A = this.A;
     if (!def || !A || !A.trainKey) return;
     const inside = c.d.tr === myTrain, N = trainSteps(this.tier.N);
@@ -2410,7 +2407,8 @@ export class World2 {
     if (!sk) return;
     c._v2k = sk;
     const o = this.opts; o.alpha = 1; o.flash = 0; o.xray = false; o.shadow = true; o.tint = null; o.flipX = false;
-    this.E.drawSprite(sk, c.rx, c.ry, (c.rz || 0) * EL_Z, o); this.n.drawn++;   // (up on the El: World v3's main line over Trestle Street)
+    const T = this.S.tunMod; o.cut = T && sp ? T.mouthCut(this.map, sp.x, sp.y, c.rx, c.ry, c.ra || 0) : null;   // (cut at a tunnel's mouth)
+    this.E.drawSprite(sk, c.rx, c.ry, (c.rz || 0) * EL_Z, o); this.n.drawn++; o.cut = null;   // (up on the El: World v3's main line over Trestle Street)
   }
 
   // ---- the rides (shared/rides.js) -------------------------------------------------------------------------------
@@ -2532,7 +2530,7 @@ export class World2 {
     for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) continue; this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
     for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
     this.sprPrio = -1;
-    for (const c of F.cars) this._train(c, now, F.myTrain);
+    for (const c of F.cars) this._train(c, now, F.myTrain, F.sp);
     if (!F.sub) { this._rides(F, now); this._forage(F); }   // (under the city: none of the surface's rides or finds)
     if (!F.sub && (S.poolView || S.casView)) try { if (S.poolView && S.poolView.scene) S.poolView.scene(this, F); if (S.casView && S.casView.scene) S.casView.scene(this, F); } catch (e) { if (!this._tblErr) { this._tblErr = 1; console.warn('[art2] table games', e); } }   // (the games on the tables: tableSpr)
     if (A) {
