@@ -14,7 +14,10 @@
 //     side for a passage through to the street it stood on. The footprint shrinks; nothing is added, so no number moves.
 //   - only if neither opens a way: turned back to the north street with its plain back (the lint's northHome).
 //   - the step out in a back street's road with no pavement: the building gives its south row to one (KERB3, 12-01);
-//   homesSouth3(m, H3) -> { planned, south, slid, kerb, lane, passage, north, list: [[building, 'slid' | 'kerb' | 'lane' | 'passage' | 'north', tx, ty]] }
+//   - the step a gap under GAP3.min tiles before the next row's building (the door out of sight beneath it): re-planned
+//     with a lane as above (12-02, the owner: "a paved lane two or three tiles wide in front of the doors"; 'hid' counts them);
+//   - the step on an alley's asphalt: left as it is - a door may open straight onto an alley (12-02);
+//   homesSouth3(m, H3) -> { planned, alley, south, slid, kerb, lane, passage, north, list: [[building, 'slid' | 'kerb' | 'lane' | 'passage' | 'north', tx, ty]] }
 import { TILE, T } from './constants.js';
 import { doorBox, blockersOf } from './world3-doorsteps.js';
 import { TIDY3 } from './world3-tidy.js';
@@ -24,9 +27,10 @@ const STREET = new Set([T.ROAD, T.SIDEWALK, T.BRIDGE, T.LOT, T.DIRT]);   // (a c
 export const REACH3 = 20000;   // (tiles of open ground looked over: a home facing a wide green is not shut in - 2,400 called nine of them closed)
 export const LANE3 = { deep: 3, shallow: 2, deepFrom: 12, pass: 2, minW: 4 };
 export const KERB3 = { minH: 5 };   // (a building at least this deep gives a row to a pavement before its door)
+export const GAP3 = { min: 3 };   // (a door's open ground shorter than this before the next building: given a lane - 12-02)
 
 export function homesSouth3(m, H3) {
-  const out = { planned: 0, south: 0, slid: 0, kerb: 0, lane: 0, passage: 0, north: 0, list: [] };
+  const out = { planned: 0, blocked: 0, alley: 0, south: 0, slid: 0, kerb: 0, hid: 0, lane: 0, passage: 0, north: 0, list: [] };
   const poiOf = new Map();
   for (const p of m.pois) if (p && p.kind === 'home') poiOf.set(p.home, p);
   const open = (tx, ty) => m.inside(tx, ty) && !SHUT.has(m.tiles[m.idx(tx, ty)]);
@@ -59,9 +63,18 @@ export function homesSouth3(m, H3) {
     }
   };
   const stuck = [], kerb = [];
+  // (the open ground in front of a door, down its column, ending at another building within GAP3.min tiles)
+  const gapBelow = (tx, y) => { let k = 0; while (k < 8 && m.inside(tx, y + k) && m.tiles[m.idx(tx, y + k)] !== T.BUILDING && m.tiles[m.idx(tx, y + k)] !== T.WALL) k++; return k; };
+  const narrow = (tx, y) => { for (let k = 0; k < GAP3.min; k++) { if (!m.inside(tx, y + k)) return false; const t = m.tiles[m.idx(tx, y + k)]; if (t === T.BUILDING || t === T.WALL) return true; } return false; };
   for (const b of m.buildings) {
-    if (!b || b.gone || !b.planN || !b.door || b.home === undefined) continue;
-    out.planned++;
+    if (!b || b.gone || !b.door || b.home === undefined) continue;
+    // (a home that always faced south is settled the same way when its door is built against or opens onto a gap under
+    // the next row - Arts District's lofts backing straight onto the gallery row, Midtown's flats over a one-tile gap: 30
+    // doors you couldn't use or see, 12-02. "Each home or place you can enter should have a south ... door ... so its
+    // clear how to get inside" - the owner, 12-02)
+    if (!b.planN) { if (b.walkIn) continue; const sy = b.ty + b.th;   // (a flat over a shop you walk into: the shop's doorway is the door - re-planning its rows would wall it up)
+      if (b.door.ty !== sy || !narrow(b.door.tx, sy) || (m.roadRank && m.roadRank[m.idx(b.door.tx, sy)] === 1)) continue; out.blocked++; }
+    else out.planned++;
     const sy = b.ty + b.th, h = m.homes[b.home], p = poiOf.get(b.home);
     if (b.door.ty !== sy || !h) continue;
     // the door's column: where the plan had it if that step is clear - open ground, nothing solid standing on it or just
@@ -71,8 +84,19 @@ export function homesSouth3(m, H3) {
     for (let k = 1; k < b.tw; k++) for (const tx of [b.door.tx - k, b.door.tx + k]) if (tx >= b.tx && tx < b.tx + b.tw) cols.push(tx);
     const to = cols.find((tx) => clear(tx, sy)) ?? cols.find((tx) => open(tx, sy));
     if (to === undefined || !reaches(to, sy)) { stuck.push([b, h, p]); continue; }
+    // a door straight onto an alley is fine as it stands - no pavement, no lane before it (the owner, 12-02: "its okay if
+    // doors come out right into alleyways like they did before ... the doors can come right out to the alley instead of
+    // needing a grass or sidewalk buffer"; the rule is for doors onto major streets)
+    // (a narrow one: no more than three tiles of asphalt across - Quay Street's back lane is an alley's asphalt but as wide as
+    // a street, and its row's doors got a pavement on his 12-01 note, "right on the street instead of having a sidewalk")
+    const alleyW = (x, y) => { let n = 0; while (n < 6 && m.inside(x, y + n) && m.tiles[m.idx(x, y + n)] === T.ROAD) n++; return n; };
+    const alley = m.roadRank && m.roadRank[m.idx(to, sy)] === 1 && alleyW(to, sy) <= 3;
+    if (alley) { if (to === b.door.tx) out.south++; else { seat(b, h, p, to, sy); out.slid++; out.list.push([b.id, 'slid', to, sy]); } out.alley++; continue; }
     // the step out in the road - a back street with no pavement: the building gives its south row to one (KERB3)
     if (m.tiles[m.idx(to, sy)] === T.ROAD && b.th > KERB3.minH) { kerb.push([b, h, p, to]); continue; }
+    // the step a narrow gap under the next row's building - the door there but out of sight beneath that building (the
+    // owner, 12-02 06:26: "Give those rows a paved lane two or three tiles wide in front of the doors"): re-planned with a lane
+    if (narrow(to, sy)) { stuck.push([b, h, p]); out.hid++; continue; }
     if (to === b.door.tx) { out.south++; continue; }
     seat(b, h, p, to, sy);
     out.slid++; out.list.push([b.id, 'slid', to, sy]);
@@ -82,7 +106,10 @@ export function homesSouth3(m, H3) {
   for (const [b, h, p, to] of kerb) { trim(b, 1, 0, 0); seat(b, h, p, to, b.ty + b.th); out.kerb++; out.list.push([b.id, 'kerb', to, b.ty + b.th]); }
   // ---- the re-plan: a lane behind each stuck home, then a passage where a lane is still shut in
   for (const [b, h, p] of stuck) {
-    const k = b.th >= LANE3.deepFrom ? LANE3.deep : LANE3.shallow;
+    // (enough that the door has GAP3.min tiles of open ground before the next building - 12-02 - while the building keeps
+    // four rows)
+    const tx = Math.max(b.tx, Math.min(b.tx + b.tw - 1, b.door.tx)), want = GAP3.min - gapBelow(tx, b.ty + b.th);
+    const k = Math.min(b.th - 4, Math.max(b.th >= LANE3.deepFrom ? LANE3.deep : LANE3.shallow, want));
     trim(b, k, 0, 0);
     seat(b, h, p, Math.max(b.tx, Math.min(b.tx + b.tw - 1, b.door.tx)), b.ty + b.th);
   }

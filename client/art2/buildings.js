@@ -467,10 +467,12 @@ export function makeBuilding(spec) {
   if (spec.portico) portico(G, spec.portico, d, H, cornice);
   for (const a of spec.arches || []) arch(G, a, d + H, night, seed);
   if (spec.rose) rose(G, spec.rose.x, d + H - spec.rose.v, spec.rose.r || 14, night);
-  for (const bl of spec.blades || []) blade(G, bl, d + H, night, H);
+  // (a blade sign or a neon cup stands inside the wall's width: one past its end was cut off at the building's edge -
+  // the owner, 11-23 "the cafe's half neon sign", 12-02 "still cut off on this building")
+  for (const bl of spec.blades || []) blade(G, { ...bl, x: Math.max(4, Math.min(w - 22, bl.x)) }, d + H, night, H);
   if (spec.picSign && !(spec.shop && spec.shop.sign && spec.shop.sign.moved)) picSign(G, spec.picSign, d + H, night);   // (a picture sign hung out over the shop)
   if (spec.cross) medSign(G, spec.cross.x, spec.cross.top && spec.stair && WIN === 'ward' && floors > 1 ? fy(H - cornice - (spec.parapet || 0) - 6) : d + H - spec.cross.v, spec.cross.s || 22, night, spec.cross.k);   // (top: at the head of the stair tower)
-  if (spec.neon) neonIcon(G, spec.neon.x ?? Math.floor(w / 2) - 14, d - 6 + (spec.neon.y || 0), spec.neon.icon || 'cup', spec.neon.col, night);
+  if (spec.neon) neonIcon(G, Math.max(0, Math.min(w - 28, spec.neon.x ?? Math.floor(w / 2) - 14)), d - 6 + (spec.neon.y || 0), spec.neon.icon || 'cup', spec.neon.col, night);
   // (the boards with words last: never cut by a cross, a cup, a blade - textClipped)
   // (a plaque where the shop's sign goes: up clear of it while there's room, else none)
   // (a sign moved up onto what stands in front of it - a false front, a porte-cochere, a canopy: statics.js - is not

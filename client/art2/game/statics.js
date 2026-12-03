@@ -18,6 +18,7 @@ import * as D from '../props-district.js';
 import * as K from '../props-kit.js';
 import * as RD from '../props-road.js';
 import * as U from '../props-rural.js';
+import { computeAirfields } from '../../../shared/covers.js';
 import * as TW from '../props-town.js';
 import * as X from '../props-transit.js';
 import * as WL from '../props-wild.js';
@@ -53,7 +54,7 @@ import { unitDoor, DOOR_COLS } from '../../../shared/doors.js';   // (the doors 
 import { shopFloorPx, shopWallPx, drawShop } from '../shopart.js';
 import { casinoFloorPx, casinoWallPx, drawCasino } from '../casinoart.js';
 import { casinoRoom } from '../../../shared/casinorooms.js';
-import { DISTRICTS, terrainAt, railAt, routeBoardAt, SEA_ISLES, wildBiome, crossingGate, CANYON } from '../../../shared/mapcore.js';
+import { DISTRICTS, terrainAt, railAt, RAIL_GAP, routeBoardAt, SEA_ISLES, wildBiome, crossingGate, CANYON } from '../../../shared/mapcore.js';
 import { PREFABS } from '../../../shared/prefab-data.js';
 import { festoonSag, FESTOON } from '../../../shared/festoon.js';   // (a run's slack: the world build's and the lint's look - the owner, 11-16)
 import { FLATDOOR } from '../../../shared/world3-flatdoors.js';   // (a flat's own door at a shop front: the world build's and the lint's)
@@ -234,6 +235,12 @@ function ctxOf(M) {
 // ================================================================================================
 const INDEX = new WeakMap();
 export const dropIndex = (M) => INDEX.delete(M);   // (tools/tallblocks.mjs: the index again, after a change to STREET_CAP)
+// The ground helipads - a hospital's yard, the police headquarters', the airports' (shared/flight.js airfields: worked out
+// from the built map) - painted where the helicopter stands: the grey disc, its yellow ring, the H (the owner, 12-02:
+// a helicopter "should be on its own landing pad", not parked in a hospital's car park with nothing to show for it)
+function addPads(c, I) {
+  for (const p of (c.M._airfields || computeAirfields(c.M)).pads) if (!p.roof) put(I, vitem('gpad:44', 'helipad', [44], Math.round(p.x), Math.round(p.y)));
+}
 export function staticIndex(M) {
   let I = INDEX.get(M);
   if (!I) {
@@ -242,6 +249,7 @@ export function staticIndex(M) {
     I.c = c;
     addBuildings(c, I);
     addLots(c, I);
+    addPads(c, I);
     addProps(c, I);
     addAlleys(c, I);
     addSignals(c, I);
@@ -292,6 +300,48 @@ function cutOf(it) {
     return it;
   }
 }
+// A prop outside the walk-in you're in whose crown is drawn over its open room - a palm at a casino's front, its crown
+// over the floor by the door while you stand under it (11-27; the owner's 11-17 "nothing meant to be seen is hidden"):
+// cut away with the roof while you're in (its foot outside the building, its top reaching more than ROOM_OVER px in over
+// the room). Out in the street it's drawn as ever.
+const ROOM_OVER = 12;
+export function overRoom(M, bi, it) {
+  if (bi === undefined || bi === null || it.pi === undefined || it.b === bi || !it.ext) return false;
+  const B = M.buildings && M.buildings[bi];
+  if (!B) return false;
+  const bx0 = B.tx * TILE, bx1 = (B.tx + B.tw) * TILE, by0 = B.ty * TILE, by1 = (B.ty + B.th) * TILE;
+  if (it.x > bx0 && it.x < bx1 && it.y > by0 && it.y < by1) return false;   // (standing in it: the fit-out's own)
+  const [L, U, R] = it.ext, top = it.y - U, mid = it.y - U * 0.4;   // (the crown: the top of what's drawn down to near its middle)
+  const ox = Math.min(it.x + R, bx1) - Math.max(it.x - L, bx0), oy = Math.min(mid, by1) - Math.max(top, by0);
+  return ox > ROOM_OVER && oy > ROOM_OVER;
+}
+// The art's own planting (a bed along a front, a yard's tree, a palm on the sand - not the map's trees, which
+// shared/world3-greens.js sightlines3 moves) never stands where its picture covers a place's door: the door's opening
+// and the sign over it (16 to 56 px up its south face, 32 px wide - as tools/visaudit.mjs looks at it). The owner, 12-02:
+// every place's door "so its clear how to get inside"; 19 doors were behind a bed, a hibiscus or a yard's oak.
+const FRONTS = new WeakMap(), FC = 256;
+function frontsOf(M) {
+  let g = FRONTS.get(M);
+  if (g) return g;
+  g = new Map();
+  for (const p of M.pois || []) {
+    const b = p && p.b !== undefined ? M.buildings[p.b] : null;
+    if (!b || p.x === undefined || p.y < (b.ty + b.th) * TILE - 4 || p.kind === 'atm' || p.kind === 'vending') continue;
+    const Y = (b.ty + b.th) * TILE, k = Math.floor(p.x / FC) + ',' + Math.floor(Y / FC);
+    let l = g.get(k); if (!l) g.set(k, (l = [])); l.push([p.x, Y]);
+  }
+  FRONTS.set(M, g);
+  return g;
+}
+export function overFront(M, it) {
+  if (!it.ext || !M.pois) return false;
+  const [L, U, R] = it.ext, g = frontsOf(M), gx0 = Math.floor((it.x - L - 16) / FC), gx1 = Math.floor((it.x + R + 16) / FC), gy0 = Math.floor((it.y - U) / FC), gy1 = Math.floor(it.y / FC);
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const l = g.get(gx + ',' + gy);
+    if (l) for (const [x, Y] of l) if (it.y > Y + 2 && it.x - L * 0.7 < x + 16 && it.x + R * 0.7 > x - 16 && it.y - U < Y - 24) return true;   // (its crown's middle part over the opening)
+  }
+  return false;
+}
 export function staticItems(M, cx, cy, opt = {}) {
   const I = staticIndex(M);
   const list = I.cells.get(ck(cx, cy)) || [], props = propItemsIn(I.c, I, ck(cx, cy));
@@ -303,6 +353,8 @@ export function staticItems(M, cx, cy, opt = {}) {
     else if (it.deck && M.levels && M.levels.broken && M.levels.broken.size) o = deckBroken(it, M.levels);
     else if (opt.cutaway !== undefined && opt.cutaway !== null && it.b === opt.cutaway && it.cut) o = cutOf(it);
     if (!o) continue;
+    if (overRoom(M, opt.cutaway, o)) continue;
+    if (o.pi === undefined && o.recipe && o.recipe.t === 'f' && overFront(M, o)) continue;
     out.push(o);
   }
   if (!opt.noCover) for (const it of coverItems(I.c, I, cx, cy)) out.push(it);
@@ -2100,6 +2152,7 @@ function voxModel(m, a) {
     case 'mailbox': return D.mailbox(a[0]); case 'wheelieBin': return D.wheelieBin(a[0]); case 'tires': return D.tires(a[0] || 3); case 'trashBags': return trashBags(a[0] || 3, a[1] || 1);
     case 'pallets': return pallets(a[0] || 1, a[1] || 1); case 'oilDrum': return D.oilDrum(a[0], a[1]); case 'cableSpool': return K.cableSpool(); case 'bikeRack': return X.bikeRack(a[0] || 3);
     case 'cone': return X.cone(); case 'planterBox': return D.planterBox(a[0], a[1], a[2] ?? true); case 'fountain': return D.fountain(a[0], a[1], a[2] ?? true); case 'flowerBed': return P.flowerBed(a[0]);
+    case 'helipad': return U.helipad(a[0] || 40);
     case 'powerPole': return D.powerPole(a[0], a[1]); case 'tent': return U.tent(a[0]); case 'domeTent': return K.domeTent(a[0], a[1]); case 'campfire': return U.campfire(a[0]);
     case 'burnBarrel': return BK.burnBarrel(a[0] ?? 1); case 'skullSign': return BK.skullSign(a[0] ?? 1);
     case 'picnic': return U.picnicTable(); case 'pumpJack': return U.pumpJack(a[0]); case 'turbine': return U.windTurbine(a[0], a[1], a[2]); case 'flare': return U.flareStack(a[0]);
@@ -2176,6 +2229,7 @@ function vdim(m, a) {
     case 'busShelter': return [(a[0] || 64) + 14, 22, 64]; case 'phoneBooth': return [20, 20, 60]; case 'atmWall': return [36, 12, 52]; case 'atmBooth': return [40, 24, 62]; case 'vending': return [24, 16, 46]; case 'mailbox': return [12, 8, 20];
     case 'tires': return [18, 18, 16]; case 'trashBags': return [30, 24, 16]; case 'pallets': return [28, 24, 6 + 6 * (a[1] || 1)]; case 'oilDrum': return [12, 12, 18]; case 'cableSpool': return [24, 18, 26];
     case 'bikeRack': return [40, 10, 14]; case 'cone': return [10, 10, 16]; case 'planterBox': return [a[0] || 34, a[1] || 34, 26]; case 'fountain': return [(a[0] || 30) * 2 + 2, (a[0] || 30) * 2 + 2, 56];
+    case 'helipad': return [(a[0] || 40) * 2 + 2, (a[0] || 40) * 2 + 2, 3];
     case 'flowerBed': return [a[0] || 30, 12, 10]; case 'powerPole': return [(a[1] || 16) * 2 + 4, 10, (a[0] || 120) + 4]; case 'tent': return [40, 34, 28]; case 'domeTent': return [36, 30, 22];
     case 'burnBarrel': return [16, 16, 34]; case 'skullSign': return [36, 8, 86];
     case 'campfire': return [28, 28, 26]; case 'picnic': return [44, 36, 18]; case 'pumpJack': return [70, 20, 60]; case 'turbine': return [((a[1] || 80) * 2) + 8, 24, (a[0] || 260) + (a[1] || 80) + 6];
@@ -4180,8 +4234,9 @@ function addRailLoop(c, I, R, once, arrival = false) {
       continue;
     }
     const L = st.half || 112, sd = st.side;
-    const at = (d, off) => { const q = railAt(R, st.s + d); return { x: q.x - Math.sin(q.a) * sd * off, y: q.y + Math.cos(q.a) * sd * off, a: q.a }; };
-    const ok = (p) => { const t = c.at(p.x, p.y); return t !== T.ROAD && t !== T.BUILDING && t !== T.WALL && t !== T.BRIDGE && !onFlight(c.M, p); };
+    // (a window of the world holds only its own stretch of each loop: a station off it has nothing here - railAt's gap)
+    const at = (d, off) => { const q = railAt(R, st.s + d); return { x: q.x - Math.sin(q.a) * sd * off, y: q.y + Math.cos(q.a) * sd * off, a: q.a, gap: q.gap }; };
+    const ok = (p) => { if (p.gap) return false; const t = c.at(p.x, p.y); return t !== T.ROAD && t !== T.BUILDING && t !== T.WALL && t !== T.BRIDGE && !onFlight(c.M, p); };
     const cl = Math.round(L * 0.7 / 8) * 8;
     for (const f of [-0.42, 0.42]) { const p = at(f * L, 80); if (!ok(p)) continue; const hd = qa(p.a, STATION_TURNS); put(I, vitem(`pcan:${cl}:${hd.toFixed(3)}`, 'platformCanopy', [cl, 40, 1], p.x, p.y, hd)); lightAt(I, p.x, p.y, 52, 160, [1, 0.94, 0.8], 1.5, 'lamp'); }
     for (const f of [-0.85, -0.12, 0.12, 0.85]) { const p = at(f * L, 62); if (!ok(p)) continue; const n = Math.atan2(Math.cos(p.a) * sd, -Math.sin(p.a) * sd); put(I, vitem(`bn:${qa(n + PI / 2, STATION_TURNS).toFixed(3)}`, 'bench', [], p.x, p.y, qa(n + PI / 2, STATION_TURNS))); }
@@ -4199,7 +4254,7 @@ function addRailLoop(c, I, R, once, arrival = false) {
   const pts = R.pts, n = pts.length;
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[(i + 1) % n];
-    if (!!p.under === !!q.under || p.elevated || q.elevated || !once(p.x, p.y, 'p')) continue;   // (the El's top: no mouth)
+    if (!!p.under === !!q.under || p.elevated || q.elevated || Math.hypot(q.x - p.x, q.y - p.y) > RAIL_GAP || !once(p.x, p.y, 'p')) continue;   // (the El's top: no mouth; nor across a window's edge)
     const a = Math.atan2(q.y - p.y, q.x - p.x) + (p.under ? PI : 0), hd = qa(a, 32);
     put(I, vitem(`ptl:${hd.toFixed(3)}`, 'portal', [100], p.x, p.y, hd, [67, 52]));
   }
@@ -4657,9 +4712,10 @@ function addNature(c, I) {
       continue;
     }
     if (s.kind !== 'creek') continue;
-    // the bridge: a rail along each edge of the road where the creek runs under it
-    const b = s.bridge, nx = -Math.sin(b.a), ny = Math.cos(b.a), hd = qa(b.a, 64), len = Math.round(b.half * 2);
-    for (const side of [-1, 1]) put(I, vitem(`crail:${len}:${hd.toFixed(3)}`, 'creekRail', [len], Math.round(b.x + nx * side * (b.roadHw + 7)), Math.round(b.y + ny * side * (b.roadHw + 7)), hd));
+    // where the creek runs under the road: a culvert's headwall on each edge, its arch facing the water (12-02: it ended
+    // at a plain rail by the road - "it wants a culvert"), as a town creek's
+    const b = s.bridge, nx = -Math.sin(b.a), ny = Math.cos(b.a), hd = qa(b.a, 64), len = Math.round(b.half * 2 + 10);
+    for (const sd of [-1, 1]) put(I, vitem(`culv:${len}:${(sd > 0 ? hd : hd + PI).toFixed(3)}`, 'culvert', [len, 34, 62], Math.round(b.x + nx * sd * (b.roadHw + 10)), Math.round(b.y + ny * sd * (b.roadHw + 10)), sd > 0 ? hd : qa(b.a + PI, 64)));
     // the gorge's basalt walls either side of the falls
     // the falls: water over a ledge of layered rock, facing south, its foot on the pool's north shore - its walls in the
     // same rock, the gorge's walls drawn on to meet them
@@ -4989,7 +5045,12 @@ const TOWN_COVER = {
   apartments: [['tallGrass', 3], ['daisies', 2], ['dryGrass', 1]],
   oldtown: [['lavender', 2], ['poppies', 2], ['daisies', 2]],
 };
-const pickW = (list, u) => { let t = 0; for (const e of list) t += e[1]; let a = u * t; for (const e of list) { a -= e[1]; if (a < 0) return e[0]; } return list[list.length - 1][0]; };
+// (u is a clumping draw - a value noise mixed with a hash - bunched round the middle, so the list's middle won: the
+// desert's brittlebush, 2 of 15 by weight, four times as often as creosote's 4. Evened out through the draw's own
+// spread, measured: Q16 its sixteenths - the owner's 11-25 note, "the desert scrub leans to one plant")
+const Q16 = [0.007, 0.229, 0.29, 0.335, 0.373, 0.407, 0.439, 0.47, 0.5, 0.53, 0.561, 0.593, 0.627, 0.664, 0.709, 0.77, 0.988];
+const evenU = (u) => { if (u <= Q16[0]) return 0; for (let k = 1; k < 17; k++) if (u <= Q16[k]) return (k - 1 + (u - Q16[k - 1]) / (Q16[k] - Q16[k - 1])) / 16; return 0.999; };
+const pickW = (list, u) => { let t = 0; for (const e of list) t += e[1]; let a = evenU(u) * t; for (const e of list) { a -= e[1]; if (a < 0) return e[0]; } return list[list.length - 1][0]; };
 // Which fern grows where (the owner, 11-24 18:00: "a lot of variety of ferns"; 11-25 03:05: "go easy on the gold
 // bracken and use it sparingly and in places that would make sense logically, and sometimes in little clusters but
 // mostly just good detail to add in sparingly among the other green fern"). A bed is mostly one kind (drift: a slow
@@ -5146,14 +5207,14 @@ function trackClear(M) {
   return s;
 }
 // (the owner, 11-06: nothing meant to be seen behind a tree) the tiles in front of what is - a door on a front, an ATM, a
-// standing sign, a chess table, a bus stop: up to 6 tiles south of it, a big crown's width either side - grow nothing tall
+// standing sign, a chess table, a bus stop: up to 8 tiles south of it (a big oak's crown), a crown's width either side - grow nothing tall
 // (shared/world3-greens.js sightlines3 moves the map's own trees; tools/visaudit.mjs measures it)
 const SIGHT = new WeakMap();
 function sightTiles(M) {
   let s = SIGHT.get(M);
   if (s) return s;
   s = new Set();
-  const mark = (x, y, hw) => { for (let ty = Math.floor(y / TILE); ty <= Math.floor(y / TILE) + 6; ty++) for (let tx = Math.floor((x - hw - 96) / TILE); tx <= Math.floor((x + hw + 96) / TILE); tx++) if (M.inside(tx, ty)) s.add(M.idx(tx, ty)); };
+  const mark = (x, y, hw) => { for (let ty = Math.floor(y / TILE); ty <= Math.floor(y / TILE) + 8; ty++) for (let tx = Math.floor((x - hw - 112) / TILE); tx <= Math.floor((x + hw + 112) / TILE); tx++) if (M.inside(tx, ty)) s.add(M.idx(tx, ty)); };
   for (const p of M.pois || []) { const b = p && p.b !== undefined ? M.buildings[p.b] : null; if (b && p.y >= (b.ty + b.th) * TILE - 4) mark(p.x, (b.ty + b.th) * TILE, 16); else if (p) mark(p.x, p.y, 8); }
   for (const p of M.props) if (p && (p.t === 'textsign' || p.chess || p.t === 'busstop' || p.t === 'mapboard' || p.t === 'campfire')) mark(p.x, p.y, p.t === 'textsign' ? 60 : 16);
   SIGHT.set(M, s);
@@ -5553,7 +5614,7 @@ function cinemaRoom(u, r, px0_) {
   // the corridor's walls and the wall across the rooms' fronts (the corridor's mouth open)
   // (each room's own wall on the hall's side, its door in its walkway row; with four screens the wall between the two
   // pairs, the hall through it - the near pair's screens hang on its other face)
-  for (const R of K.rooms) { const x = R.x0 < K.cc ? K.cc - TILE : K.cc + TILE; slab(x + 4, x + TILE - 4, d > 0 ? R.y0 : R.y0 + TILE, d > 0 ? R.y1 - TILE : R.y1, 22, wallC, wallC); }
+  for (const R of K.rooms) { if (R.x0 < K.cc && R.x1 > K.cc + TILE) continue; const x = R.x0 < K.cc ? K.cc - TILE : K.cc + TILE; slab(x + 4, x + TILE - 4, d > 0 ? R.y0 : R.y0 + TILE, d > 0 ? R.y1 - TILE : R.y1, 22, wallC, wallC); }   // (one auditorium across the width since 12-02: no hall walls)
   for (const wy of K.tw || []) { slab(u.x0, K.cc, wy + 6, wy + TILE - 2, 30, wallC, wallC); slab(K.cc + TILE, u.x1, wy + 6, wy + TILE - 2, 30, wallC, wallC); }
   slab(u.x0, K.cc, K.wall + 6, K.wall + TILE - 2, 30, wallC, wallC);
   slab(K.cc + TILE, u.x1, K.wall + 6, K.wall + TILE - 2, 30, wallC, wallC);

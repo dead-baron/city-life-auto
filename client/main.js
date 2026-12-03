@@ -3556,6 +3556,7 @@ function prepFrame(dt) {
   }
   if (S.camOver) { const oc = S.camOver(performance.now()); if (oc) { S.cam.x = oc[0]; S.cam.y = oc[1]; } }   // (the arrival's staged ride in along the line: client/ftue.js)
   if (S.dinView) { const dc = S.dinView.cam(tx, ty); if (dc) { S.cam.x = dc[0]; S.cam.y = dc[1]; } }   // (watching at the drive-in: the screen and your stall)
+  if (S.cineView) { const cc = S.cineView.cam(tx, ty); if (cc) { S.cam.x = cc[0]; S.cam.y = cc[1]; } }   // (sat in the cinema: the screen and your seat - client/cinema.js)
   if (S.rides && S.rides.size) {   // rides: forget the ones long over (the end can be missed: a rider gone), point my camera
     const nowS = performance.now() / 1000;
     for (const [id, R] of S.rides) if (nowS - R.at > R.d + 4) S.rides.delete(id);

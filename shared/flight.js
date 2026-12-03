@@ -17,6 +17,7 @@ import { IN } from './input.js';
 import { CAR_BLOCK, WATER_T, DISTRICTS } from './mapcore.js';
 import { clamp, wrapAngle, obbBounds, obbVsAabb, circleVsObb } from './math.js';
 import { collideVehicleTiles } from './physics.js';
+import { computeAirfields, PAD_R } from './covers.js';
 
 export const isAir = (def) => !!def && def.kind === 'air';
 export const isHeli = (def) => !!def && def.air === 'heli';
@@ -39,7 +40,7 @@ export const FLY = {
   CRASH_HIT: 240,      // px/s - flying into something faster than this is a crash (slower: a bump, damage)
   ALT_Q: 4,            // px per step of the altitude on the wire (a vehicle record's extra byte: 0..1020 px)
   PROP_TOP: 110,       // px - a tree or another solid prop stands this tall
-  PAD_R: 72,           // px - a helipad's radius
+  PAD_R: PAD_R,        // px - a helipad's radius (shared/covers.js)
   LIFT: SKY_LIFT,      // art v2 draws an aircraft this many px up the screen per px of altitude (client/render/aircraft.js V2_LIFT)
 };
 
@@ -263,72 +264,12 @@ export function collideAir(s, def, map) {
 // ---- where they are: helipads, runways and airstrips (the map's runtime data - computed from the built map, nothing
 // added to the generator, so the world's hash is the same). -> { pads: [{ x, y, kind, name, roof, alt, b }], strips:
 // [{ name, x, y, w, h, a }], aprons: [{ x, y, a, name }] } (px; strips' a: the way along them), cached on the map.
-const PAD_OK = new Set([T.PLAZA, T.LOT, T.GRASS, T.SIDEWALK, T.DIRT, T.SAND, T.FIELD]);
-// a hospital's yard pad: never on the pavement (the audit's heliOffPad: "clear of the pavement"), looked for a little
-// further out (HOSP_PAD_R)
-const PAD_YARD = new Set([T.PLAZA, T.LOT, T.GRASS, T.DIRT, T.SAND, T.FIELD]), HOSP_PAD_R = 900;
-function clearPad(m, x, y, r, avoid, ok = PAD_OK) {
-  if (avoid) for (const a of avoid) if (x + r > a.x && x - r < a.x + a.w && y + r > a.y && y - r < a.y + a.h) return false;   // (never on a runway)
-  const t0x = Math.floor((x - r) / TILE), t1x = Math.floor((x + r) / TILE), t0y = Math.floor((y - r) / TILE), t1y = Math.floor((y + r) / TILE);
-  for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
-    if (!m.inside(tx, ty) || !ok.has(m.tileAt(tx, ty))) return false;
-    const props = m.solidProps.size ? m.solidProps.get(m.idx(tx, ty)) : null;
-    if (props && props.some((p) => !p.off)) return false;
-  }
-  return true;
-}
-// the nearest clear spot (a circle r px across nothing solid, no road, no water) within maxR px of (x, y), or null
-export function findPadSpot(m, x, y, r = FLY.PAD_R, maxR = 640, avoid = null, ok = PAD_OK) {
-  if (clearPad(m, x, y, r, avoid, ok)) return { x, y };
-  for (let d = TILE; d <= maxR; d += TILE) {
-    const n = Math.max(8, Math.round(d / 12));
-    for (let k = 0; k < n; k++) {
-      const ang = (k / n) * Math.PI * 2, px = Math.round(x + Math.cos(ang) * d), py = Math.round(y + Math.sin(ang) * d);
-      if (clearPad(m, px, py, r, avoid, ok)) return { x: px, y: py };
-    }
-  }
-  return null;
-}
-// a Search & Rescue HQ's helipad: this far (px) from its place (the HQ's door; shared/world3-sarhq.js lays it there)
-export const SAR_PAD = [0, 7 * TILE];
+// (the pads, strips and stands are worked out in shared/covers.js - light enough for the art's bake to paint the
+// ground pads where they are; the roof pads' heights from here)
+export { findPadSpot, SAR_PAD } from './covers.js';
 export function airfields(m) {
   if (m._airfields) return m._airfields;
-  const pads = [], strips = [], aprons = [];
-  for (const A of m.airports || []) {
-    const r = A.runway, along = r.h >= r.w;
-    strips.push({ name: A.name, x: r.x, y: r.y, w: r.w, h: r.h, a: along ? -Math.PI / 2 : 0 });
-    if (A.taxi) strips.push({ name: `${A.name} taxiway`, x: A.taxi.x, y: A.taxi.y, w: A.taxi.w, h: A.taxi.h, a: along ? -Math.PI / 2 : 0, taxi: true });
-  }
-  for (const s of m.natureSites || []) {
-    if (s.kind !== 'airstrip') continue;
-    if (s.strip) strips.push({ name: s.name, ...s.strip, a: s.strip.w >= s.strip.h ? 0 : -Math.PI / 2, duster: !!s.duster });   // (World v3b's strips: their own rectangle and heading - world3-airstrips.js)
-    else strips.push({ name: s.name, x: s.x - 6 * TILE, y: s.y, w: 12 * TILE, h: 40 * TILE, a: -Math.PI / 2, approx: true });
-  }
-  for (const A of m.airports || []) {
-    // the planes' stands on the apron (beside the parked prop planes, the airport's own)
-    for (const pl of A.planes || []) { const sp = findPadSpot(m, pl.x, pl.y + 150, 70, 400, strips); if (sp) aprons.push({ x: sp.x, y: sp.y, a: -Math.PI / 2, name: A.name }); }
-    // a helipad by the terminal, off the apron's side
-    const t = A.taxi, sp = findPadSpot(m, t.x + t.w + 260, t.y + 200, FLY.PAD_R, 700, strips);
-    if (sp) pads.push({ x: sp.x, y: sp.y, kind: 'airport', name: `${A.name} helipad`, roof: false, alt: 0 });
-  }
-  for (const s of m.natureSites || []) {
-    if (s.kind !== 'airstrip' || !s.plane) continue;
-    const sp = findPadSpot(m, s.plane.x + 120, s.plane.y, 70, 400, strips);
-    if (sp) aprons.push({ x: sp.x, y: sp.y, a: -Math.PI / 2, name: s.name, ...(s.duster ? { duster: true } : null) });
-  }
-  // the Search & Rescue HQs (World v3: shared/world3-sarhq.js) - the pad on the apron in front of the door
-  for (const p of m.pois || []) if (p.kind === 'sar') pads.push({ x: p.x + SAR_PAD[0], y: p.y + SAR_PAD[1], kind: 'sar', name: p.label, roof: false, alt: 0 });
-  // the police headquarters (the first station) - a pad in its yard
-  const pd = (m.pois || []).find((p) => p.kind === 'police' && !p.sub) || (m.pois || []).find((p) => p.kind === 'police');
-  if (pd) { const sp = findPadSpot(m, pd.x, pd.y + 120, FLY.PAD_R, 700); if (sp) pads.push({ x: sp.x, y: sp.y, kind: 'police', name: `${pd.label || 'Police HQ'} helipad`, roof: false, alt: 0 }); }
-  // the hospitals: a pad on the roof (the next wave lands rescues there) and one in the yard
-  for (const h of m.hospitals || []) {
-    const poi = (m.pois || [])[h.id], b = poi && poi.b !== undefined && poi.b >= 0 ? m.buildings[poi.b] : m.buildingAtPx(h.x, h.y - 60);
-    if (b) pads.push({ x: (b.tx + b.tw / 2) * TILE, y: (b.ty + b.th / 2) * TILE, kind: 'hospital', name: `${h.name} roof pad`, roof: true, alt: bldTop(m, b), b: b.id });
-    const sp = findPadSpot(m, h.x, h.y + 80, FLY.PAD_R, HOSP_PAD_R, null, PAD_YARD);
-    if (sp) pads.push({ x: sp.x, y: sp.y, kind: 'hospital', name: `${h.name} helipad`, roof: false, alt: 0 });
-  }
-  m._airfields = { pads, strips, aprons };
+  m._airfields = computeAirfields(m, bldTop);
   return m._airfields;
 }
 // on a runway or an airstrip?

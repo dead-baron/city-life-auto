@@ -108,7 +108,7 @@ import { shops3, stationAtms3, seatAtms3 } from './world3-shops.js';   // (v3b: 
 import { lots3, lotPoisLast } from './world3-lots.js';
 import { towers3 } from './world3-towers.js';
 import { openBlocks3 } from './world3-openblocks.js';   // (the big plain footprints broken into buildings with alleys and courtyards - the owner, 11-14)   // (the big plain towers split into towers, wings, podiums of shops - the owner, 11-06)   // (Southside's lots on a street: rough small shops; dice down a passage)
-import { clearClutter3, handLaid, PAVEMENT3 } from './world3-clutter.js';   // (v3b: nothing blocking on the streets, the pavements, the tracks, the doors)
+import { clearClutter3, handLaid, PAVEMENT3, clearSteps3 } from './world3-clutter.js';   // (v3b: nothing blocking on the streets, the pavements, the tracks, the doors)
 import { kerbStreets3, kerbBays3 } from './world3-kerbs.js';   // (notes 2: street parking in some neighbourhoods)
 import { streetGreens3, sightlines3 } from './world3-greens.js';   // (notes 2: trees off the signs, more than palms)
 import { hangLights3 } from './world3-festoons.js';   // (the hanging lights' anchors and slack - the owner, 11-16)
@@ -386,6 +386,7 @@ export function worldOpts(asked) {
       m.world3.festoons = hangLights3(m, H3);   // (last of the lights: every run of bistro bulbs or lanterns made fast at both ends, slack, over people's heads - the owner, 11-16: shared/festoon.js)
       m.world3.lowByPlatforms = lowByPlatforms(m);
       if (city) m.world3.atmsSeated = seatAtms3(m, H3);   // (last: every ATM set into a front wall or inside, none left standing on its own - the owner, 11-14: world3-shops.js)
+      if (city && H3) m.world3.steps = clearSteps3(m, H3);   // (the step out of every door clear of furniture and trees - the owner, 12-02: world3-clutter.js)
       if (city) m.world3.walks = clearWalks3(m);   // (last of the planting: no tree, shrub, hedge or pot out on a sidewalk, a road or a lot - the owner, 11-17, the audit's plantOnWalk: world3-walks.js)
       m.world3.strayBags = strayBags3(m);   // (bin bags only by a bin or in the rough districts - DECISIONS 10-10, the audit's binBags: world3-tidy.js)
       m.world3.binBags = binBags3(m, H3);   // (and a few piled beside some bins in the rough districts - the owner, 11-23: world3-tidy.js)

@@ -108,14 +108,15 @@ export function desertCompound3(m, H3) {
   (m.tracks ||= []).push({ pts: [ta, tb], hw: 56, bb: [Math.min(ta[0], tb[0]) - 90, Math.min(ta[1], tb[1]) - 90, Math.max(ta[0], tb[0]) + 90, Math.max(ta[1], tb[1]) + 90] });
   if (H3.removeProps) H3.removeProps(m, (x, y) => clear.has(Math.floor(y / TILE) * W + Math.floor(x / TILE)));
 
-  // the Den: a low metal-roofed block in the yard's far half, its door toward the gate
+  // the Den: a low metal-roofed block in the yard's far half
   const dw = 11, dh = 7, far = (u, v) => [x0 + u, y0 + v];   // (yard coordinates)
   let [bx, by] = far(Math.floor((w - dw) / 2), Math.floor((h - dh) / 2));
   if (vertical) bx = rd.ux > 0 ? x0 + 3 : x1 - 2 - dw; else by = rd.uy > 0 ? y0 + 3 : y1 - 2 - dh;
   const bid = m.buildings.length;
   m.roofs.push({ tx: bx, ty: by, tw: dw, th: dh, kind: 'metal', seed: (bx * 7919 + by * 104729) | 0, d: d0, b: bid });
-  const door = { x: (bx + dw / 2) * TILE, y: (rd.uy < 0 ? by - 0.4 : by + dh + 0.4) * TILE };
-  if (vertical) { door.x = (rd.ux > 0 ? bx + dw + 0.4 : bx - 0.4) * TILE; door.y = (by + dh / 2) * TILE; }
+  // (its door on the south face, whichever way the gate is: every place you go into opens south - the owner, 12-02; it
+  // stands at least 2 tiles off the yard's wall, so the yard comes round to it)
+  const door = { x: (bx + dw / 2) * TILE, y: (by + dh + 0.4) * TILE };
   const den = { id: bid, prefab: -1, roof: m.roofs.length - 1, tx: bx, ty: by, tw: dw, th: dh, kind: 'den', name: 'Syndicate Den', business: null, signs: [{ x: door.x, y: door.y, text: 'NO TRESPASSING' }] };
   m.buildings.push(den);
   for (let y = by; y < by + dh; y++) for (let x = bx; x < bx + dw; x++) { m.tiles[idx(x, y)] = T.BUILDING; m.bld[idx(x, y)] = bid; }
@@ -156,7 +157,7 @@ export function desertCompound3(m, H3) {
   const gmx = vertical ? gx0 + 0.5 : gx0 + G / 2, gmy = vertical ? gy0 + G / 2 : gy0 + 0.5, ox = vertical ? rd.ux : 0, oy = vertical ? 0 : rd.uy, sx = vertical ? 0 : 1, sy = vertical ? 1 : 0;
   const posts = [
     [gmx + ox * 3 - sx * 3, gmy + oy * 3 - sy * 3], [gmx + ox * 3 + sx * 3, gmy + oy * 3 + sy * 3], [gmx - ox * 3, gmy - oy * 3],
-    back(0.16, 0.5), back(0.84, 0.5), [door.x / TILE + ox * 1.5, door.y / TILE + oy * 1.5],
+    back(0.16, 0.5), back(0.84, 0.5), [door.x / TILE + 2, door.y / TILE + 0.8],   // (beside the Den's south door)
   ];
   m.rock = {
     x: Math.round((x0 + w / 2) * TILE), y: Math.round((y0 + h / 2) * TILE), compound: { tx: x0, ty: y0, tw: w, th: h }, dock: null, desert: true,

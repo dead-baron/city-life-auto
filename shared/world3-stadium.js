@@ -224,7 +224,9 @@ function tailgates(K, m, ctx) {
     prop(pick(['cooler', 'chair', 'chair', 'cooler'], rnd(tx, ty, 74)), tx + 2, ty + 1.4, 0, { v: Math.floor(rnd(tx, ty, 75) * 3) });
     n++;
   }
-  for (let x = 3700; x < 3910; x += 18) { prop('lamp', x, 1552, 0); }
+  // (Lot A's lamps on the strip between the noses of the middle pair of rows, not in a bay - the owner's picture, 11-29:
+  // lamps standing in the bays; bays() lays each pair of rows 4 tiles deep a side of a tile's strip, from 1537 every 13)
+  for (let x = 3700; x < 3910; x += 18) { prop('lamp', x, 1554.5, 0); }
   (out.places ||= []).push({ name: 'Lot A', x0: 3686, y0: 1535, x1: 3916, y1: 1570, tailgates: n }, { name: 'The RV Lot', x0: 3880, y0: 1570, x1: 3922, y1: 1748 });
 }
 

@@ -124,7 +124,7 @@ export function conceptPieces3(m, H3) {
           for (const a of [-10.5, -3]) { const [bx, by] = px(a, b0 + 11.2); add('picnic', bx, by, 8); }
           { const [bx, by] = px(-hl + 0.6, b0 + 9.6); add('trashcan', bx, by, 5); }
           const [mx, my] = px(0, b0 + Q.deep / 2);
-          (m.natureSites ||= []).push({ kind: 'pulloff', x: Math.round(mx), y: Math.round(my) });
+          (m.natureSites ||= []).push({ kind: 'pulloff', rest: true, x: Math.round(mx), y: Math.round(my) });   // (rest: a highway's rest area, not the desert's gravel pull-off - redrock.js dresses only those)
           out.rest.push({ road: e.name || '', x: Math.round(mx / TILE), y: Math.round(my / TILE), side: sd, lot, pad, cars });
           done = true;
           break;

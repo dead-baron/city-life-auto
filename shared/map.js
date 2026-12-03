@@ -393,7 +393,7 @@ function buildCity(seed, opts = null, frame = null) {
   buildClothesShops(m);   // (task #364: the clothing stores by style and district, the barbers and salons)
   if (OPTS?.clinics) OPTS.clinics(m);   // (World v3: a clinic in each part of the world that has none near - shared/world3-medics.js; walk-ins next)
   buildInteriors(m);
-  buildBowlingAlley(m, { T, DISTRICTS, keep: OPTS?.quays ? OPTS.quays.map((q) => q.freight).filter(Boolean) : null });   // (Pinwheel Lanes: eight lanes in the biggest plain warehouse - shared/bowling.js; World v3's ports keep their freight stop)
+  buildBowlingAlley(m, { T, DISTRICTS, keep: [...(OPTS?.quays ? OPTS.quays.map((q) => q.freight).filter(Boolean) : []), 'Westport Air Cargo', 'Bayline Air Freight'] });   // (the airport's cargo sheds never: with the giants cut down, 12-02, they'd be the biggest) (Pinwheel Lanes: eight lanes in the biggest plain warehouse - shared/bowling.js; World v3's ports keep their freight stop)
   buildCinema(m, { T, DISTRICTS });   // (The Grand Theater becomes a cinema: the lobby, two screens - shared/cinema.js)
   buildCellBlocks(m);   // (task #362: the cells at the back of every police station - shared/cells.js)
   buildDealerLots(m);
@@ -2868,12 +2868,12 @@ function mansion(m, rand, x, y) {
   m.fill(bx + 4, y + 1, 4, by - y - 1, T.PLAZA);
   const id = m.homes.length;
   const T_ = ESTATE_TYPES.mansion;
-  const door = { x: (bx + 6) * TILE, y: (by - 1.5) * TILE }; // on the terrace, in front of the portico
+  // the door: on the south side, the one you see (art v2 draws the house's front and its portico on its south wall) -
+  // every place you go into opens south (the owner, 12-02); the terrace door to the north, toward the street and the
+  // drive, is the second way in (server/systems/homes.js backDoorNear; the owner, 10-16: a door on each side)
+  const door = { x: (bx + 6) * TILE, y: (by + bh + 1.2) * TILE };
   const home = { id, kind: 'mansion', name: `${T_.name}`, price: T_.price, slots: T_.slots, x: door.x, y: door.y, garage: null, b: bid };
-  // and the garden door on the south side, the one you see (art v2 draws the house's front and its portico on its south
-  // wall): in and out there too, onto a terrace of its own (the owner, 10-16: "Mansion entrance on the north only: add
-  // a south door"; server/systems/homes.js backDoorNear)
-  home.back = { x: (bx + 6) * TILE, y: (by + bh + 1.2) * TILE };
+  home.back = { x: (bx + 6) * TILE, y: (by - 1.5) * TILE };
   m.fill(bx + 4, by + bh, 4, 2, T.PLAZA);
   m.homes.push(home);
   m.pois.push({ id: m.pois.length, kind: 'home', home: id, label: home.name, x: door.x, y: door.y, r: 44, b: bid });

@@ -19,6 +19,7 @@
 // (b.art.neon: handNeon).
 import { TILE, T } from './constants.js';
 import { fest, canopy, terrace, hang, vendor, frontLife } from './world3-craft.js';
+import { tableau } from './world3-dtcraft.js';
 
 const D = 7;   // the Neon Strip's district id (shared/mapcore.js DISTRICTS)
 // the street centre lines (tiles); the two bridges' arterials come down to the boulevard at bridgeW and bridgeE (the
@@ -327,7 +328,8 @@ function build(m, api, K) {
     const x0 = 3240, x1 = 3416;
     shorePromenade(K, x0, x1, by1 - 14, out, 8);
     litRow(x0, x1, by1 - 21, by1, [{ w: 16, lot: clubLot('club', 'Volt', 4, 'club', null, 'DANCE'), depth: 22 }, { w: 14, name: 'Moonlight Spa 24', sign: 'MOONLIGHT SPA', store: 'lobby', neon: 'hotel', blade: 'SAUNA', floors: 4, poi: { kind: 'delivery', label: 'Moonlight Spa 24', bath: 'kr' } }], { depth: 22, floors: 4, passages: false });   // (nat5: the jjimjilbang, open all night - server/systems/bathhouse.js)
-    waterGardens(K, x0, x1, by1 - 22, out);
+    // (12-02: Marina Lane where the gardens' lawns were - neon2's pass 3 of the Strip, WC421's waterfront)
+    marinaQuarter(x0, x1);
   }
 
   // ===========================================================================================================
@@ -356,6 +358,8 @@ function build(m, api, K) {
   // and the passages between fronts, wall to wall
   for (const ya of [AL.a, AL.b]) alleyLanterns(K, ya, NX.westside + EXT.ave + 1, NX.harborview - EXT.ave, out);
   for (const W of walks) dressWalk(K, W, out);
+  // (the crossroads' south-east corner, the back across the avenue: its roof's signs big over the crossing - carried from `neon2`, 12-02: the Strip's corner roofs)
+  { const i = m.bld[m.idx(NX.parkE + EXT.ave + 3, ay0 + 3)], b = i >= 0 ? m.buildings[i] : null; if (b && b.art && b.back) b.art.kit = [['npic|nightclub', Math.round(b.tw * TILE * 0.36), 12], ['neon|LIVE|3', Math.round(b.tw * TILE * 0.8), 12], ['ac', 70, 150], ['vent', Math.round(b.tw * TILE * 0.6), 200]]; }
   for (const made of rows) passageLanterns(K, made, out);
   // Harbor Lights, the festival ground where the boulevard meets the water (NE3-NE8's waterfront festival): the big
   // wheel, the stage and its screen, food stalls, a lawn under strings of lights, the pier out into the bay
@@ -372,6 +376,99 @@ function build(m, api, K) {
   out.pics = Object.fromEntries(deck.counts);   // (how often each picture sign was dealt: test/neonstrip.test.js)
   return out;
 
+  // ---- Marina Lane (carried from `neon2`, the owner 11-30: "carry those over"; left on 12-01's batch) -----------
+  // a front of Marina Lane, laid last (K.building late: at the end of the list, so no other building's, home's or
+  // business's number moves - shared/world3-hand.js lateLots3); a delivery stop each, no home, no walk-in; a low
+  // front's roof a lit roof bar (roofDeck)
+  function marinaLot(x, y, w, h, o) {
+    used.add(o.name);
+    if (o.deck && !o.kit && w >= 8 && h >= 10) o = { ...o, kit: roofDeck(w, h, deck.deal(null, null, 0, rnd(x, y, 164), null, ROOF_PICS)[0]) };
+    const L = lit(x, y + h - 1, w, { walk: false, home: null, ...o });
+    return K.building({ x, y, w, h, ...L, key: o.key || 'apt1', poi: { kind: 'delivery', label: o.name }, late: true });
+  }
+  // a hotel tower's roof: the pool and its loungers, an umbrella, potted palms, the plant (WC421's rooftop pools)
+  function hotelKit(w) { const c = Math.round(w * TILE / 2); return [['rpool', c, 150], ['lounge', c - 60, 228], ['lounge', c + 2, 228], ['umb', c + 70, 222], ['palm', 40, 56], ['palm', w * TILE - 40, 56], ['ac', 70, 330], ['hvac', w * TILE - 80, 340]]; }
+  // a roof bar on a low front's roof (WC421's lit roofs, not a plain dark deck): strings of lights over its tables and
+  // umbrellas, planters, the plant at the back, its picture sign at the front edge over the street
+  function roofDeck(w, h, pic) {
+    const c = Math.round(w * TILE / 2), D = h * TILE;
+    return [[`npic|${pic}`, c, -26], ['string', c, 100], ['string', c, 170], ['umb', c - 86, 136], ['umb', c + 86, 136], ['table', c - 34, 140], ['table', c + 34, 140], ['plant', 34, 50], ['plant', w * TILE - 34, 50], ['ac', 64, D - 150], ['vent', w * TILE - 60, D - 170]];
+  }
+  // one of the strip's mix not used yet, as a lot of the rebuild's lists
+  function mixLot(x, y) {
+    const r = rnd(x, y, 160), cat = r < 0.42 ? 'bar' : r < 0.74 ? 'food' : 'shop';
+    const q = composeNeon(used, cat, (k) => rnd(x + k, y, 161)) || composeNeon(used, 'shop', (k) => rnd(x, y + k, 162));
+    return q ? { w: 8 + Math.floor(rnd(x, y, 163) * 3), name: q[0], store: q[1], neon: q[2] } : null;
+  }
+  // Marina Lane (the rebuild, 11-16): where the waterfront gardens' lawns were, between the shore's promenade and the
+  // boulevard row's backs - a row of fronts facing south onto a lane ten tiles wide: two hotel towers with their pools
+  // on the roof (the bay behind them, so they hide no street), a casino front, the bars, the food places and an arcade
+  // between, passages through to the promenade under lanterns; the lane's terraces, food carts and their queues, the
+  // doormen at the hotels, the lights strung across it from the fronts
+  function marinaQuarter(x0, x1) {
+    const yF = 2160, yL0 = yF + 1, yL1 = by1 - 22;   // (the boulevard row here is 22 deep - the batch's)
+    K.fill(x0, yL0, x1 - x0, yL1 - yL0 + 1, T.PLAZA);
+    const LOTS = [
+      { w: 18, name: 'Marina Bay Hotel', store: 'lobby', neon: 'hotel', blade: 'HOTEL', sign: 'MARINA BAY', floors: 8, key: 'hotel', face: { style: 'glass' }, pic: 'hotelv', hotel: 1 },
+      { w: 9, name: 'Coral Lounge', store: 'bar', neon: 'lounge', blade: 'LOUNGE' }, { w: 8, name: 'Tide Ramen', store: 'diner', neon: 'diner', blade: 'RAMEN' }, { gap: 4 },
+      { w: 10, name: 'Lucky Koi Karaoke', store: 'bar', neon: 'lounge', blade: 'KARAOKE', floors: 3 },
+      { w: 16, name: 'Skyline Suites Hotel', store: 'lobby', neon: 'hotel', blade: 'HOTEL', sign: 'SKYLINE SUITES', floors: 9, key: 'hotel', face: { style: 'glass' }, hotel: 1 },
+      { w: 8, name: 'Pearl Oyster Bar', store: 'diner', neon: 'bar', blade: 'OYSTERS' }, { w: 10, name: 'Club Riptide', store: 'bar', neon: 'club', blade: 'DANCE', floors: 3 }, { gap: 4 },
+      { w: 18, name: 'Golden Koi Casino', store: 'lobby', neon: 'club', sign: 'GOLDEN KOI', blade: 'CASINO', floors: 4, pic: 'maneki' },
+      { w: 9, name: 'Starfish Bar', store: 'bar', neon: 'bar', blade: 'BAR' }, { w: 8, name: 'Moon Tea House', store: 'cafe', neon: 'diner', blade: 'TEA' },
+      { w: 9, name: 'Wave Arcade', store: 'arcade', neon: 'arcade', blade: 'GAMES' }, { gap: 4 }, { w: 8, name: 'Ink Wave Tattoo', store: 'salon', neon: 'club' },
+    ];
+    // (the shore band's grass the kit keeps as lawn - m.reserve bit 4 - is the row's ground here: the shore curves in)
+    for (let y = yF - 13; y <= yF; y++) for (let xx = x0; xx < x1; xx++) { const i = m.idx(xx, y); if (K.lawn(xx, y) && !K.free(xx, y) && m.tiles[i] === T.GRASS && (m.reserve[i] & ~4) === 0) m.reserve[i] = 0; }
+    const made = [];
+    let x = x0 + 1, k = 0;
+    while (x < x1 - 7 && k < 60) {
+      const L = k < LOTS.length ? LOTS[k] : mixLot(x, yF);
+      k++;
+      if (!L) break;
+      if (L.gap) { K.fill(x, yF - 16, L.gap, 17, T.PLAZA); for (const dy of [1.6, 4.4, 7.2]) fest(K, x, yF + 1 - dy, L.gap, k % 2 ? 0.5 : -0.5, 52, 'wall', 'wall', 'lantern'); x += L.gap; continue; }
+      const w = Math.min(L.w, x1 - 1 - x);
+      if (w < 6) break;
+      let top = yF - 13;
+      for (let xx = x; xx < x + w; xx++) { let y = yF; while (y >= top && K.free(xx, y)) y--; top = Math.max(top, y + 1); }
+      if (yF - top + 1 < 5) { x += 2; continue; }   // (the shore comes in close: no lot here; a shallow one - a kiosk bar, a stand - one storey or two)
+      const B = marinaLot(x, top, w, yF - top + 1, { ...L, kit: L.hotel ? hotelKit(w) : undefined, deck: rnd(x, yF, 4) < 0.6, floors: yF - top < 8 ? Math.min(2, L.floors ?? 2) : L.floors ?? 2 + (rnd(x, yF, 3) < 0.5 ? 1 : 0) });
+      if (B) made.push({ x: B.tx, y: B.ty, w: B.tw, door: B.lot.door, kind: L.store, hotel: !!L.hotel });
+      x += w;
+    }
+    // behind the row to the promenade: paved
+    K.fill(x0, yF - 30, x1 - x0, 30, T.PLAZA);
+    // (where the shore cuts in across the lane's east end: a waterside terrace along the edge - tables at the rail)
+    for (let xx = x; xx < x1 - 2; xx += 3) {
+      let y = yL0; while (y <= yL1 && (m.tiles[m.idx(xx, y)] === T.WATER || m.tiles[m.idx(xx, y)] === T.DEEP || m.bld[m.idx(xx, y)] >= 0)) y++;
+      if (y > yL1 - 3 || m.tiles[m.idx(xx, y + 1)] !== T.PLAZA) continue;
+      prop('cafetable', xx + 0.5, y + 1.4, 0); (K.m.terraceSpots ||= []).push({ x: Math.round((xx + 0.5) * TILE), y: Math.round((y + 1.4) * TILE) });
+      if ((xx - x) % 6 === 0) prop('umbrella_r', xx + 0.5, y + 1.3, 0);
+    }
+    dressLane(made, yL0, yL1, x0, x1);
+    (out.places ||= []).push({ name: 'Marina Lane', x0, y0: yF - 14, x1, y1: yL1 + 1 });
+    out.marina = made.length;
+  }
+  // a lane in front of a row of late fronts (made: their lots), from row yL0 to yL1: the lights across it from the
+  // fronts, a terrace at the bars' and food places' fronts, friends by their doors, carts and their queues down its far
+  // side, the doormen at a hotel's door, potted palms along its edge
+  function dressLane(made, yL0, yL1, x0, x1, o = {}) {
+    const step = o.step || 4, span = Math.min(9.4, yL1 - yL0 + 0.4);
+    for (let x = x0 + 2; x < x1 - 2; x += step) fest(K, x + 0.5, yL0 + 0.05, 0, span, 64, 'wall', 'pole', o.k || null);
+    for (const B of made) {
+      const door = B.door + 0.5, side = door > B.x + B.w / 2 ? -1 : 1;
+      if (B.hotel) { tableau(K.m, { v: 'staff', x: door - 0.9, y: yL0 + 0.7, a: Math.PI / 2, x2: door + 0.9, y2: yL0 + 0.7, look: 'valet' }); continue; }
+      if (B.kind === 'bar' || B.kind === 'diner' || B.kind === 'cafe') {
+        for (let tx = B.x + 1.5; tx < B.x + B.w - 1; tx += 3) { if (Math.abs(tx - door) < 1.8) continue; prop('cafetable', tx, yL0 + 1.8, 0); (K.m.terraceSpots ||= []).push({ x: Math.round(tx * TILE), y: Math.round((yL0 + 1.8) * TILE) }); }
+        hang(K, door + side * 1.2, yL0 + 3.6, B.kind === 'bar' ? 4 : 3);
+      } else if (rnd(B.x, B.y, 170) < 0.6) hang(K, door + side * 1.6, yL0 + 1.4, 3);
+    }
+    if (o.carts !== false) for (let x = x0 + 12; x < x1 - 8; x += 26) { prop('foodcart', x, yL0 + 6.4, 14); tableau(K.m, { v: 'queue', x, y: yL0 + 5.2, a: Math.PI / 2 }); }
+    for (let x = x0 + 6; x < x1 - 4; x += 8) if (rnd(x, yL1, 171) < 0.7) prop('potted', x + 0.5, yL1 - 0.5, 0);
+    for (let x = x0 + 10; x < x1 - 4; x += 8) if (m.tiles[m.idx(x, yL1)] === T.PLAZA && m.tiles[m.idx(x, yL1 - 1)] === T.PLAZA) prop('palm_a', x + 0.5, yL1 - 0.6, 10, { sp: 'royal', k: 1.15, lit: 1 });   // (pass 3: palm-lined)
+    // (pass 3: people walking it, more of them after dark - knots down its middle)
+    for (let x = x0 + 8; x < x1 - 6; x += 9) hang(K, x + (rnd(x, yL0, 172) - 0.5) * 3, (yL0 + yL1) / 2 + (rnd(x, yL1, 173) - 0.5) * 3, 2 + Math.floor(rnd(x, x, 174) * 3));
+  }
   // a club's lot: its key (the generator's club kinds: the dance floor inside, the line and the bouncers -
   // server/systems/nightclubs.js), its neon (the name, a picture, a blade)
   function clubLot(key, name, floors, neonKind, pic = null, blade = null) {
@@ -716,45 +813,6 @@ function afterdarkGarden(K, x0, y0, x1, y1, out) {
   (out.places ||= []).push({ name: 'The Garden at Afterdark', x0, y0, x1, y1 });
 }
 
-// The gardens between the waterfront's promenade and its row on the boulevard, where the Harbor Footbridge comes
-// down. The craft pass (11-14): they were lawn on a grid with trees dotted anywhere; now walks two tiles wide with royal
-// palms down both sides of them (lit after dark), a lamp every eight tiles, benches along them facing in with
-// couples on them; the lawns between open - picnic blankets on them by day - and in one of them a public court
-// (a pick-up game: server/systems/activities.js 'hoops') behind its chain-link
-function waterGardens(K, x0, x1, yS, out) {
-  const { m, prop, rnd } = K;
-  const walk = (x, y) => (x - x0) % 16 < 2 || (yS - y) % 12 < 2;
-  let n = 0;
-  for (let x = x0; x < x1; x++) for (let y = yS - 60; y <= yS; y++) if (K.free(x, y)) { m.tiles[y * m.w + x] = walk(x, y) ? T.PLAZA : T.GRASS; K.take(x, y, 1, 1); n++; }
-  const g = (x, y) => m.tiles[y * m.w + x] === T.GRASS, pv = (x, y) => m.tiles[y * m.w + x] === T.PLAZA;
-  for (let x = x0; x < x1; x++) for (let y = yS - 60; y <= yS; y++) {
-    if (!pv(x, y) || !walk(x, y)) continue;
-    const vx = (x - x0) % 16 === 0, hy = (yS - y) % 12 === 0;
-    // (down a north-south walk: palms either side every six tiles, a lamp every eight, a bench every twelve)
-    if (vx && !hy && (yS - y) % 6 === 3) { if (g(x - 1, y)) prop('palm_a', x - 0.6, y + 0.5, 10, { sp: 'royal', k: 1.15, lit: 1 }); if (g(x + 2, y)) prop('palm_a', x + 2.6, y + 0.5, 10, { sp: 'royal', k: 1.15, lit: 1 }); }
-    if (vx && (yS - y) % 8 === 5 && !hy) prop('lamp', x + 1, y + 0.5, 0);
-    // (along an east-west walk: a lamp every eight, benches facing the walk with a couple on some)
-    if (hy && !walk(x - 2, y + 4) && (x - x0) % 8 === 6) prop('lamp', x + 0.5, y + 1, 0);
-    if (hy && (x - x0) % 16 === 9 && g(x, y - 1)) { prop('bench_m', x + 0.5, y - 0.4, 0, { a: 0 }); if (rnd(x, y, 7) < 0.6) hang(K, x + 0.5, y + 1.2, 2); }
-  }
-  // the lawns' middles: open, a blanket or two on some by day (activities.js 'picnic'), a flowering tree in others
-  for (let cx = x0 + 2; cx + 14 <= x1; cx += 16) for (let cy = yS - 58; cy + 10 <= yS; cy += 12) {
-    if (![[0, 0], [13, 0], [0, 9], [13, 9]].every(([dx, dy]) => g(cx + dx, cy + dy))) continue;
-    const r = rnd(cx, cy, 11);
-    if (r < 0.45) { prop('blanket', cx + 4.5, cy + 4.5, 0, { v: Math.floor(r * 4) % 2 }); if (r < 0.2) prop('blanket', cx + 9, cy + 6, 0, { v: 1 }); }
-    else if (r < 0.8) prop('tree_a', cx + 7, cy + 4.5, 10, { sp: rnd(cx, cy, 12) < 0.5 ? 'cherry' : 'magnolia', k: 1.15 });
-    else prop('flowers_big', cx + 7, cy + 5, 0);
-  }
-  // the court: in the first cell from the footbridge's end wide and deep enough for it
-  for (let cx = x0 + 2; cx + 14 <= x1; cx += 16) {
-    const cy = yS - 10;
-    if (![[0, 0], [13, 0], [0, 9], [13, 9], [7, 5]].every(([dx, dy]) => g(cx + dx, cy + dy))) continue;
-    K.gap('court', cx, cy, 14, 10, { courtName: 'Bayside Court' });
-    break;
-  }
-  (out.places ||= []).push({ name: 'Waterfront Gardens', x0, y0: yS - 60, x1, y1: yS });
-  void n;
-}
 
 // Harbor Lights, the festival ground east of where the boulevard meets the water (NE3-NE8's waterfront festival). The
 // craft pass (11-14: the biggest open space of the Strip - a lawn of scattered palms with a screen and a few stalls

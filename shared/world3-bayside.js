@@ -88,6 +88,10 @@ function build(m, api, K) {
   const inRects = (x, y) => RECTS.some((r) => x >= r[0] && y >= r[1] && x < r[2] && y < r[3]);
   const mine = (x, y) => m.dist[y * m.w + x] === D && inRects(x, y);
   const tile = (x, y) => m.tiles[y * m.w + x];
+  // (a pool and its deck only on the villa's own garden ground: never over a road, a pavement or a building - a curving
+  // street below a back garden took eleven tiles of one pool, cars falling in: the owner, 12-02)
+  const NOT_POOL = new Set([T.ROAD, T.SIDEWALK, T.BRIDGE, T.LOT, T.BUILDING, T.WALL, T.WATER, T.DEEP, T.DOCK]);
+  const poolFits = (x0, y0, w, h, mask) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if (x < 0 || y < 0 || x >= m.w || y >= m.h || NOT_POOL.has(tile(x, y)) || (m.roadRank && m.roadRank[y * m.w + x]) || (mask && !mask(x, y))) return false; return true; };
   // the coast: the first water south of a row's land, scanning down a column
   const shoreS = (x, y0 = 2738) => { let y = y0; while (y < 3010 && m.land[y * m.w + x]) y++; return y; };
   const oceanN = (x) => Math.floor(oceanY(x)) - 10, oceanS = (x) => Math.ceil(oceanY(x)) + 10;
@@ -141,7 +145,7 @@ function build(m, api, K) {
       for (let yy = yb; yy < yb + deep; yy++) for (let xx = x; xx < x + w; xx++) if (K.free(xx, yy) && mask(xx, yy)) K.take(xx, yy, 1, 1);
       K.paint(b.tx, yb, b.tw, 2, T.PLAZA);
       const pw = Math.min(b.tw - 4, 10), ph = 4, px0 = b.tx + 2, py0 = yb + 4;
-      if (pw >= 5) {
+      if (pw >= 5 && poolFits(px0, py0, pw, ph, mask)) {
         K.paint(px0 - 1, py0 - 1, pw + 2, ph + 2, T.PLAZA);
         for (let yy = py0; yy < py0 + ph; yy++) for (let xx = px0; xx < px0 + pw; xx++) m.set(xx, yy, T.WATER);
         (m.pools ||= []).push({ x: px0 * TILE, y: py0 * TILE, w: pw * TILE, h: ph * TILE, lanes: 0, deck: { x: (px0 - 1) * TILE, y: (py0 - 1) * TILE, w: (pw + 2) * TILE, h: (ph + 2) * TILE } });
@@ -174,7 +178,7 @@ function build(m, api, K) {
     if (home) home.garage = { x: (dx + 1.5) * TILE, y: (yb + 3.5) * TILE, a: Math.PI / 2 };
     // the pool and its deck in the lawn beside the drive (deep yards), loungers, umbrellas
     const pw = Math.min(b.tw - 6, 10), ph = deep >= 16 ? 5 : 4, px0 = east ? b.tx + 1 : b.tx + 4, py0 = yb + 4;
-    if (deep >= 12 && pw >= 5) {
+    if (deep >= 12 && pw >= 5 && poolFits(px0, py0, pw, ph, mask)) {
       K.paint(px0 - 1, py0 - 1, pw + 2, ph + 2, T.PLAZA);
       for (let yy = py0; yy < py0 + ph; yy++) for (let xx = px0; xx < px0 + pw; xx++) m.set(xx, yy, T.WATER);
       (m.pools ||= []).push({ x: px0 * TILE, y: py0 * TILE, w: pw * TILE, h: ph * TILE, lanes: 0, deck: { x: (px0 - 1) * TILE, y: (py0 - 1) * TILE, w: (pw + 2) * TILE, h: (ph + 2) * TILE } });

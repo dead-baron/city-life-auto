@@ -459,6 +459,7 @@ export function routeBoardAt(rail, st, tileAt) {
   if (st && st.deck) return { x: Math.round((st.deck.x0 + st.deck.x1) / 2 + ROUTE_BOARD_EL), y: Math.round(st.deck.y + 6), el: true };
   if (!st || st.under || st.el || !rail || !rail.pts) return null;
   const q = railAt(rail, st.s + ROUTE_BOARD_ALONG * (st.half || 112)), sd = st.side || 1;
+  if (q.gap) return null;
   const x = q.x - Math.sin(q.a) * sd * ROUTE_BOARD_OFF, y = q.y + Math.cos(q.a) * sd * ROUTE_BOARD_OFF, t = tileAt(x, y);
   // (on the platform wherever it's drawn: not where a street, a building or a bridge cuts it - and at an angle to the grid
   // the platform is drawn over the ground under it, paved or not: shared/map.js buildRailway)
@@ -466,6 +467,7 @@ export function routeBoardAt(rail, st, tileAt) {
 }
 
 // Position + heading at arc length s along the loop (wraps).
+export const RAIL_GAP = 64;   // px (points 8 apart: further, a window's edge between)
 export function railAt(rail, s) {
   const pts = rail.pts, L = rail.len;
   s = ((s % L) + L) % L;
@@ -477,7 +479,8 @@ export function railAt(rail, s) {
   // (World v3's El, shared/world3-rail.js EL: the track up on its viaduct is `under` to the generator but not below
   // ground - ez, how high it stands, 0..1 of its deck's height)
   const ez = (a.ez || 0) + ((b.ez || 0) - (a.ez || 0)) * t;
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: Math.atan2(b.y - a.y, b.x - a.x), under: !!(a.under && b.under && !a.elevated && !b.elevated), ez, i: lo };
+  // (gap: s on a window's jump past its edge - nothing there to draw; 12-02, Metro Central's canopies in a field)
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: Math.atan2(b.y - a.y, b.x - a.x), under: !!(a.under && b.under && !a.elevated && !b.elevated), ez, i: lo, gap: segLen > RAIL_GAP };
 }
 
 // Street furniture vehicles can smash through. Heavy items slow the car more; everything not

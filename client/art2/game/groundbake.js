@@ -898,7 +898,8 @@ function railLoop(C, R, bias) {
           if (u < 0 || u > L + 0.5 || o < inner || o > outer) continue;
           const i = py * WN + px;
           b.aux[i] |= A_PLAT; C.hasPlat = 1;
-          b.lS[i] = s0 + half + u; b.lV[i] = 2000 + (o - inner);          // platform coordinates: along, from the edge (+2000)
+          const al = s0 + half + u, e = Math.min(al, 2 * half - al);
+          b.lS[i] = al; b.lV[i] = 2000 + (o - inner) + 1000 * Math.min(9, Math.max(0, Math.floor(e / 4)));   // along; from the edge (+2000); to an end (1000s, 4 px)
         }
     }
   }
@@ -1034,6 +1035,9 @@ function classify(C) {
       if (k >= 0) {
         const e = C.E[k], I = e._gb, val = b.rD[i];
         const s = b.rS[i], wetSpan = I.wet.length && inSpans(I.wet, s);
+        // (a road tile's corner past the carriageway where the road has no pavement: the ground beside, its verge as on the
+        // soft tiles - not asphalt stepping along a slant between gravel, 11-25's "saw-toothed edge")
+        if (val >= 0 && (m === M_.ROAD || m === M_.ROADOLD) && (!I.city || NO_WALK.has(DISTRICTS[b.td[ti]].style))) for (let n = 0; n < 8; n++) { const kk = ti + NB8[n]; if (isSoft(b.tm[kk]) && !b.tw[kk]) { m = b.tm[kk]; break; } }
         if (val < 0) {
           if (e.kind === 'dirt' && !(a & (A_FILLET | A_BULB))) m = M_.DIRTROAD;
           else if (wetSpan && !(a & A_FILLET)) { m = DISTRICTS[b.td[ti]].road === 'asphalt_worn' ? M_.DECK : M_.DECKF; z = deckRamp(C, I.wet, s); }
@@ -1753,13 +1757,18 @@ function railSecond(C, G, i, gi, X, Y, av, ra, xing, deck) {
   else if (rb < 2.6 && ra >= 1.6 && !xing) setC(G, gi, MAT.metalDark[0]);
 }
 const PANEL = MAT.asphaltWorn;
-// station platforms: paving, a pale coping at the track edge, the yellow line, tactile studs; a face down to the track
+// station platforms: paving, a pale coping at the track edge, the yellow line, tactile studs; a face down to the track;
+// a ramp each end
+const PLAT_RAMP = 24;
 function platforms(C, G) {
   const { b, seed } = C;
   for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
     const i = (y + PAD) * WN + x + PAD;
     if (b.mat[i] !== M_.PLATFORM) continue;
-    const gi = y * CHUNK + x, o = b.lV[i] - 2000, X = x + C.X0, Y = y + C.Y0;
+    const gi = y * CHUNK + x, v = b.lV[i] - 2000, o = v % 1000, e = Math.floor(v / 1000) * 4, X = x + C.X0, Y = y + C.Y0;
+    // (each end a ramp, ribbed, a white line at its head - 11-23: "checker floor cut at both ends")
+    if (e < PLAT_RAMP) { setC(G, gi, sd(MAT.curb, (e < 4 ? 0.6 : 0.74) + ((Math.floor(b.lS[i] / 3) & 1) ? 0.08 : 0), X, Y, 0.25)); continue; }
+    if (e < PLAT_RAMP + 4) { setC(G, gi, sd(WHITE, 0.85, X, Y, 0.2)); continue; }
     if (o < 5) setC(G, gi, sd(MAT.curb, 0.85 - (o < 1.5 ? 0.25 : 0), X, Y, 0.3));
     else if (o < 9) setC(G, gi, sd(YELLOW, 0.6, X, Y, 0.3));
     else if (o < 15 && ((Math.floor(b.lS[i] / 4) + (y & 1)) & 1) && (x & 1)) setC(G, gi, sd(YELLOW, 0.45, X, Y, 0.3));

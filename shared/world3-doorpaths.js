@@ -52,6 +52,10 @@ export function doorPaths3(m, H = {}) {
   const out = { doors: 0, paved: 0, tiles: 0, far: 0, blocked: 0, round: 0, joined: 0, trails: 0 };
   const country = (x, y) => { if (!m.dist || !m.inside(x, y)) return false; const d = DISTRICTS[m.dist[m.idx(x, y)]]; return !!(d && TRAIL_STYLES.has(d.style)); };
   const tile = (x, y) => (m.inside(x, y) ? m.tiles[m.idx(x, y)] : -1);
+  // (a desert track's gravel - world3-desert.js track: sand marked 4 | 128 - is a way to the road too: 11-25, a concrete
+  // path laid from a Dusty Hollow door right across its gravel street to the row opposite)
+  const isPath = (i) => PATH3.has(m.tiles[i]) || (m.tiles[i] === T.SAND && !!m.reserve && (m.reserve[i] & 132) === 132);
+  const pathXY = (x, y) => m.inside(x, y) && isPath(m.idx(x, y));
   const units = new Map();
   for (const id of m.walkIns || []) { const b = m.buildings[id]; for (const u of (b && b.walkIn && b.walkIn.units) || []) units.set(u.poi, { b, u }); }
   const solidAt = (x, y) => { const l = m.solidProps.get(m.idx(x, y)); return l ? l.filter((e) => !e.off) : []; };
@@ -79,7 +83,7 @@ export function doorPaths3(m, H = {}) {
         const nx = x + dx, ny = y + dy;
         if (!m.inside(nx, ny)) continue;
         const j = m.idx(nx, ny);
-        if (seenT.has(j) || !PATH3.has(m.tiles[j])) continue;
+        if (seenT.has(j) || !isPath(j)) continue;
         seenT.set(j, d + 1); q.push(nx, ny);
       }
     }
@@ -100,7 +104,7 @@ export function doorPaths3(m, H = {}) {
         const nx = pq[h] + dx, ny = pq[h + 1] + dy;
         if (!m.inside(nx, ny)) continue;
         const j = m.idx(nx, ny);
-        if (D.has(j) || !PATH3.has(m.tiles[j])) continue;
+        if (D.has(j) || !isPath(j)) continue;
         D.set(j, 0); pq.push(nx, ny);
       }
       for (let h = 0; h < pq.length; h += 2) q.push(pq[h], pq[h + 1]);
@@ -113,7 +117,7 @@ export function doorPaths3(m, H = {}) {
         if (!m.inside(nx, ny)) continue;
         const j = m.idx(nx, ny);
         if (D.has(j)) continue;
-        if (d > 0 && PATH3.has(m.tiles[j]) && toRoad([[nx, ny]])) { prev.set(j, i); goal = i; break; }
+        if (d > 0 && isPath(j) && toRoad([[nx, ny]])) { prev.set(j, i); goal = i; break; }
         if (d >= lim || !open(nx, ny)) continue;
         D.set(j, d + 1); prev.set(j, i); at.set(j, [nx, ny]); q.push(nx, ny);
       }
@@ -139,35 +143,35 @@ export function doorPaths3(m, H = {}) {
     if (seen.has(key)) continue;
     seen.add(key);
     out.doors++;
-    if (S.steps.some(([x, y]) => PATH3.has(tile(x, y)))) {
+    if (S.steps.some(([x, y]) => pathXY(x, y))) {
       // on paving already - but paving that reaches no road (a plaza or a yard out on a lawn): joined to one that does
-      const on = S.steps.filter(([x, y]) => PATH3.has(tile(x, y)));
+      const on = S.steps.filter(([x, y]) => pathXY(x, y));
       if (!toRoad(on)) { if (round(on, S.dir, true)) out.joined++; else later.push([S, 'pocket', on]); }
       continue;
     }
     // straight out from the step to the first path tile in its columns
     let end = -1;
-    for (let k = 1; k <= PATH_MAX && end < 0; k++) if (S.steps.some(([x, y]) => PATH3.has(tile(x, y + S.dir * k)))) end = k;
+    for (let k = 1; k <= PATH_MAX && end < 0; k++) if (S.steps.some(([x, y]) => pathXY(x, y + S.dir * k))) end = k;
     if (end < 0) { if (round(S.steps, S.dir)) out.round++; else if (trail(S)) out.trails++; else { out.far++; later.push([S, 'far']); } continue; }
     const strip = [];
     let ok = true;
     for (let k = 0; k < end && ok; k++) for (const [x, y0] of S.steps) {
       const y = y0 + S.dir * k, t = tile(x, y);
-      if (PATH3.has(t)) continue;
+      if (pathXY(x, y)) continue;
       const i = m.inside(x, y) ? m.idx(x, y) : -1;
       if (i < 0 || !OVER.has(t) || m.bld[i] >= 0 || (m.reserve && m.reserve[i] & 3) || (m.rail && m.rail[i]) || solidAt(x, y).some((e) => !plantAt(e))) { ok = false; break; }
       strip.push([x, y, i]);
     }
     if (!ok) { if (round(S.steps, S.dir)) out.round++; else if (trail(S)) out.trails++; else { out.blocked++; later.push([S, 'blocked']); } continue; }
     for (const [x, y, i] of strip) {
-      m.tiles[i] = T.PLAZA; out.tiles++;
+      m.tiles[i] = S.b.ghost || (S.b.art && S.b.art.ghost) ? T.DIRT : T.PLAZA; out.tiles++;   // (a ghost town's: trodden earth)
       // (and a tree whose foot reaches over it from the tile beside: its trunk within PLANT_R px of the path's middle)
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const pr of plantsAt().get((y + dy) * 65536 + x + dx) || []) if (Math.abs(pr.x - (x + 0.5) * TILE) < PLANT_R && Math.abs(pr.y - (y + 0.5) * TILE) < TILE) pull.add(pr.x + ',' + pr.y);
     }
     out.paved++;
     // (11-30: a straight path that ends on paving which reaches no road - a pool's surround in a back garden, a patio -
     // is no way to the street yet: that paving is joined like any other pocket)
-    const endT = S.steps.map(([x, y0]) => [x, y0 + S.dir * end]).filter(([x, y]) => PATH3.has(tile(x, y)));
+    const endT = S.steps.map(([x, y0]) => [x, y0 + S.dir * end]).filter(([x, y]) => pathXY(x, y));
     if (endT.length && !toRoad(endT)) { if (round(endT, S.dir, true)) out.joined++; else later.push([S, 'pocket', endT]); }
   }
   // (one cabin's trail brings the next cabin's within reach, whatever order the map lists them in: again until none more)

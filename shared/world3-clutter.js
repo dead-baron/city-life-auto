@@ -137,19 +137,24 @@ function context(m) {
       }
     }
   }
-  const doors = new Set();
+  const doors = new Set(), aprons = new Set();
   const door = (tx, ty) => { if (m.inside(tx, ty)) doors.add(m.idx(tx, ty)); };
+  const open = (tx, ty) => m.inside(tx, ty) && ![T.BUILDING, T.WALL, T.FLOOR, T.ROAD, T.WATER, T.DEEP].includes(m.tiles[m.idx(tx, ty)]);
   for (const b of m.buildings) {
     if (!b || b.gone) continue;
-    if (b.door) { door(b.door.tx, b.door.ty); door(b.door.tx + 1, b.door.ty); }
-    if (b.walkIn) for (const u of b.walkIn.units) { const fy = u.door.ty + (b.walkIn.south ? 1 : -1); for (let k = 0; k < (u.door.w || 2); k++) door(u.door.tx + k, fy); }
+    // (and the step out of it - a tile either side of the doorstep, two rows in front: the furniture that would stand in
+    // the way out goes - a bench, a planter, a pot, a bin; not a lamp, a tree or a sign. The owner, 12-02, "benches or
+    // potted plants blocking doorways"; 11-23, "the market hall's door behind a planter". Only open ground counts)
+    const apron = (tx, ty, dy) => { for (let k = -1; k <= 2; k++) open(tx + k, ty) && aprons.add(m.idx(tx + k, ty)); for (const r of [1, 2]) for (let k = 0; k <= 1; k++) open(tx + k, ty + dy * r) && aprons.add(m.idx(tx + k, ty + dy * r)); };
+    if (b.door) { door(b.door.tx, b.door.ty); door(b.door.tx + 1, b.door.ty); apron(b.door.tx, b.door.ty, b.door.ty >= b.ty + b.th ? 1 : -1); }
+    if (b.walkIn) for (const u of b.walkIn.units) { const fy = u.door.ty + (b.walkIn.south ? 1 : -1); for (let k = 0; k < (u.door.w || 2); k++) door(u.door.tx + k, fy); apron(u.door.tx, fy, b.walkIn.south ? 1 : -1); }
   }
   for (const p of m.pois) {
     if (p.b === undefined || p.b === null || p.kind === 'atm') continue;
     const o = p.outside || p, tx = Math.floor(o.x / TILE), ty = Math.floor(o.y / TILE);
     if (m.inside(tx, ty) && m.tiles[m.idx(tx, ty)] !== T.BUILDING && m.tiles[m.idx(tx, ty)] !== T.FLOOR) door(tx, ty);
   }
-  return { trackD, onPlatform, doors, dirtBed };
+  return { trackD, onPlatform, doors, dirtBed, aprons };
 }
 
 // why prop p may not stand where it is (null: it may)
@@ -185,10 +190,21 @@ function judge(m, X, p, solidR, hand = null) {
   }
   return null;
 }
+// what stands in the way out of a door when it's on the step in front of it (the aprons): seats, planters, pots, bins
+const IN_THE_WAY = /^(bench|pbench|planter|potted|flowers_big|trashcan|bin|wireBin|dump|news|bikerack|cafetable|crates|pallet|tree_a|tree_b)/;   // (and a tree: its crown over the door - Cedar Falls)
 const solidOf = (m) => { const o = new Map(); for (const [i, e] of m.propSolid || []) o.set(i, e); return o; };
 
 // the door tiles (a building's door, a walk-in's doorway, the spot a place's point stands on) - world3-walks.js keeps clear
 export function doorTiles(m) { return context(m).doors; }
+// The step out of every door kept clear (late in the build, once every front and its dressing are laid): the furniture
+// and the trees on a door's apron - a tile either side of its doorstep, two rows in front - taken up. The owner, 12-02:
+// "benches or potted plants blocking doorways". H: { removeProps } (map.js) -> how many
+export function clearSteps3(m, H) {
+  const A = context(m).aprons, gone = new Set();
+  for (const p of m.props) { if (!p || !IN_THE_WAY.test(p.t)) continue; const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE); if (m.inside(tx, ty) && A.has(m.idx(tx, ty))) gone.add(`${p.x},${p.y}`); }
+  if (gone.size) H.removeProps(m, (x, y) => gone.has(`${x},${y}`));
+  return gone.size;
+}
 export function clutterOn(m, hand = m.handProps || null) {
   const X = context(m), S = solidOf(m), out = [];
   m.props.forEach((p, i) => { if (!p) return; const e = S.get(i), why = judge(m, X, p, e && !e.off ? e.r : 0, hand); if (why) out.push({ t: p.t, x: p.x, y: p.y, why }); });

@@ -14,7 +14,7 @@
 import { TILE, T } from './constants.js';
 import { DISTRICTS, WILD_STYLES } from './mapcore.js';
 
-const TREES = /^(tree_a|tree_b|palm_[a-d]|palm_s)$/;
+const TREES = /^(tree_a|tree_b|palm_[a-d]|palm_s)$/, SIGHT_TREES = /^(tree_a|tree_b|palm_[a-d]|palm_s|redwood)$/;   // (the sightlines: the giant redwoods too - 12-02, the audit's doors and boards behind one 300-560 px south)
 const PALM = /^palm_/;
 // in front of a sign: this far south of its facade (px); a crown this far from a sign's span blocks it
 // (crown: a street tree's crown is drawn about 2.5 tiles across and 4 up from its trunk - over a storefront's sign
@@ -162,7 +162,7 @@ function moveProp(m, fests, p, e, x) {
 // A tree's crown is drawn up the screen over whatever stands north of it: a door, a standing sign, a chess table, an ATM,
 // a bus stop. Each such thing as { x, y (its ground point), hw (half its width), z0, z1 (its height on screen) }:
 const SEEN = {
-  cafetable: [16, 0, 16], textsign: [0, 0, 0], mapboard: [12, 0, 32], busstop: [28, 0, 40], campfire: [10, 0, 10],
+  cafetable: [16, 0, 16], textsign: [0, 0, 0], mapboard: [12, 0, 32], busstop: [28, 0, 40], campfire: [10, 0, 10], picnic: [24, 0, 20],
   shower: [10, 0, 40], fishtable: [16, 0, 16], rods: [12, 0, 20], hoop: [14, 0, 56], vend_cola: [10, 0, 30],
 };
 export function sightTargets(m) {
@@ -172,6 +172,7 @@ export function sightTargets(m) {
     const b = p.b !== undefined ? m.buildings[p.b] : null;
     if (b && !b.gone && p.y >= (b.ty + b.th) * TILE - 4) out.push({ x: p.x, y: (b.ty + b.th) * TILE, hw: 16, z0: 16, z1: 56 });   // (a door on the front: its top, the sign over it)
     else if (p.kind === 'atm' || p.kind === 'vending') out.push({ x: p.x, y: p.y, hw: 8, z0: 0, z1: 24 });
+    else if (b && !b.gone && m.tileAtPx(p.x, p.y + 20) !== T.BUILDING) out.push({ x: p.x, y: p.y, hw: 16, z0: 0, z1: 40 });   // (a door on a side, open ground in front of it: the Liberty Kiosk's)
   }
   for (const p of m.props) {
     const s = SEEN[p.t];
@@ -185,22 +186,24 @@ export function sightTargets(m) {
 // draws it, a little inside the sprite's margin; the trunk's bottom quarter hides little)
 const CROWNS = { oak: [60, 124], leaning: [98, 133], coconut: [68, 151], cocoUp: [68, 151], royal: [50, 150], date: [52, 140], fanSkirt: [46, 126],
   coastCypress: [72, 98], banana: [54, 99], paloVerde: [48, 115], joshua: [46, 101], whitePine: [44, 114], cypress: [16, 108], young: [24, 114],
-  fir: [34, 134], cedar: [34, 138], pondPine: [30, 138], pine: [30, 138], mtnPine: [32, 150], mtnFir: [36, 157], larch: [34, 154] };
+  fir: [34, 134], cedar: [34, 138], pondPine: [30, 138], pine: [30, 138], mtnPine: [32, 150], mtnFir: [36, 157], larch: [34, 154],
+  giant: [150, 640], giantS: [125, 545], giantL: [180, 750], redwood2: [80, 355] };   // (the redwoods' crowns: statics.js SPECIES, a little inside)
 const CROWN0 = [44, 128];
-const crownOf = (p) => CROWNS[p.sp] || (/^palm_/.test(p.t) ? CROWNS.date : CROWN0);
+const crownOf = (p) => CROWNS[p.sp] || (p.t === 'redwood' ? CROWNS.giant : /^palm_/.test(p.t) ? CROWNS.date : CROWN0);
 const hidesIt = (p, q) => {
   const k = p.k || 1, [cw, ch] = crownOf(p), dy = p.y - q.y;
   return Math.abs(p.x - q.x) < q.hw + cw * k && dy > Math.max(6, ch * k * 0.25 - q.z1) && dy < ch * k - q.z0;
 };
 const grid = (list) => { const g = new Map(); for (const q of list) { const k = Math.floor(q.y / 512) * 65536 + Math.floor(q.x / 512); if (!g.has(k)) g.set(k, []); g.get(k).push(q); } return g; };
 const hidden = (g, p) => {
-  for (let cy = Math.floor((p.y - 220) / 512); cy <= Math.floor(p.y / 512); cy++) for (let cx = Math.floor((p.x - 260) / 512); cx <= Math.floor((p.x + 260) / 512); cx++) for (const q of g.get(cy * 65536 + cx) || []) if (hidesIt(p, q)) return q;
+  const [cw, ch] = crownOf(p), k = p.k || 1, up = Math.max(220, ch * k), wide = Math.max(260, cw * k + 160);   // (a giant's crown reaches further)
+  for (let cy = Math.floor((p.y - up) / 512); cy <= Math.floor(p.y / 512); cy++) for (let cx = Math.floor((p.x - wide) / 512); cx <= Math.floor((p.x + wide) / 512); cx++) for (const q of g.get(cy * 65536 + cx) || []) if (hidesIt(p, q)) return q;
   return null;
 };
 // every tree whose crown hides something meant to be seen: [{ p, q }] (test/visaudit.test.js: none)
 export function sightBlocked(m) {
   const g = grid(sightTargets(m)), out = [];
-  for (const p of m.props) if (TREES.test(p.t)) { const q = hidden(g, p); if (q) out.push({ p, q }); }
+  for (const p of m.props) if (SIGHT_TREES.test(p.t)) { const q = hidden(g, p); if (q) out.push({ p, q }); }
   return out;
 }
 // Each such tree moves aside - along its row, the nearest spot on the same ground where it hides nothing, off the doors
@@ -219,18 +222,19 @@ export function sightlines3(m) {
     return false;
   };
   m.props.forEach((p, pi) => {
-    if (!TREES.test(p.t)) return;
+    if (!SIGHT_TREES.test(p.t)) return;
     const q = hidden(g, p);
     if (!q) return;
     const t0 = tileOf(p.x, p.y), self = m.propSolid.get(pi) || null, k = p.k || 1, side = p.x < q.x ? -1 : 1;
-    const step = Math.ceil(q.hw + crownOf(p)[0] * k + 6 - Math.abs(p.x - q.x));
-    for (const s of [side, -side]) for (let d = 0; d < 4 * TILE; d += 16) {
+    const step = Math.ceil(q.hw + crownOf(p)[0] * k + 6 - Math.abs(p.x - q.x)), reach = p.t === 'redwood' ? 12 * TILE : 4 * TILE;
+    for (const s of [side, -side]) for (let d = 0; d < reach; d += 16) {
       const x = Math.round(p.x + s * (s === side ? step : step + 2 * Math.abs(p.x - q.x)) + s * d);
       if (tileOf(x, p.y) !== t0 || hidden(g, { ...p, x }) || blocks(sg, x, p.y) || solidNear(x, p.y, self)) continue;
       moveProp(m, fests, p, self, x);
       out.moved++;
       return;
     }
+    if (p.t === 'redwood') { p.t = 'tree_b'; p.sp = 'fir'; delete p.k; out.lowered++; return; }   // (no room for a giant: a young fir in its place)
     const paved = t0 === T.SIDEWALK || t0 === T.PLAZA;
     p.t = paved ? PLANTERS[Math.floor(hh(Math.floor(p.x / TILE), Math.floor(p.y / TILE), 66) * 2)] : 'bush_c'; delete p.sp; delete p.k; out.lowered++;
   });
@@ -252,6 +256,33 @@ export function sightlines3(m) {
     for (let Y = p.y - 16; Y <= p.y + 150 - z; Y += 16) for (let X = x - hw; X <= x + hw; X += 16) if (deckAt(X, Y)) return true;
     return false;
   };
+  // (12-02, the audit's leftovers) a shrub sat on a pier's rail moves along it off the rail; a vending machine with another
+  // or a town's kit (a board rack) just in front of it steps aside
+  const SHRUB = /^(shrub_a|shrub_b|bush_[a-c])$/, rails = m.props.filter((r) => r && r.t === 'pierrail');
+  const rg = grid(rails.map((r) => ({ x: r.x, y: r.y, r })));
+  const onRail = (x, y) => {
+    for (let cy = Math.floor((y - 48) / 512); cy <= Math.floor((y + 16) / 512); cy++) for (let cx = Math.floor((x - 64) / 512); cx <= Math.floor((x + 64) / 512); cx++) for (const { r } of rg.get(cy * 65536 + cx) || []) {
+      const bx = r.x + (r.tx || 0), by = r.y + (r.ty || 0), dx = bx - r.x, dy = by - r.y, t = Math.max(0, Math.min(1, ((x - r.x) * dx + (y - r.y) * dy) / (dx * dx + dy * dy || 1))), ex = r.x + dx * t - x, ey = r.y + dy * t - y;
+      if (Math.abs(ex) <= 24 && ey >= -40 && ey <= 8) return true;   // (the rail within the shrub's crown, at or north of its foot)
+    }
+    return false;
+  };
+  if (rails.length) m.props.forEach((p, pi) => {
+    if (!p || !SHRUB.test(p.t) || !onRail(p.x, p.y)) return;
+    const t0 = tileOf(p.x, p.y), self = m.propSolid.get(pi) || null;
+    for (let d = 16; d <= 4 * TILE; d += 16) for (const sd of [1, -1]) {
+      const x = p.x + sd * d;
+      if (tileOf(x, p.y) !== t0 || onRail(x, p.y) || solidNear(x, p.y, self)) continue;
+      moveProp(m, fests, p, self, x); out.offRails = (out.offRails || 0) + 1; return;
+    }
+  });
+  const vends = m.props.map((p, pi) => [p, pi]).filter(([p]) => p && p.t === 'vend_cola'), kit = (m.townKit || []).filter((k) => k && k.k !== 'rail' && k.k !== 'lamp');
+  const before = (v, x) => vends.some(([a]) => a !== v && Math.abs(a.x - x) < 28 && a.y - v.y > 0 && a.y - v.y <= 64) || kit.some((k) => Math.abs(k.x - x) < 48 && k.y - v.y > 0 && k.y - v.y <= 72);
+  for (const [v, vi] of vends) {
+    if (!before(v, v.x)) continue;
+    const t0 = tileOf(v.x, v.y), self = m.propSolid.get(vi) || null;
+    for (let d = 32; d <= 3 * TILE; d += 16) { let done = false; for (const sd of [1, -1]) { const x = v.x + sd * d; if (tileOf(x, v.y) === t0 && !before(v, x) && !solidNear(x, v.y, self)) { moveProp(m, fests, v, self, x); out.vends = (out.vends || 0) + 1; done = true; break; } } if (done) break; }
+  }
   for (const p of m.props) {
     if (p.t !== 'textsign' || !under(p.x, p)) continue;
     const ground = (t) => t !== T.ROAD && t !== T.BUILDING && t !== T.WATER && t !== T.DEEP && t !== T.WALL && t !== T.BRIDGE;

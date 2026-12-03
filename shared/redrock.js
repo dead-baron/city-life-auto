@@ -72,7 +72,7 @@ export function desertKit3(m, H3) {
     (m.landmarks ||= []).push({ name: k === 0 ? 'Coyote Wash' : 'Dry Wash Waterhole', type: 'wash', x: Math.round(Math.min(...W.pts.map((q) => q[0])) - 64), y: Math.round(y - R), w: Math.round(Math.max(...W.pts.map((q) => q[0])) - Math.min(...W.pts.map((q) => q[0])) + 128), h: Math.round(W.pts[W.pts.length - 1][1] - y + R) });
   });
   // the pull-offs: the first made the trailhead, the others dressed with its kit
-  const po = sites('pulloff'), ends = po.map((s) => hwyNear(m, s.x, s.y));
+  const po = sites('pulloff').filter((s) => !s.rest), ends = po.map((s) => hwyNear(m, s.x, s.y));   // (not a highway's rest area: world3-concepts.js)
   // (the trailhead: the pull-off on the straightest east-west stretch, as the concept's highway)
   // (the trailhead: the pull-off with nothing built round it - no motel in the shot - on the straightest stretch)
   const built = (s) => { let n = 0; for (let ty = Math.floor(s.y / TILE) - 32; ty <= Math.floor(s.y / TILE) + 32; ty += 2) for (let tx = Math.floor(s.x / TILE) - 32; tx <= Math.floor(s.x / TILE) + 32; tx += 2) { if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) continue; const t = m.tiles[ty * m.w + tx]; if (t === T.BUILDING || t === T.LOT || t === T.PLAZA || t === T.SIDEWALK) n++; } return n; };

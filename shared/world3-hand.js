@@ -43,6 +43,20 @@ import { BAYSIDE } from './world3-bayside.js';
 import { AIRPORT } from './world3-airport.js';
 import { STRIP } from './world3-strip.js';
 import { addCellBlocks } from './cells.js';
+import { TOWER3, TOWER_LANDMARKS } from './world3-towers.js';
+
+// The cap on one building's footprint (the owner, 12-02 - giants "huge for no reason" covering the street: K.cutDown).
+// w, h: the widest and deepest a building's front may be, in tiles; pass: a passage's width between the pieces; annex:
+// the least depth a plain annex behind is built at. Only the stadium's stands and the airport keep their size (his
+// word, 12-02: "Stadium + airport only"); o.keepBig on a lot keeps it whole (nothing uses it yet).
+export const BIG3 = { w: 26, h: 20, long: 12, pass: 3, annex: 8, floors: TOWER3.cap };   // (floors: the towers' cap, the landmark towers aside)
+let ADD_PROP = null;
+const BIG_KEEP_KEYS = new Set(['grandstand', 'warehouse', 'industrial']), BIG_KEEP_DISTRICTS = new Set(['Westport International']);   // (the stands; and for now the freight sheds and works - low, in the yards: the bowling alley, the forklift yards and their docks are laid on them - 12-02)
+function bigOver(o, d) {
+  if ((o.w <= BIG3.w || o.key === 'strip' || o.h <= BIG3.long) && o.h <= BIG3.h) return false;   // (a long, shallow front - a strip, a terrace of shops - is a street's row, not a giant)
+  if (BIG_KEEP_KEYS.has(o.key) || (DISTRICTS[d] && BIG_KEEP_DISTRICTS.has(DISTRICTS[d].name))) return false;
+  return !o.roof || o.w * o.h > BIG3.w * BIG3.h;   // (a plain roofed filler is the generator's to split - map.js roofOne - unless it's a giant)
+}
 
 export const HAND_PLANS = [MIDTOWN, NEON, HARBOR, DOWNTOWN, CIVIC, NORTHGATE, NORTHGATE2, OLDTOWN, YARDS, STADIUM, PINKMILE, ARTS, BAYSIDE, WESTHILLS, WESTHILLS2, WESTPORT, OLDQUARTER, SOUTHSIDE, PORT, CEDARFALLS, FALLSCENTER, SUNSETBEACH, LAKESIDE, PINEHILLS, CORALCAY, PELICAN, GULLHARBOR, NORTHPOINT, BLUFFS, NORTHSHORE, AIRPORT, STRIP];
 const M_IN = 2;   // (a street within this many tiles of a plan's edge is the edge's - the grid planner's)
@@ -176,6 +190,7 @@ export function handStreets(lines) {
 
 // Every plan built (the generator's `hand` hook: after the roads, the rail and the plazas are laid, before the blocks).
 export function buildHand(m, api0) {
+  ADD_PROP = api0.addProp;   // (for the giants' cut: handBuilding's passages, gardens and yards)
   const api = { ...api0, hash2, handBuilding };
   const out = {}, p0 = m.props.length;
   for (const P of HAND_PLANS) {
@@ -531,7 +546,54 @@ function makeKit(m, api, P) {
 //   a plain roofed building with no lot of its own), door (tile x of its front door, on the south side), poi ({ kind,
 //   label, fixed }: its business; label defaults to the name), home ({ kind: 'apartment' | 'house' | 'shack', price,
 //   slots }: one home behind its door), signs (extra sign texts along its front: [{ x (tile), text }]) } -> the building
+// A building planned too big (BIG3; the owner, 12-02 - "these types of giant buildings ... just huge for no reason and
+// cover the entire street"; his rule since 11-03, "no huge plain buildings", and 11-14, "open up the blocks". Only the
+// stadium's stands and the airport keep their size; the rest is cut "by what fits", his word): the place keeps a front
+// no wider than BIG3.w and no deeper than BIG3.h on its street side, with its door, sign and business; a wide one's rest
+// becomes neighbours of that size with a paved passage between each (a strip's shop units shared out among them); a
+// deep one's back becomes ground that suits it - a hospital's garden (its helicopter's pad on the lawn: shared/flight.js
+// airfields), a works', a warehouse's or a market's yard, behind anything else a plain annex past a passage (a garden if
+// shallow). Every plan's building comes through here (the kit's, a late front's, the Harbor's raw ones). -> the place's
 function handBuilding(m, o) {
+  if (o.keepBig || !bigOver(o, o.d ?? m.dist[(o.y + (o.h >> 1)) * m.w + o.x + (o.w >> 1)])) return handBuilding1(m, o);
+  const north = o.face === 'N', W0 = o.w, H0 = o.h, PASS = BIG3.pass, W = m.w;
+  // (a strip of shops or a big-box store is long by nature - one low front along its car park: only its depth is cut)
+  const n = o.key === 'strip' || o.h <= BIG3.long ? 1 : Math.max(1, Math.ceil((W0 + PASS) / (BIG3.w + PASS))), pw = Math.floor((W0 - (n - 1) * PASS) / n);
+  const h = Math.min(H0, BIG3.h), y = north ? o.y : o.y + H0 - h, back = H0 - h, by = north ? o.y + h : o.y;
+  const units = o.units || null, mid = n >> 1, OPEN = new Set([T.GRASS, T.PLAZA, T.LOT, T.SAND, T.DIRT]);
+  const lay = (x0, y0, w, hh, t) => { for (let yy = y0; yy < y0 + hh; yy++) for (let xx = x0; xx < x0 + w; xx++) { const i = yy * W + xx; if (OPEN.has(m.tiles[i]) && m.bld[i] < 0) m.tiles[i] = t; } };
+  const put = (t, x, yy, solid = 0) => { if (ADD_PROP) ADD_PROP(m, t, x * TILE, yy * TILE, solid); };
+  const share = (k) => (units ? units.filter((_, i) => Math.floor(i * n / units.length) === k) : null);
+  // (and no taller than the towers' cap of floors - a cut piece stands too small for the towers' split to lower it)
+  const fl = o.art && o.art.spec && o.art.spec.floors > BIG3.floors && !TOWER_LANDMARKS.includes(o.name) ? BIG3.floors : null;
+  if (fl) o = { ...o, art: { ...o.art, spec: { ...o.art.spec, floors: fl } }, ...(o.floors > fl ? { floors: fl } : null) };
+  let main = null;
+  for (let k = 0; k < n; k++) {
+    const x = o.x + k * (pw + PASS), w = k === n - 1 ? o.x + W0 - x : pw, u = share(k);
+    if (k > 0) { lay(x - PASS, y, PASS, h, T.PLAZA); put(k & 1 ? 'dump_g' : 'bikerack', x - PASS / 2, north ? y + h - 2 : y + 2, 12); }
+    if (k === mid) {
+      const door = o.door !== undefined && o.door !== null ? Math.max(x, Math.min(x + w - 1, o.door)) : o.door;
+      const signs = (o.signs || []).filter((q) => q.x >= x && q.x < x + w);   // (its extra signs that stand on its own front)
+      main = handBuilding1(m, { ...o, x, y, w, h, door, signs, ...(units ? { units: u.length ? u : units.slice(0, 1) } : null) });
+      main.cut = { w: W0, h: H0 };
+    } else handBuilding1(m, { d: o.d, x, y, w, h, key: u && u.length ? o.key || 'apt1' : 'apt1', look: o.look, floors: o.floors, face: o.face, art: o.art && o.art.spec ? { spec: { ...o.art.spec, plaques: [], blades: [], neon: undefined, cross: undefined, portico: undefined, picSign: undefined } } : undefined, poi: false, ...(u && u.length ? { units: u, name: o.name } : { door: null }) });
+  }
+  if (back > 0) {
+    const kind = String(o.key || '') + ' ' + String((o.poi && o.poi.kind) || '');
+    const garden = () => { lay(o.x, by, W0, back, T.GRASS); for (let tx = o.x + 3; tx < o.x + W0 - 2; tx += 7) for (let ty = by + 2; ty < by + back - 1; ty += 6) put('tree_a', tx, ty + 0.5, 10); put('bench_a', o.x + W0 / 2, north ? by + back - 1.5 : by + 1.5, 0); };
+    if (/hospital|clinic|medical/.test(kind)) garden();
+    else if (/warehouse|industrial|market|works|freight|storage|depot/.test(kind)) { lay(o.x, by, W0, back, T.LOT); (m.openYards ||= []).push({ x: o.x, y: by, w: W0, h: back, k: 'lot', cut: true });   // (a back lot the street dice games may use - world3-openblocks.js diceDown)
+      for (let tx = o.x + 2; tx < o.x + W0 - 2; tx += 6) put(tx % 12 < 6 ? 'pallet' : 'crates', tx, by + back / 2, 12); }
+    else if (back >= BIG3.annex + PASS) {
+      const ay = north ? by + PASS : by, ah = back - PASS;
+      lay(o.x, north ? by : by + ah, W0, PASS, T.PLAZA);
+      for (let k = 0; k < n; k++) { const x = o.x + k * (pw + PASS), w = k === n - 1 ? o.x + W0 - x : pw; if (k > 0) lay(x - PASS, ay, PASS, ah, T.PLAZA); handBuilding1(m, { d: o.d, x, y: ay, w, h: ah, roof: 'tar', back: true, door: null, poi: false }); }
+    } else garden();
+  }
+  (m.bigCut ||= []).push({ name: o.name || null, key: o.key || null, x: o.x, y: o.y, was: [W0, H0], now: [Math.min(W0, pw), h], parts: n });
+  return main;
+}
+function handBuilding1(m, o) {
   const { x, y, w } = o, bid = m.buildings.length, front = o.front || 0, h = o.h - front;   // (front: a forecourt that much deep, the lot's own)
   const d = o.d ?? m.dist[(y + (h >> 1)) * m.w + x + (w >> 1)];
   const b = { id: bid, prefab: -1, tx: x, ty: y, tw: w, th: h, kind: o.roof ? 'roof' : o.key || 'apt1', name: o.name || 'Building', business: null, signs: [], hand: true };

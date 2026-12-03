@@ -8,7 +8,20 @@ import { FILMS } from '../shared/cinema.js';
 const TAU = Math.PI * 2;
 
 export class CinemaView {
-  constructor(S) { this.S = S; this.clocks = []; }
+  constructor(S) { this.S = S; this.clocks = []; this.camK = 0; this.camT = 0; }
+  // Sat watching: the camera eases up between your seat and the screen, so the whole screen is in view (one screen,
+  // the shape of a real one since 12-02 - a big one from the back rows); null when you're not in a seat
+  cam(tx, ty) {
+    const S = this.S, C = S.map && S.map.cinema, me = S.me && S.me.cine, R = C && me && me.room >= 0 ? C.rooms[me.room] : null;
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - (this.camT || now));
+    this.camT = now;
+    this.camK = Math.max(0, Math.min(1, this.camK + (R ? dt : -dt) / 0.9));
+    if (!this.camK || !(R || this.R)) return null;
+    if (R) this.R = R;
+    const Q = this.R, top = Q.backEdge - Q.screen.lift - Q.screen.h - 14, e = this.camK * this.camK * (3 - 2 * this.camK);
+    const x = tx * 0.4 + ((Q.screen.x0 + Q.screen.x1) / 2) * 0.6, y = (top + ty + 24) / 2;
+    return [tx + (x - tx) * e, ty + (y - ty) * e];
+  }
   draw(g, F, ctx) {
     const S = this.S, C = S.map.cinema, b = ctx.walkInAt(F.sp.x, F.sp.y);
     if (!C || !b || b.id !== C.b) { this.clocks = []; return; }
