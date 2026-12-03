@@ -6,7 +6,7 @@
 // away from it. A handful at a time, the same objects used over and over (no allocation once the flock is made).
 //   flock.tick(dt, view, cam, map, vehs, peds)   view: the frame's view box (world px, with its margin round the screen)
 //   flock.list                                    the birds in the air or on the ground now, for the renderers:
-//     { x, y, a (heading), z (px up), fly (s in the air, 0 on the ground), gull, peck }
+//     { x, y, a (heading), z (px up), fly (s in the air, 0 on the ground), gull, peck (its time down), wk (walking a step) }
 import { PF } from '../shared/constants.js';
 
 export const BIRDS = Object.freeze({
@@ -18,6 +18,7 @@ export const BIRDS = Object.freeze({
   CLIMB: 55,          // px a second
   IN_SPEED: [150, 200], OUT_SPEED: 230,
   STAY: [14, 50],     // seconds on the ground before they fly off (unless scared off sooner)
+  WALK: 14,           // px/s a bird walks about its spot
   NEXT: [2, 6],       // seconds between arrivals (0.6-2.4 before: fewer)
   NEAR_YOU: 200,      // they don't land closer than this to the middle of the view (you)
   SCARE_CAR: 110, SCARE_PED: 45,
@@ -29,7 +30,7 @@ const IN = 1, DOWN = 2, AWAY = 3;
 export class Flock {
   constructor(rand = Math.random) { this.R = rand; this.list = []; this.free = []; this.next = 0; this.t = 0; }
   rr(a, b) { return a + this.R() * (b - a); }
-  get() { return this.free.pop() || { x: 0, y: 0, a: 0, z: 0, fly: 0, gull: false, peck: 0, st: 0, tx: 0, ty: 0, vx: 0, vy: 0, sp: 0, stay: 0, life: 0 }; }
+  get() { return this.free.pop() || { x: 0, y: 0, a: 0, z: 0, fly: 0, gull: false, peck: 0, st: 0, tx: 0, ty: 0, vx: 0, vy: 0, sp: 0, stay: 0, life: 0, wk: 0, wt: 0, wx: 0, wy: 0 }; }
   drop(i) { const L = this.list, b = L[i]; L[i] = L[L.length - 1]; L.pop(); this.free.push(b); }
   // a spot to land on in the view (and the screen), on the right ground, not on top of you: [x, y, gull] or null
   spot(view, cam, map) {
@@ -81,13 +82,16 @@ export class Flock {
       if (b.st === IN) {
         const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy), step = b.sp * dt;
         b.fly += dt;
-        if (d <= step) { b.x = b.tx; b.y = b.ty; b.z = 0; b.fly = 0; b.st = DOWN; b.stay = this.rr(BIRDS.STAY[0], BIRDS.STAY[1]); continue; }
+        if (d <= step) { b.x = b.tx; b.y = b.ty; b.z = 0; b.fly = 0; b.st = DOWN; b.stay = this.rr(BIRDS.STAY[0], BIRDS.STAY[1]); b.wk = 0; b.wt = this.rr(1, 5); continue; }
         b.x += dx / d * step; b.y += dy / d * step; b.z = Math.min(BIRDS.Z_IN, (d - step) * BIRDS.GLIDE);
         // (the spot gone from under it - a car there now, someone running by - or the view gone off elsewhere)
         if (b.z < 40) { const q = this.threat(b, vehs, peds); if (q) { this.takeOff(b, q.rx, q.ry); continue; } }
         if (outside(b.tx, b.ty, view, 300) && outside(b.x, b.y, view, 300)) this.drop(i);
       } else if (b.st === DOWN) {
         b.peck += dt; b.stay -= dt;
+        // (a few steps about its spot now and then - b.wk while it walks: the art's step pose)
+        if (b.wk) { const dx = b.wx - b.x, dy = b.wy - b.y, d = Math.hypot(dx, dy), st = BIRDS.WALK * dt; if (d <= st) { b.x = b.wx; b.y = b.wy; b.wk = 0; b.wt = this.rr(2, 7); } else { b.x += dx / d * st; b.y += dy / d * st; b.a = Math.atan2(dy, dx); } }
+        else if ((b.wt -= dt) <= 0) { const a = this.R() * 6.283; b.wx = b.tx + Math.cos(a) * this.rr(4, 16); b.wy = b.ty + Math.sin(a) * this.rr(3, 10); b.wk = 1; }
         if (outside(b.x, b.y, view, 300)) { this.drop(i); continue; }   // (left behind: off the screen)
         const q = this.threat(b, vehs, peds);
         if (q) this.takeOff(b, q.rx, q.ry); else if (b.stay <= 0) this.takeOff(b);

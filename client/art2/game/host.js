@@ -2564,9 +2564,13 @@ export class World2 {
     // the birds (simulated in main.js): the providers' pigeons and gulls, flapping when they fly
     if (A && A.critterKey && A.critterInfo && !F.sub) for (const b of this.api.birds) {   // (not down in the tunnel: they don't fly there)
       const kind = b.gull ? 'seagull' : 'pigeon', info = this.critInfo[kind] || (this.critInfo[kind] = A.critterInfo(kind) || { frames: 1, fps: 10 });
-      const nf = info.frames || 1, fps = info.fps || 10, air = info.air || [0, nf - 1], ground = info.ground ? info.ground[0] : 0;
-      // (frames: the ground pose, the take-off frame, then the flight cycle)
-      const fr = !b.fly ? ground : b.fly < 0.12 && info.takeoff !== undefined ? info.takeoff : air[0] + Math.floor(b.fly * fps) % (air[1] - air[0] + 1);
+      const nf = info.frames || 1, fps = info.fps || 10, air = info.air || [0, nf - 1], G = info.ground || [0];
+      // (on the ground - 12-03: a step as it walks, a peck now and then, a flap of its wings now and again)
+      const ph = b.peck || 0, flap = !b.fly && ph > 3 && ph % 13 < 0.5;
+      const fr = b.fly ? (b.fly < 0.12 && info.takeoff !== undefined ? info.takeoff : air[0] + Math.floor(b.fly * fps) % (air[1] - air[0] + 1))
+        : flap ? air[0] + Math.floor(ph * 12) % (air[1] - air[0] + 1)
+        : b.wk && G[2] !== undefined ? G[Math.floor(ph * 6) % 2 ? 2 : 0]
+        : G[1] !== undefined && ph % 3.3 > 2.5 ? G[1] : G[0];
       const left = Math.cos(b.a) < 0;
       let k = this._spr('actors', 'critter', A.critterKey(kind, fr, left), [kind, fr, left]);
       if (!k) k = b._v2k && this.E.hasSprite(b._v2k) ? b._v2k : null;

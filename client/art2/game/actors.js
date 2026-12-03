@@ -10,7 +10,7 @@ import { vehicleModel, vehicleAnchors, carPaint, patchHidden, paintSheen, VEHICL
 import { animalModel, renderUpright, ANIMALS } from '../animals.js';
 import { birdModel, BIRDS } from '../birds.js';
 import { FX, fxFrames, memo, muzzleFlash, tracer, wakeFrames } from '../fx.js';
-import { CRITTERS, critterFrames, shadowBlob, mirror } from '../critters.js';
+import { CRITTERS, critterFrames as critterFrames0, shadowBlob, mirror, Pen, trim } from '../critters.js';
 import { groundSprite as forageGround } from '../forage.js';
 import { VEHICLE_BY_INDEX, PAINTS, unpackVehDamage, lineNo } from '../../../shared/vehicles.js';
 const ART = {};   // (useArt: ferrisCab, hotAirBalloon, starfish; horseModel - loadArt)
@@ -284,15 +284,9 @@ export function vehicleLights(d) {
 }
 
 // ---- animals ------------------------------------------------------------------------------------------
-// Pets arrive as d.ar = 'pet:<art id>' (server/systems/pets.js); any art2 animal kind (animals.js ANIMALS:
-// dogs, cats, farm and wild animals) works too. Poses and their frame counts: idle 4 (tail wag, panting),
-// walk 4, run 4, sit 2, lie 2, graze 2 (head down - sniffing for pets). dir8: 0 S, 1 SW, 2 W, 3 NW, 4 N,
-// 5 NE, 6 E, 7 SE (the v1 order). Animals use the upright character view (animals.js renderUpright).
-// The wild animals arrive as 'pet:<kind>' too (server/systems/wildlife.js: shared/fauna.js kinds), with ':y' for the
-// young and ':L' for a legend (the kind's variants in animals.js and birds.js). Their poses: stalk 4 (low, creeping),
-// alert 1 (head up), rear 2 (a bear up on its hind legs), swim 2 (head and back above the water), float 2 (a sea
-// otter on its back), climb 2 (a squirrel on a trunk), dead 1 (on its side); the game birds: peck 2, fly 4 (the
-// wingbeat), swim 2, alert 1, dead 1, dabble 2 (a duck up-ended on the water, feeding: its tail up, its feet paddling).
+// Pets and wild animals arrive as d.ar = 'pet:<kind>' (':y' young, ':L' a legend): server/systems/pets.js, wildlife.js.
+// Poses and frames: idle 4, walk 4, run 4, sit 2, lie 2, graze 2, stalk 4, alert 1, rear 2, swim 2, float 2, climb 2,
+// dead 1; birds peck 2, fly 4, dabble 2. dir8: 0 S, 1 SW ... 7 SE. The upright view: animals.js renderUpright.
 const PET_ART = { dog_shepherd: 'shepherd', dog_golden: 'golden', dog_retriever: 'golden', dog_black: 'lab', dog_spaniel: 'spaniel', dog_pup: 'puppy', cat_black: 'catBlack', cat_grey: 'catTabby', cat_ginger: 'catGinger' };
 export const ANIMAL_FRAMES = { idle: 4, walk: 4, run: 4, stride: 8, trot: 6, canter: 6, gallop: 6, sit: 2, lie: 2, graze: 2, alert: 1, stalk: 4, rear: 2, swim: 2, float: 2, climb: 2, dead: 1, peck: 2, fly: 4, cutA: 1, cutB: 1, hit: 1, limp: 4, down: 2, fall: 2, drink: 2, wade: 4, wadedrink: 2, strut: 2, swipe: 2, pounce: 2, crouch: 2, dive: 1, eatfish: 2, dabble: 2,
   // Nature-A2, the hunt: a heron's strike, its fish, poised over the water (w...: the same stood in the shallows); a
@@ -948,14 +942,9 @@ export function v1DecalFrame(d) {
 export const CRITTER_NAMES = Object.keys(CRITTERS);
 export const critterKey = (kind, frame = 0, left = false) => `k|${kind}|${frame | 0}|${left ? 1 : 0}`;
 // ---- the small live ones at the game's art pixel ----------------------------------------------------------------------
-// critters.js paints them 1 world px a pixel with a 1 px ink line round them - right for the chunks' scenery. As live
-// sprites the game halves each to its 2 px art pixel, and the halving kept the ink wherever a block met it: a pigeon ten
-// pixels long came out nearly all outline. The owner (11-21 09:27) likes their painted shapes - "return back to the
-// before but just see if a little more polish makes it look better" - so they stay the painted frames, halved here with
-// one rule changed: a block that holds any of the bird shows the bird, not the line round it (the texel nearest the
-// block's mean colour, a bright eye or bill kept when it is the block's only one); a block of line alone stays line, so
-// each keeps its size and its shape.
-// (Here, not in critters.js: that file is part of the chunks' bake, and a change to it is a new build of every chunk.)
+// critters.js paints them with a 1 px ink line; halved to the 2 px art pixel a pigeon came out nearly all line. So
+// (the owner, 11-21) a block holding any of the bird shows the bird, a block of line alone stays line. (Here, not in
+// critters.js: that file is in the chunks' bake.)
 const TIDY = new Set(['pigeon', 'seagull', 'bee', 'frog', 'squirrel', 'heron']);   // (not the dragonfly: its wings' dark veins are the picture; the sparrow, the butterflies and the rabbit are their own pictures, below)
 function tidyDown(g) {
   const W = g.w, H = g.h, C = g.col, mx = Math.round(g.ax || 0) & 1, my = Math.round(g.ay || 0) & 1;
@@ -1015,6 +1004,31 @@ const CART = { sparrow: [3, [['...ooo.|.ooNNiK|oDNcco.|.occo..|..o.o..', 5], ['.
   rabbit: [5, [['....oo...|...opo...|...opoo..|..oBLLLeo|WoBBBLLLo|.oBBBBcc.|.oDDoDco.', 7], ['.....oo...|....opo...|....opooo.|...oBLLLeo|..oBBBLLL.|WoBBBBcc..|.oDDocc...|oD........', 8],
     ['....oo......|.....opooo..|..oooBBLLLeo|WoBBBBBLLLL.|.oDBBBBccoL.|oD.oooo...o.', 8, 6], ['.....oo..|....opo..|WoooopLo.|.oBBBLLeo|.oBBBBLLo|..oDBBcc.|...oD.co.', 7, 4]],
     { o: [62, 42, 44], B: [162, 122, 82], L: [200, 164, 120], D: [118, 86, 60], c: [238, 222, 198], W: [252, 248, 240], p: [230, 150, 148], e: [26, 22, 28] }] };
+// a landed gull (12-03): 4 standing, wings folded, 5 pecking, 6 a step - here, so the chunks' art stays the same
+function gullGround() {
+  const G = ramp('#eceef0', 5, 3, { dark: 0.38 }), W = ramp('#a6b0be', 5, 2, { light: 0.55 }), Y = ramp('#eab83a', 4, 2), out = [];
+  for (let f = 4; f < 7; f++) {
+    const p = new Pen(30, 26, 15, 23), pk = f === 5, st = f === 6, h = pk ? [19.6, 17.8] : [18.4, 12.8], t = pk ? 0.18 : -0.07;
+    for (const [l, e] of st ? [[13.4, 11.8], [15, 16.4]] : [[13.4, 13.2], [15, 15.1]]) { p.line([l, 18], [e, 21.6], Y[1]); p.dot(e + 1, 21.6, Y[1]); }
+    p.poly([[11, 14.6], [6.2, pk ? 12.6 : 13.4], [6.4, 15.4], [11, 16.8]], W, { k: 0.5, pat: (u) => (u < 7.8 ? -0.5 : 0) });
+    p.ell(14, 16, 4.8, 2.6, G, { a: t, k: 0.62, pat: (u, v) => (v > 0.4 ? -0.15 : 0) });
+    p.ell(13.4, 15.1, 3.9, 1.7, W, { a: t, k: 0.5 });
+    p.cap([16.8, 15.4], h, 1.5, 1.4, G, { k: 0.62 }); p.ell(h[0], h[1], 1.9, 1.7, G, { k: 0.7 }); p.dot(h[0] + 0.6, h[1] - 0.5, [38, 34, 44]);
+    p.line([h[0] + 1.6, h[1] + 0.4], [h[0] + 3.8, h[1] + (pk ? 1.6 : 0.8)], Y[2]); p.dot(h[0] + 3.4, h[1] + (pk ? 1.8 : 1.1), Y[1]);
+    out.push(trim(p.done({ flag: 0 }), 0));
+  }
+  return out;
+}
+const EXTRA = { seagull: { n: 3, make: gullGround, ground: [4, 5, 6], takeoff: 1, air: [0, 3] } };
+const XCACHE = new Map();
+export function critterFrames(kind, left = false) {
+  const x = EXTRA[kind];
+  if (!x) return critterFrames0(kind, left);
+  const key = kind + (left ? '<' : '>');
+  let fr = XCACHE.get(key);
+  if (!fr) { const more = left ? critterFrames(kind).slice(-x.n).map(mirror) : x.make(); fr = critterFrames0(kind, left).concat(more); XCACHE.set(key, fr); }
+  return fr;
+}
 const ACACHE = new Map();
 export function critterArt(kind, left) {
   const key = kind + (left ? '<' : '>');
@@ -1042,7 +1056,7 @@ export function critterSprite(kind, frame = 0, left = false) {
   const fr = (ART_PX === 2 && critterArt(k, !!left)) || critterFrames(k, !!left);
   return copySprite(fr[((frame | 0) % fr.length + fr.length) % fr.length]);
 }
-export function critterInfo(kind) { const d = CRITTERS[kind]; return d ? { frames: d.frames, fps: d.fps, fly: !!d.fly, alt: d.alt || null, shadow: d.shadow || 0, ground: d.ground || null, air: d.air || null } : null; }
+export function critterInfo(kind) { const d = CRITTERS[kind], x = EXTRA[kind]; return d ? { frames: d.frames + (x ? x.n : 0), fps: d.fps, fly: !!d.fly, alt: d.alt || null, shadow: d.shadow || 0, ground: (x && x.ground) || d.ground || null, air: (x && x.air) || d.air || null, takeoff: x ? x.takeoff : d.takeoff } : null; }
 export function critterShadow(r = 3) { return copySprite(shadowBlob(r)); }
 
 // drop the cached voxel models (a worker under memory pressure; sprites already made stay valid)
