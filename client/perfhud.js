@@ -10,6 +10,13 @@ const TIER = ['Low', 'Medium', 'High', 'Ultra'];
 const N = 240;
 const ft = new Float32Array(N);
 let n = 0, last = 0, el = null, on = false, timer = 0, raf = 0, longN = 0, longMs = 0, obs = null, S = null;
+// the frames the game drew (main.js S.drawnAt: a phone draws 60 a second of a 120 Hz screen's) - the screen's own rate apart
+const gt = new Float32Array(N);
+let gn = 0, glast = 0;
+// compact (a few lines, the default) or the whole readout - a tap on it switches (12-04: the owner, "can we get this
+// performance screen to display in a way that doesn't take up the entire portrait screen?")
+const FULL = 'cla.perfhud.full';
+let full = false;
 // what the slow frames were spent on (Chrome's long animation frames: the scripts in them, by function and file, and the
 // browser's own drawing) - the owner's Pixel, 12-04: 39 long tasks while driving and nothing to say whose
 let loaf = null;
@@ -35,6 +42,8 @@ function sample(now) {
   else if (!ld && ldFrom >= 0) { spans.push([ldFrom, now]); if (spans.length > 40) spans.shift(); ldFrom = -1; }
   if (last && now - last < 250) ft[n++ % N] = now - last;
   last = now;
+  const d = S && S.drawnAt;
+  if (d && d !== glast) { if (glast && d - glast < 250) gt[gn++ % N] = d - glast; glast = d; }
   raf = requestAnimationFrame(sample);
 }
 const f1 = (v) => (v || 0).toFixed(1), f0 = (v) => Math.round(v || 0);
@@ -47,11 +56,39 @@ function cdnSt(w) {
   if (P && !P.dead && P.ready && now - cdnAt > 3000) { cdnAt = now; P.request(`xst${now | 0}`, 'stats', {}, -2e6, (r) => { if (r && r.cdn) cdnLast = r.cdn; }); }
   return cdnLast;
 }
+// a slow frame's script, by a shorter name (the World v3 window's swap is the city worker's message: boot.js)
+const WHO = { '(drawing)': 'drawing', 'frame@main.js': 'frame', 'event-listener@boot.js': 'window', 'module-script@main.js': 'start' };
+const whoTop = (m) => [...who].sort((a, b) => b[1].ms - a[1].ms).slice(0, m).map(([k, o]) => `${WHO[k] || k} ${f0(o.ms)} (${o.n})`).join(' · ');
+// what the workers hold, running+queued by kind (pool.js keys: c a chunk, s a sprite, f a download ahead, p a look for one
+// on screen, o the open sea, x stats), the sprite lane's, and the jobs called off still finishing (pool.js cancel)
+const KIND = { c: 'chunks', s: 'sprites', f: 'ahead', p: 'looks', o: 'sea', x: 'stats' };
+const mix = (Q) => { const o = {}; if (Q && Q.jobs) for (const [k, j] of Q.jobs) { const c = (o[k[0]] ||= [0, 0]); c[j.w ? 0 : 1]++; } return Object.entries(o).filter(([k]) => k !== 'x').map(([k, [r, q]]) => `${KIND[k] || k} ${r}+${q}`).join(' · '); };
+const offRunning = (Q) => { let c = 0; if (Q && Q.byId) for (const j of Q.byId.values()) if (j.cancelled) c++; return c; };
+// the parts of a frame on average (main.js S.perf, host.js part: running averages), the top few
+const avgParts = (w, m) => [...Object.entries(S.perf || {}), ...Object.entries((w && w.part) || {}).map(([k, v]) => [`art.${k}`, v])].filter(([k, v]) => v >= 0.3 && k !== 'art2').sort((a, b) => b[1] - a[1]).slice(0, m).map(([k, v]) => `${k} ${f1(v)}`).join(' · ');
 function draw() {
   const lines = [], k = Math.min(n, N), p50 = pct(ft, k, 0.5), p95 = pct(ft, k, 0.95), fps = p50 ? 1000 / p50 : 0;
+  const kg = Math.min(gn, N), g50 = pct(gt, kg, 0.5), g95 = pct(gt, kg, 0.95), gfps = g50 ? 1000 / g50 : fps;
   const main = S.perf ? Object.values(S.perf).reduce((a, b) => a + b, 0) : 0;
-  lines.push(`fps ${f0(fps)} · frame p50 ${f1(p50)} p95 ${f1(p95)} ms · page ${f1(main)} ms/frame · long tasks ${longN} (${f0(longMs)} ms) · loading ${ldN} (${f0(ldMs)} ms)`);
   const w = S.art2;
+  spikesNow(w);
+  if (!full) {
+    lines.push(`fps ${f0(gfps)}${S.fpsCap ? ` (cap ${S.fpsCap}, screen ${f0(fps)})` : ''} · p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms · long ${longN} (${f1(longMs / 1000)} s)`);
+    if (w && w.stats) {
+      const s = w.stats(), nn = s.n || {}, W = w.warmth ? w.warmth() : null, C = cdnLast, off = offRunning(w.pool);
+      lines.push(`art: screen ${W ? `${W.scrHave}/${W.scr}` : '-'} · server ${!C ? '...' : C.off ? 'OFF' : C.paused ? 'PAUSED' : 'on'} · baked here ${nn.here || 0} · sprites late ${s.late && s.late.of ? f0(100 * s.late.frames / s.late.of) : 0}%`);
+      lines.push(`jobs: ${mix(w.pool) || 'none'}${w.lane ? ` · lane ${mix(w.lane) || 'none'}` : ''}${off ? ` · called off ${off}` : ''}`);
+      cdnSt(w);
+    }
+    const av = avgParts(w, 4);
+    if (av) lines.push(`avg ms: ${av}`);
+    if (spikes) lines.push(`worst 5 s: ${spikes.split(' · ').slice(0, 4).join(' · ')}`);
+    if (who.size) lines.push(`slow: ${whoTop(3)}`);
+    lines.push('(tap: all of it)');
+    el.textContent = lines.join('\n');
+    return;
+  }
+  lines.push(`fps ${f0(gfps)} drawn${S.fpsCap ? ` (capped ${S.fpsCap})` : ''} · screen ${f0(fps)} · frame p50 ${f1(kg ? g50 : p50)} p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms/frame · long tasks ${longN} (${f0(longMs)} ms) · loading ${ldN} (${f0(ldMs)} ms)`);
   if (w && w.stats) {
     const s = w.stats(), t = s.t || {}, nn = s.n || {}, P = s.pool || {}, E = s.engine || {}, W = w.warmth ? w.warmth() : null;
     const up = nn.chunkUp ? (t.upSum || 0) / nn.chunkUp : 0;
@@ -64,10 +101,8 @@ function draw() {
     lines.push(`sprites: making ${s.sprOut} · to upload ${s.upQ} · person ${f1(w.est && w.est.ped)} ms · made here ${nn.sync || 0}${s.lane ? ` · lane ${s.lane.running}+${s.lane.queued}` : ''} · late ${s.late && s.late.of ? f1(100 * s.late.frames / s.late.of) : 0}% · slots ${E.slots || 0} · ${f0(E.gpuMB)} MB`);
     // (the chunks on screen still stand-ins: what each is waiting on - hostextra.js waiting; the pool's failures and
     // restarted workers, the last error)
-    // what the workers hold, running+queued by kind (pool.js keys: c a chunk, s a sprite, f a download ahead, p a look for
-    // one on screen, o the open sea), and the sprite lane's - where a wait for the screen's art is (12-04)
-    const mix = (Q) => { const o = {}; if (Q && Q.jobs) for (const [k, j] of Q.jobs) { const c = (o[k[0]] ||= [0, 0]); c[j.w ? 0 : 1]++; } return Object.entries(o).map(([k, [r, q]]) => `${{ c: 'chunks', s: 'sprites', f: 'ahead', p: 'looks', o: 'sea', x: 'stats' }[k] || k} ${r}+${q}`).join(' · '); };
-    lines.push(`jobs: ${mix(w.pool) || 'none'}${w.lane ? ` · lane (${w.lane.size}): ${mix(w.lane) || 'none'}` : ''}${S.fpsCap ? ` · capped ${S.fpsCap} fps` : ''}`);
+    const off = offRunning(w.pool);
+    lines.push(`jobs: ${mix(w.pool) || 'none'}${w.lane ? ` · lane (${w.lane.size}): ${mix(w.lane) || 'none'}` : ''}${off ? ` · called off, finishing ${off}` : ''}`);
     const Wt = w.waiting ? w.waiting() : null;
     if (Wt && Wt.n) lines.push(`stand-ins ${Wt.n}: baking ${Wt.bake} · queued ${Wt.queue} · server ${Wt.server} · backed off ${Wt.back}${Wt.back ? ` (${f0(Wt.backS)} s)` : ''} · landed ${Wt.landed} · not asked ${Wt.none} · failed ${P.failed || 0} · restarted ${P.restarted || 0}${s.lastErr ? ` · ${String(s.lastErr).slice(0, 60)}` : ''}`);
     if (E.scene) lines.push(`scene ${E.scene[0]}x${E.scene[1]} world px${S.winStat ? ` · windows ${S.winStat.n} (last ${f0(S.winStat.ms)} ms${S.winStat.parts ? `: ${Object.entries(S.winStat.parts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${f0(v)}`).join(', ')}` : ''})` : ''} · atlas out ${E.evicted || 0}`);
@@ -76,17 +111,21 @@ function draw() {
   lines.push(`canvas ${wc ? `${wc.width}x${wc.height}` : '-'} (overlay ${vc ? `${vc.width}x${vc.height}` : '-'}) for ${innerWidth}x${innerHeight} css @${f1(dpr)} = ${f0(innerWidth * dpr)}x${f0(innerHeight * dpr)} · render ${vc ? f1(vc.width / innerWidth) : '-'}x · ${gfx.preset}`);
   const L = window.CLA && window.CLA.load;
   lines.push(`device ${navigator.hardwareConcurrency || '?'} cores · ${navigator.deviceMemory || '?'} GB · ${L && L.at ? `in ${L.at.warm !== undefined ? f1(L.at.warm / 1000) : '-'} s (waited ${L.ms && L.ms.warm !== undefined ? f1(L.ms.warm / 1000) : '-'}${S.warmEnd ? `, ${S.warmEnd.why}` : ''}) · screen ${L.at.screen !== undefined ? f1(L.at.screen / 1000) : '-'} s` : ''}`);
-  // the worst each part of a frame took lately (main.js mark, host.js mk), the top few - where a stutter's frame went
-  if (now0() - spikeAt > 5000) {
-    spikeAt = now0();
-    const all = [...Object.entries(S.perfMax || {}), ...Object.entries((w && w.partMax) || {}).map(([k, v]) => [`art.${k}`, v])];
-    spikes = all.filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${f0(v)}`).join(' · ');
-    if (S.perfMax) for (const k in S.perfMax) S.perfMax[k] = 0;
-    if (w && w.partMax) for (const k in w.partMax) w.partMax[k] = 0;
-  }
+  const av = avgParts(w, 6);
+  if (av) lines.push(`parts on average (ms): ${av}`);
   if (spikes) lines.push(`worst parts (5 s, ms): ${spikes}`);
-  if (who.size) lines.push(`slow frames: ${[...who].sort((a, b) => b[1].ms - a[1].ms).slice(0, 4).map(([k, o]) => `${k} ${f0(o.ms)} ms (${o.n})`).join(' · ')}`);
+  if (who.size) lines.push(`slow frames: ${whoTop(4)}`);
+  lines.push('(tap: fewer lines)');
   el.textContent = lines.join('\n');
+}
+// the worst each part of a frame took lately (main.js mark, host.js mk), the top few - where a stutter's frame went
+function spikesNow(w) {
+  if (now0() - spikeAt <= 5000) return;
+  spikeAt = now0();
+  const all = [...Object.entries(S.perfMax || {}), ...Object.entries((w && w.partMax) || {}).map(([k, v]) => [`art.${k}`, v])];
+  spikes = all.filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${f0(v)}`).join(' · ');
+  if (S.perfMax) for (const k in S.perfMax) S.perfMax[k] = 0;
+  if (w && w.partMax) for (const k in w.partMax) w.partMax[k] = 0;
 }
 export function show(s, yes = !on) {
   S = s; on = !!yes;
@@ -94,10 +133,13 @@ export function show(s, yes = !on) {
   if (!on) { if (el) el.remove(); el = null; clearInterval(timer); cancelAnimationFrame(raf); if (obs) obs.disconnect(); obs = null; if (loaf) loaf.disconnect(); loaf = null; return on; }
   if (!el) {
     el = document.createElement('pre'); el.id = 'perfhud';
-    el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);z-index:40;margin:0;padding:4px 8px;max-width:calc(100vw - 16px);overflow:hidden;white-space:pre-wrap;background:rgba(8,10,16,.72);color:#e8f0c8;font:10px/1.35 ui-monospace,Menlo,monospace;border-radius:4px;pointer-events:none';
+    el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translateX(-50%);z-index:40;margin:0;padding:3px 6px;max-width:calc(100vw - 16px);max-height:70vh;overflow:hidden;white-space:pre-wrap;background:rgba(8,10,16,.66);color:#e8f0c8;font:9px/1.3 ui-monospace,Menlo,monospace;border-radius:4px;pointer-events:auto;cursor:pointer';
+    try { full = localStorage.getItem(FULL) === '1'; } catch { full = false; }
+    el.addEventListener('click', (e) => { e.stopPropagation(); full = !full; try { localStorage.setItem(FULL, full ? '1' : '0'); } catch { /* blocked */ } draw(); });
+    for (const t of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true });   // (a tap on it isn't the game's)
     document.body.appendChild(el);
   }
-  n = 0; last = 0; longN = 0; longMs = 0; ldN = 0; ldMs = 0; spans.length = 0; ldFrom = -1;
+  n = 0; last = 0; gn = 0; glast = 0; longN = 0; longMs = 0; ldN = 0; ldMs = 0; spans.length = 0; ldFrom = -1;
   try { obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (inLoading(e.startTime)) { ldN++; ldMs += e.duration; } else { longN++; longMs += e.duration; } } }); obs.observe({ type: 'longtask' }); } catch { obs = null; }
   who.clear();
   try {

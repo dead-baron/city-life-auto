@@ -154,7 +154,8 @@ async function fromCdn(cx, cy, q, ck, o = null) {
   if (!CDN.base || CDN.off || !KEEP) return null;
   const cut = o && o.cut >= 0 ? o.cut : -1, now = performance.now(), mk = `${q}/${cx}/${cy}${cut >= 0 ? '/c' + cut : ''}`;   // (cut: a walk-in's cut-away - the server bakes those too)
   if (now < CDN.pauseUntil || (!(o && o.force) && (CDN.miss.get(mk) || 0) > now)) return null;
-  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, run = o && o.run;
+  if (run) { if (run.off) throw new Error(CANCELLED); run.ctl = ctl; }
   const timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
   try {
     // (the build before's chunk kept here: the server says when this build's is the same - x-art-same, no body - and the
@@ -209,6 +210,7 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     got.dlMs = ms; got.cdn = true;
     return got;
   } catch (e) {
+    if (run && run.off) throw new Error(CANCELLED);   // (called off by the page: not the network)
     // (the network failing - a timeout on a weak signal, a dropped connection: a pause, longer after a run of them;
     // only three runs without a single download in between switch it off for the session)
     CDN.err = String((e && e.message) || e).slice(0, 160);
@@ -303,7 +305,9 @@ async function handle(msg) {
     return;
   }
   if (op === 'reworld') { if (ready) await ready; const mods = await MODS; takeWorld(args.M, mods[2]); barrierAt.clear(); return; }   // (World v3's window moved: host.js setMap)
+  if (op === 'bakeChunk' || op === 'prebakeChunk' || op === 'peekChunk' || op === 'fetchChunk') runOf(id);   // (so a cancel finds it)
   if (ready) await ready; // (jobs that arrive while the providers load wait for them)
+  offCheck(id);
   if (op === 'patch') { // the world changed (props smashed or put back): no answer
     if (M && args.reset) { for (const pr of M.props || []) if (pr) delete pr.broken; for (const [i, pr] of dirty) { if (!isDirty(pr)) dirty.delete(i); } }
     if (M) for (const [i, br] of args.props || []) { const pr = M.props[i]; if (!pr) continue; if (br) pr.broken = br; else delete pr.broken; markDirty(i); }
@@ -331,7 +335,7 @@ async function handle(msg) {
       if (!got && args.q !== undefined) {   // (a walk-in's cut-away too, |c<id>: the server bakes them - 12-03)
         stats.peekCdn = (stats.peekCdn || 0) + 1;
         const cm = /\|c(\d+)$/.exec(ck);
-        got = await fromCdn(cx, cy, args.q, base, cm ? { cut: +cm[1] } : null);
+        got = await fromCdn(cx, cy, args.q, base, { cut: cm ? +cm[1] : -1, run: RUN.get(id) });
         if (got && !got.g) got = null;   // (only 'soon': nothing to show yet)
         exact = !!got && !d && !got.stale;   // (the previous build's chunk: a stand-in until this build's lands)
       }
@@ -352,9 +356,9 @@ async function handle(msg) {
     // (the server's, when it has it and the data saver is off: kept as it came)
     if (!d0 && !CDN.saveData) {   // (a walk-in's cut-away too: the server bakes them - host.js _precut; 12-03)
       const cut = opt && opt.cutaway >= 0 ? opt.cutaway : -1;
-      let dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true });
+      let dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true, run: RUN.get(id) });
       // (a cut-away the server has in less than a bake here takes: waited for - the door is near)
-      if (dl && dl.soon && cut >= 0 && dl.soon < 0.85 * bakeHereMs()) { await sleep(dl.soon + 120); dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true, force: true }); }
+      if (dl && dl.soon && cut >= 0 && dl.soon < 0.85 * bakeHereMs()) { await sleep(dl.soon + 120); offCheck(id); dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true, force: true, run: RUN.get(id) }); }
       if (dl && dl.soon && cut < 0) { self.postMessage({ id, ok: true, result: { kept: false, soon: true }, ms: performance.now() - t0 }); return; }   // (the server has it in a moment: no bake here)
       if (dl && dl.soon) dl = null;
       if (dl) { stats.prebaked = (stats.prebaked || 0) + 1; self.postMessage({ id, ok: true, result: { kept: true, cdn: true }, ms: performance.now() - t0 }); return; }
@@ -363,7 +367,7 @@ async function handle(msg) {
     if (noModules(id)) return;
     const it = bakeSteps(M, cx, cy, { ...(opt || {}), artPx: ART, scratch: ART > 1 }, statCache, chunkProviders);
     let step = it.next();
-    while (!step.done) { await pause(); step = it.next(); }
+    while (!step.done) { await pause(); offCheck(id); step = it.next(); }
     const r = step.value;
     let kept = false;
     if (!r.errors && dirtySig(cx, cy) === d0) {
@@ -381,7 +385,7 @@ async function handle(msg) {
     if (dirtySig(cx, cy)) { self.postMessage({ id, ok: true, result: { kept: false }, ms: 0 }); return; }   // (players changed things near it: baked here)
     const ck = `${KEEP.art}|${args.ck}`;
     if (await hasChunk(ck)) { self.postMessage({ id, ok: true, result: { kept: true, had: true }, ms: performance.now() - t0 }); return; }
-    const dl = await fromCdn(cx, cy, q, ck, { keepOnly: true, pre: true, cut: args.cut >= 0 ? args.cut : -1 });   // (cut: a walk-in's cut-away ahead - host.js _fetchAhead)
+    const dl = await fromCdn(cx, cy, q, ck, { keepOnly: true, pre: true, cut: args.cut >= 0 ? args.cut : -1, run: RUN.get(id) });   // (cut: a walk-in's cut-away ahead - host.js _fetchAhead)
     self.postMessage({ id, ok: true, result: dl && !dl.soon ? { kept: true } : { kept: false, soon: !!(dl && dl.soon), paused: performance.now() < CDN.pauseUntil }, ms: performance.now() - t0 });
     return;
   }
@@ -401,11 +405,11 @@ async function handle(msg) {
         return;
       }
       // the server's (as the map laid it out, not cut away)
-      let dl = !d0 ? await fromCdn(cx, cy, opt.quality, ck, opt.cutaway >= 0 ? { cut: opt.cutaway } : null) : null;   // (a cut-away too: 12-03)
+      let dl = !d0 ? await fromCdn(cx, cy, opt.quality, ck, { cut: opt.cutaway >= 0 ? opt.cutaway : -1, run: RUN.get(id) }) : null;   // (a cut-away too: 12-03)
       // being baked on the server and ready sooner than a bake here would be (a phone: a second or more): wait for it
       // (the previous build's chunk, sent meanwhile, is the page's to show from a peek - a bake wants this build's)
       if (dl && dl.soon) {
-        if (dl.soon < 0.85 * bakeHereMs()) { CDN.waited++; await sleep(dl.soon + 120); dl = await fromCdn(cx, cy, opt.quality, ck, { force: true, cut: opt.cutaway >= 0 ? opt.cutaway : -1 }); }
+        if (dl.soon < 0.85 * bakeHereMs()) { CDN.waited++; await sleep(dl.soon + 120); offCheck(id); dl = await fromCdn(cx, cy, opt.quality, ck, { force: true, cut: opt.cutaway >= 0 ? opt.cutaway : -1, run: RUN.get(id) }); }
       }
       if (dl && (dl.stale || !dl.g)) dl = null;
       if (dl) {
@@ -422,7 +426,7 @@ async function handle(msg) {
     const M0 = M;   // (the world it's baked against: a window may move meanwhile)
     const it = bakeSteps(M, cx, cy, { ...(opt || {}), artPx: ART, scratch: ART > 1 }, statCache, chunkProviders);
     let step = it.next();
-    while (!step.done) { await pause(); step = it.next(); }
+    while (!step.done) { await pause(); offCheck(id); step = it.next(); }
     const r = step.value;
     const transfer = [];
     // (the under layer only matters where there are buildings to fade)
@@ -471,9 +475,17 @@ function shed() {
   stats.shed++;
 }
 
+// Jobs the page called off while they ran (pool.js cancel, 12-04: after a teleport the old place's bakes and downloads
+// held every worker's chunk slot for seconds, the new place's chunks queued behind them): a bake stops at its next pause,
+// a download is aborted (not a network failure) - the job answers 'cancelled' at once.
+const RUN = new Map(), CANCELLED = 'cancelled';
+const runOf = (id) => { let r = RUN.get(id); if (!r) RUN.set(id, (r = { off: false, ctl: null })); return r; };
+const offCheck = (id) => { const r = RUN.get(id); if (r && r.off) throw new Error(CANCELLED); };
 self.onmessage = (e) => {
   const msg = e.data;
-  handle(msg).catch((err) => {
+  if (msg && msg.op === 'cancel') { const r = RUN.get(msg.args.id); if (r) { r.off = true; if (r.ctl) try { r.ctl.abort(); } catch { /* done */ } } return; }
+  handle(msg).finally(() => { if (msg && msg.id) RUN.delete(msg.id); }).catch((err) => {
+    if (String((err && err.message) || err) === CANCELLED) { self.postMessage({ id: msg.id, ok: false, error: CANCELLED }); return; }
     if (!isOOM(err) || !msg || (msg.op !== 'bakeChunk' && msg.op !== 'sprite')) throw err;
     shed();
     return handle(msg); // once more, with the memory the caches held

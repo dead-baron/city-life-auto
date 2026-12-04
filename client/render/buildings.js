@@ -68,32 +68,54 @@ export class BuildingLayer {
   constructor(map, ground) {
     this.map = map;
     this.ground = ground;
-    this.list = [];
+    // the buildings by chunk of their drawn extent, worked out a chunk at a time the first time a view asks (12-04: all of
+    // a window's at once was ~70 ms of each World v3 window's swap on the owner's Pixel - a stall at every one in the city)
     this.byChunk = new Map();
+    this.items = new Map();   // building index -> its item; null where nothing stands up
     this.facades = new Map(); // id -> { cv, glow }
     this.roofCv = new Map();  // id -> the roof art (procedural, 1 px per world px)
-    for (const b of map.buildings) {
-      if (!b || b.gone || b.kind === 'motorpool') continue; // an open lot: nothing stands up off the ground
+  }
+  // building i as drawn: its style and the facade's lifted height H (null: nothing stands up)
+  _item(i) {
+    let item = this.items.get(i);
+    if (item !== undefined) return item;
+    const map = this.map, b = map.buildings[i];
+    item = null;
+    if (b && !b.gone && b.kind !== 'motorpool') {   // (a motor pool: an open lot - nothing stands up off the ground)
       const flat = !(b.roof >= 0 && map.roofs[b.roof]); // concept-art lots (fronts already in the art), the mansion
       const st = flat ? 'lot' : styleOf(map, b);
-      if (!st) continue;
-      const S = STYLE[st];
-      const x0 = b.tx * TILE, y0 = b.ty * TILE, w = b.tw * TILE, h = b.th * TILE;
-      // big footprints read as taller; a shallow lot can't carry a huge facade
-      // neighbours in a row aren't all the same height
-      const vary = 0.82 + 0.4 * (((b.tx * 7919 + b.ty * 104729) >>> 0) % 1000) / 1000;
-      const H = flat ? 0 : Math.round(Math.min(S.H * vary * (st === 'tower' || st === 'office' || st === 'apt' ? 0.85 + Math.min(0.35, b.tw * b.th / 900) : 1), h * 1.1));
-      const d = map.districtAt(x0 + w / 2, y0 + h / 2);
-      const item = { b, st, H, flat, x0, y0, x1: x0 + w, y1: y0 + h, w, h, d, seed: (b.tx * 7919 + b.ty * 104729) >>> 0 };
-      this.list.push(item);
-      for (let cy = Math.floor((y0 - H) / CHUNK_PX); cy <= Math.floor((y0 + h) / CHUNK_PX); cy++)
-        for (let cx = Math.floor(x0 / CHUNK_PX); cx <= Math.floor((x0 + w) / CHUNK_PX); cx++) {
-          const key = cy * 1000 + cx;
-          if (!this.byChunk.has(key)) this.byChunk.set(key, []);
-          this.byChunk.get(key).push(item);
-        }
+      if (st) {
+        const S = STYLE[st];
+        const x0 = b.tx * TILE, y0 = b.ty * TILE, w = b.tw * TILE, h = b.th * TILE;
+        // big footprints read as taller; a shallow lot can't carry a huge facade
+        // neighbours in a row aren't all the same height
+        const vary = 0.82 + 0.4 * (((b.tx * 7919 + b.ty * 104729) >>> 0) % 1000) / 1000;
+        const H = flat ? 0 : Math.round(Math.min(S.H * vary * (st === 'tower' || st === 'office' || st === 'apt' ? 0.85 + Math.min(0.35, b.tw * b.th / 900) : 1), h * 1.1));
+        const d = map.districtAt(x0 + w / 2, y0 + h / 2);
+        item = { b, st, H, flat, x0, y0, x1: x0 + w, y1: y0 + h, w, h, d, seed: (b.tx * 7919 + b.ty * 104729) >>> 0 };
+      }
     }
-    this.byId = new Map(this.list.map((it) => [it.b.id, it]));
+    this.items.set(i, item);
+    return item;
+  }
+  // chunk (cx, cy)'s buildings, in the map's order: the footprints on its tiles (and a tile round, for one that only
+  // touches it), and on the chunk's below - a facade stands at most ~125 px over its footprint (STYLE: 84 x 1.22 x 1.2)
+  _chunk(cx, cy) {
+    const key = cy * 1000 + cx;
+    let out = this.byChunk.get(key);
+    if (out) return out;
+    const m = this.map, n = CHUNK_PX / TILE, ids = [], seen = new Set();
+    for (let ty = cy * n - 1; ty < (cy + 2) * n; ty++) for (let tx = cx * n - 1; tx <= (cx + 1) * n; tx++) {
+      if (!m.inside(tx, ty)) continue;
+      const i = m.bld[m.idx(tx, ty)];
+      if (i >= 0 && !seen.has(i)) { seen.add(i); ids.push(i); }
+    }
+    ids.sort((a, b) => a - b);
+    out = [];
+    const X0 = cx * CHUNK_PX, Y0 = cy * CHUNK_PX;
+    for (const i of ids) { const it = this._item(i); if (it && it.y0 - it.H < Y0 + CHUNK_PX && it.y1 >= Y0 && it.x0 < X0 + CHUNK_PX && it.x1 >= X0) out.push(it); }
+    this.byChunk.set(key, out);
+    return out;
   }
 
   // buildings whose drawn extent (lifted roof + facade) overlaps the view
@@ -101,7 +123,7 @@ export class BuildingLayer {
     const out = [], seen = new Set();
     for (let cy = Math.floor(view.y0 / CHUNK_PX); cy <= Math.floor((view.y1 + 120) / CHUNK_PX); cy++)
       for (let cx = Math.floor(view.x0 / CHUNK_PX); cx <= Math.floor(view.x1 / CHUNK_PX); cx++)
-        for (const it of this.byChunk.get(cy * 1000 + cx) || []) {
+        for (const it of this._chunk(cx, cy)) {
           if (seen.has(it)) continue;
           seen.add(it);
           if (it.x1 < view.x0 || it.x0 > view.x1 || it.y1 < view.y0 || it.y0 - it.H > view.y1) continue;

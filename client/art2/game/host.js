@@ -944,9 +944,7 @@ export class World2 {
     // a look in the browser's store of baked chunks first, for what the view needs and doesn't have: drawn at once,
     // and when it was kept with other props broken (exact: false) it stands in until its own bake lands
     if (baking && this.artKey) {
-      // (1 asked, 2 answered; else the time to look again: a chunk the server didn't have yet is looked for again while
-      // the view still needs it - the server bakes what pages ask for first, so it's often there before a bake here
-      // is done: after a teleport, every chunk on screen is asked for at once. docs/WORLD-V3.md 8.12.1)
+      // (1 asked, 2 answered; else the time to look again while the view needs it: docs/WORLD-V3.md 8.12.1)
       const peeks = this.peeks || (this.peeks = new Map()), tNow = performance.now();
       for (const [k, d] of need) {
         const cx = k % 1000, cy = Math.floor(k / 1000);
@@ -961,7 +959,8 @@ export class World2 {
           this.results.set(pk, { jk: pk, key: k, cx, cy, mode, r, prio: d - 1e6, ver, preview: !r.exact });
         });
       }
-      for (const [pk, st] of peeks) { if (st === 1 || this.results.has(pk)) jobs.add(pk); }   // (waiting, or landed and not yet up)
+      // (waiting, or landed and not yet up; one asked for a chunk the view's left - a teleport's old place - called off, 12-04)
+      for (const [pk, st] of peeks) { const c = pk.slice(1).split(','); if (this.results.has(pk) || (st === 1 && need.has(c[1] * 1000 + +c[0]))) jobs.add(pk); else if (st === 1) { peeks.delete(pk); this.pool.cancel(pk); } }
       if (peeks.size > 400) for (const [pk, st] of peeks) if (st !== 1 && !this.results.has(pk)) peeks.delete(pk);
     }
     if (this.pre) for (const jk of this.pre.out) jobs.add(jk);   // (baking ahead into the store: _prebake)

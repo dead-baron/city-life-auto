@@ -135,10 +135,10 @@ export function renderDpr(devDpr, cssW, cssH, res, consoleCap = false) {
 
 // Frames a second on a phone or tablet (the owner's Pixel 7 Pro, 12-04: its 120 Hz screen had the game drawing 120 a
 // second - twice the work of 60 for the page and the GPU, the phone hot and throttling within a minute, the frames uneven
-// whenever it fell behind): 60 at most there, 30 when even the lowest sharpness can't hold 60 (main.js govern); the
-// screen's own rate elsewhere. ?fps=N sets it anywhere (0: the screen's rate). frameDue: a frame's time has come - a
-// 120 Hz screen's frames come every 8.3 ms, so 60 a second is every other one (a frame a little early still counts).
-export const FPS_PHONE = 60, FPS_LOW = 30;
+// whenever it fell behind): 60 at most there; the screen's own rate elsewhere. ?fps=N sets it anywhere (0: the screen's
+// rate). frameDue: a frame's time has come - a 120 Hz screen's frames come every 8.3 ms, so 60 a second is every other one
+// (a frame a little early still counts).
+export const FPS_PHONE = 60;
 export const fpsCap = (kind, qs = '') => { const m = /[?&]fps=(\d+)/.exec(qs); return m ? +m[1] : kind === 'phone' || kind === 'tablet' ? FPS_PHONE : 0; };
 export const frameDue = (cap, now, last) => !cap || now - last >= 1000 / cap - 4;
 

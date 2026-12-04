@@ -17,21 +17,12 @@
 //   pool.has(key), pool.idle, pool.stats(), pool.dispose()
 //   new WorkerPool({ name: SPRITE_LANE.name, size: 1 }).init(null, null, { noWorld: true })   the sprite lane (below)
 //
-// At most four jobs are out on a worker at a time (the rest wait in its message queue, so a worker never
-// sits idle between jobs), and at most one of them is a chunk bake: a bake takes a few hundred ms (a second or
-// more on a phone) and pauses every few ms (worker.js), a sprite takes a few ms, so the sprites things on
-// screen are waiting for are made between the bake's steps.
-//
-// Workers die (a phone short of memory, a crash) or get stuck (a job running over a minute): either way its
-// jobs fail (done gets the error) and a new worker takes its place after a short wait (1 s, then longer), given
-// the world again and the world's changes so far (the broken props, kept compacted here). Jobs wait in the queue
-// meanwhile. Only when replacements keep failing (more than RESPAWN_MAX in two minutes) does a slot stay empty;
-// when every slot is empty pool.dead is set and every new request fails at once (the host starts a new pool).
-//
-// Size: up to three workers, four on an 8-core device (phones are 8-core: the bakes are what keeps up with a
-// fast car), one on a low-memory device. Memory: each worker holds its own copy of the world (~65 MB) and its
-// caches; phones get much smaller caches (cacheBudget) - four workers with desktop caches took a phone past
-// what it could hold after a long drive round the world, and the art stopped arriving.
+// At most four jobs out on a worker at a time, one of them a chunk's - its last slot kept for one (a bake pauses every few
+// ms, worker.js: the sprites go between its steps). A worker that dies or hangs (a job over a minute): its jobs fail and
+// a new one takes its place (1 s, then longer), given the world and its changes so far; when replacements keep failing
+// (RESPAWN_MAX in two minutes) the slot stays empty, and with none left pool.dead (the host starts a new pool).
+// Size: up to three, four on an 8-core device, one on a low-memory one; each holds the world (~65 MB) and its caches (a
+// phone's much smaller: cacheBudget).
 const PER_WORKER = 4, STUCK_MS = 60000, INIT_STUCK_MS = 90000;
 // Downloads and looks for a chunk ('f', 'p': worker.js fetchChunk, peekChunk) wait on the network, not the CPU: they
 // go out in a lane of their own, LIGHT_PER_WORKER at a time on each worker (one kept for the looks: the chunks on
@@ -200,7 +191,10 @@ export class WorkerPool {
     const j = this.jobs.get(key);
     if (!j) return;
     this.jobs.delete(key); j.cancelled = true; this.counts.cancelled++;
-    if (!j.w) { const i = this.queue.indexOf(j); if (i >= 0) this.queue.splice(i, 1); }
+    if (!j.w) { const i = this.queue.indexOf(j); if (i >= 0) this.queue.splice(i, 1); return; }
+    // (running: its worker stops it - worker.js RUN; a chunk's slot is free at once, 12-04)
+    if (/^[cpf]/.test(key)) try { j.w.wk.postMessage({ id: 0, op: 'cancel', args: { id: j.id } }); } catch { /* gone */ }
+    if (key[0] === 'c' && j.w.baking && !j.freed) { j.w.baking--; j.freed = true; this._pump(); }
   }
   cancelWhere(fn) { for (const k of [...this.jobs.keys()]) if (fn(k)) this.cancel(k); }
 
@@ -269,10 +263,10 @@ export class WorkerPool {
     if (job.w) {
       if (job.light) job.w.light = Math.max(0, job.w.light - 1); else job.w.busy = Math.max(0, job.w.busy - 1);
       job.w.running.delete(job);
-      if (job.key && job.key[0] === 'c' && job.w.baking) job.w.baking--;
+      if (job.key && job.key[0] === 'c' && job.w.baking && !job.freed) job.w.baking--;
     }
     if (!job.init && this.jobs.get(job.key) === job) this.jobs.delete(job.key);
-    if (err) this.counts.failed++; else this.counts.done++;
+    if (err && err !== 'cancelled') this.counts.failed++; else this.counts.done++;
     if (result && ms !== undefined) result.workerMs = ms;
     if (!job.cancelled && job.done) { try { job.done(result, err); } catch (e) { console.error('[art2 pool] job callback', e); } }
     this._pump();

@@ -183,7 +183,8 @@ export class Music {
     setp(p.lp.frequency, lp, t, 0.3);
     if (p.pan) setp(p.pan.pan, pan, t, 0.3);
   }
-  // schedule the notes due in the next ~0.3 s (from the frame and from a timer, whichever comes first)
+  // schedule the notes due in the next ~0.6 s (from the frame and from a timer, whichever comes first) - 0.3 s before 12-04:
+  // a phone's stall of a few hundred ms in the city cut notes (the owner: "the sound got choppy")
   tick() {
     const t = this.ctx.currentTime;
     for (const name in this.players) {
@@ -197,7 +198,7 @@ export class Music {
       if (p.nextT < t - 0.5) p.nextT = t + 0.05;   // (the tab was asleep: start again from now, not catch up)
       // (a note that's already late - the page stalled longer than the look-ahead - is skipped, not started in the past:
       // its envelope would jump instead of ramping, and that jump is a click)
-      while (p.nextT < t + 0.3) { if (p.nextT > t + 0.012) this.step(p, p.step, p.nextT); p.step = (p.step + 1) % (p.S.steps * p.S.bars); p.nextT += 60 / p.S.bpm / (p.S.steps / 4); }
+      while (p.nextT < t + 0.6) { if (p.nextT > t + 0.012) this.step(p, p.step, p.nextT); p.step = (p.step + 1) % (p.S.steps * p.S.bars); p.nextT += 60 / p.S.bpm / (p.S.steps / 4); }
     }
   }
   step(p, i, t0) {
