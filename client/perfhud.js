@@ -64,6 +64,10 @@ function draw() {
     lines.push(`sprites: making ${s.sprOut} · to upload ${s.upQ} · person ${f1(w.est && w.est.ped)} ms · made here ${nn.sync || 0}${s.lane ? ` · lane ${s.lane.running}+${s.lane.queued}` : ''} · late ${s.late && s.late.of ? f1(100 * s.late.frames / s.late.of) : 0}% · slots ${E.slots || 0} · ${f0(E.gpuMB)} MB`);
     // (the chunks on screen still stand-ins: what each is waiting on - hostextra.js waiting; the pool's failures and
     // restarted workers, the last error)
+    // what the workers hold, running+queued by kind (pool.js keys: c a chunk, s a sprite, f a download ahead, p a look for
+    // one on screen, o the open sea), and the sprite lane's - where a wait for the screen's art is (12-04)
+    const mix = (Q) => { const o = {}; if (Q && Q.jobs) for (const [k, j] of Q.jobs) { const c = (o[k[0]] ||= [0, 0]); c[j.w ? 0 : 1]++; } return Object.entries(o).map(([k, [r, q]]) => `${{ c: 'chunks', s: 'sprites', f: 'ahead', p: 'looks', o: 'sea', x: 'stats' }[k] || k} ${r}+${q}`).join(' · '); };
+    lines.push(`jobs: ${mix(w.pool) || 'none'}${w.lane ? ` · lane (${w.lane.size}): ${mix(w.lane) || 'none'}` : ''}${S.fpsCap ? ` · capped ${S.fpsCap} fps` : ''}`);
     const Wt = w.waiting ? w.waiting() : null;
     if (Wt && Wt.n) lines.push(`stand-ins ${Wt.n}: baking ${Wt.bake} · queued ${Wt.queue} · server ${Wt.server} · backed off ${Wt.back}${Wt.back ? ` (${f0(Wt.backS)} s)` : ''} · landed ${Wt.landed} · not asked ${Wt.none} · failed ${P.failed || 0} · restarted ${P.restarted || 0}${s.lastErr ? ` · ${String(s.lastErr).slice(0, 60)}` : ''}`);
     if (E.scene) lines.push(`scene ${E.scene[0]}x${E.scene[1]} world px${S.winStat ? ` · windows ${S.winStat.n} (last ${f0(S.winStat.ms)} ms${S.winStat.parts ? `: ${Object.entries(S.winStat.parts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${f0(v)}`).join(', ')}` : ''})` : ''} · atlas out ${E.evicted || 0}`);

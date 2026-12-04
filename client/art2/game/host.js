@@ -608,7 +608,7 @@ export class World2 {
   _startLane() {
     if (this.lane || this.lowMem || this.failed || !this.prov.peds || typeof Worker === 'undefined' || (typeof location !== 'undefined' && /[?&]nolane\b/.test(location.search))) return;
     let L = null;
-    try { L = new WorkerPool({ name: SPRITE_LANE.name, size: SPRITE_LANE.size, lowMem: false, artPx: this.E.ap || 1, budget: laneBudget(this.pool.budget) }); } catch (e) { console.warn('[art2] sprite lane', e); return; }
+    try { L = new WorkerPool({ name: SPRITE_LANE.name, size: isPhone() ? SPRITE_LANE.phone : SPRITE_LANE.size, lowMem: false, artPx: this.E.ap || 1, budget: laneBudget(this.pool.budget) }); } catch (e) { console.warn('[art2] sprite lane', e); return; }
     this.lane = L;
     L.init(null, null, { noWorld: true }).then((r) => {
       if (this.failed || this.lane !== L) { L.dispose(); return; }
@@ -616,10 +616,10 @@ export class World2 {
       this.laneOn = true;
     }, () => { if (this.lane === L) this.lane = null; L.dispose(); });
   }
-  // the pool a sprite is asked of: people wanted now (prio < 0) and aircraft the lane's, the rest the bake workers'
+  // the pool a sprite is asked of: people wanted now (prio < 0) and aircraft the lane's (a phone's two: all but props), the rest the bake workers'
   _sprPool(kind, prio) {
     const L = this.lane;
-    if ((kind === 'ped' ? prio < 0 : kind === 'air' || kind === 'airRotor') && L && this.laneOn) { if (!L.dead) return L; this.lane = null; this.laneOn = false; }
+    if (L && this.laneOn && (kind === 'ped' ? prio < 0 || L.size > 1 : kind === 'air' || kind === 'airRotor' || (kind !== 'prop' && L.size > 1))) { if (!L.dead) return L; this.lane = null; this.laneOn = false; }
     return this.pool;
   }
   // the load timeline (main.js): the workers ready, the first chunk of art, the whole screen drawn - each once
@@ -1201,7 +1201,7 @@ export class World2 {
     if (now - fa.pausedAt < 15) return;   // (the server's still baking this part of the world: look again in a bit)
     const pcx = Math.floor(this.camX / CHUNK), pcy = Math.floor(this.camY / CHUNK);
     if (now - pre.at > 1.5 || pcx !== pre.cx || pcy !== pre.cy) { pre.list = this._prebakeList(); pre.at = now; pre.cx = pcx; pre.cy = pcy; }
-    const MAX = this.fetchN || (isPhone() ? 6 : 8);
+    const MAX = World2.X && World2.X.screenShort(this) ? 1 : this.fetchN || (isPhone() ? 4 : 8);
     // on foot: the near walk-ins' insides first (the server's: artcdn.js cutJobs; 12-03)
     const pc = this.pc || (this.pc = { kept: new Set(), out: new Set(), b: -1 });
     for (const [cx, cy, bid] of this._cutsNear(F)) {
@@ -1254,7 +1254,7 @@ export class World2 {
   }
   // the chunks to bake ahead, best first (see _prebake)
   _prebakeList() {
-    const phone = isPhone(), big = phone && this.bigMem, RING = phone && !big ? 3 : big ? 4 : 5, ROAD = big ? 8000 : phone ? 6000 : 10000, AHEAD_S = 15, MAXN = big ? 200 : phone ? 120 : 300;   // (big: a phone with 8 GB or more - pool.js keepCap keeps more of them)
+    const phone = isPhone(), big = phone && this.bigMem, RING = phone ? 3 : 5, ROAD = big ? 4500 : phone ? 3500 : 10000, AHEAD_S = 15, MAXN = big ? 80 : phone ? 60 : 300;   // (a phone's cut 12-04)
     const out = new Map(), add = (cx, cy, p) => {
       if (cx < 0 || cy < 0 || cx >= this.grid[0] || cy >= this.grid[1]) return;
       const k = cy * 1000 + cx, c = out.get(k);

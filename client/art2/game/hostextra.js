@@ -3,6 +3,7 @@
 // overlay's line (diag), the loading screen's look at the art (warmth, warmMe: client/warmup.js), the way out of a walk-in
 // whose inside is on its way (exitHint) and the 2D stand-in for the engine (?art2stub, testing).
 import { CHUNK } from './chunkgeom.js';
+import { isPhone } from './pool.js';
 import { canopyGrid } from './canopy.js';
 import { worldData } from './host.js';
 import { TILE } from '../../../shared/constants.js';
@@ -177,7 +178,15 @@ export function exitHint(S, F, on, ready) {
 // store first (fetchChunk, the downloads' lane) and its bake job, once it's there, only reads it. Baked here: what players
 // changed, a walk-in's cut-away, a preview's own bake, and what the server said it hasn't got (fa.missed).
 // fromServer(w, now): the server's art usable now (not off, not paused a moment ago, the store on)
-export function fromServer(w, now) { w.fNow = now; return !!(w.cdn && !w.cdnOff && w.artKey && !w.lowMem && w.pool && !(w.fa && now - w.fa.pausedAt < 15)); }
+// (a phone keeps to the server's art through a worker's pause after a failed download: each chunk is asked again on its
+// own - a pause had every chunk round you baked on the phone for 15 s, 12-04; only the server's art switched off stops it)
+export function fromServer(w, now) { w.fNow = now; return !!(w.cdn && !w.cdnOff && w.artKey && !w.lowMem && w.pool && !(w.fa && !isPhone() && now - w.fa.pausedAt < 15)); }
+// a chunk on screen not drawn yet: the downloads ahead wait (one at a time) until it's there (host.js _fetchAhead, 12-04)
+export function screenShort(w) {
+  const need = w.needChunks;
+  if (need) for (const k of need.keys()) { const cx = k % 1000, cy = Math.floor(k / 1000); if ((cx + 1) * CHUNK > w.vx0 && cx * CHUNK < w.vx1 && (cy + 1) * CHUNK > w.vy0 && cy * CHUNK < w.vy1 && !w.E.hasChunk(cx, cy)) return true; }
+  return false;
+}
 // cdnFirst(w, k, needed, prio): true while chunk k's bake job should wait - for the look the view's already making, or
 // for its download into the store (asked for here, at the bake's priority)
 export function cdnFirst(w, k, needed, prio) {
@@ -195,7 +204,7 @@ export function fetch1(w, k, prio) {
   const pre = w.pre || (w.pre = { list: [], at: -1e9, out: new Set(), kept: new Set(), cx: -99, cy: -99, n: 0, done: 0, had: 0 });
   const cx = k % 1000, cy = Math.floor(k / 1000), q = w.q, kk = `${q}:${k}`, jk = `f${cx},${cy},${q}`, now = w.fNow || 0;
   if (P.has(jk)) { P.request(jk, 'fetchChunk', null, prio, null); return; }
-  if (fa.out.size >= (w.fetchN || 8) + 6 || now - (fa.tried.get(kk) ?? -1e9) < 3) return;
+  if (fa.out.size >= (w.fetchN || 8) + (isPhone() ? 2 : 6) || now - (fa.tried.get(kk) ?? -1e9) < 3) return;
   fa.out.add(jk); fa.tried.set(kk, now);
   P.request(jk, 'fetchChunk', { cx, cy, q, ck: `q${q}|a${w.E.ap || 1}|u1|${cx},${cy}` }, prio, (r, err) => fetched(w, jk, kk, r, err));
 }

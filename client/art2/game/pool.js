@@ -47,7 +47,7 @@ const RESPAWN_WINDOW = 120000, RESPAWN_MAX = 8;
 // noWorld) - so the sprite a person on screen (above all your own figure) waits for comes back in a frame or two however
 // busy the bake workers are, and none is ever made on the page's thread (the owner's Pixel 7 Pro, 11-06: "made here
 // 40", 9 ms each, after a while of driving). Not on a low-memory device (one worker in all there).
-export const SPRITE_LANE = { name: 'art2-sprite', size: 1 };
+export const SPRITE_LANE = { name: 'art2-sprite', size: 1, phone: 2 };
 export const laneBudget = (b) => ({ stat: 1, spr: b.spr, model: b.model });
 export function poolSize(lowMem) {
   const hc = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
@@ -208,8 +208,8 @@ export class WorkerPool {
   // jobs of one class in a row, a waiting job of another class goes next, so a steady stream of cheap
   // high-priority sprites can't starve the bakes (or the other way round).
   // bakeOk: a free slot can take a chunk bake (null when nothing waiting may go now)
-  _next(bakeOk = true) {
-    const q = this.queue, s = this.streak, ok = (x) => !isLight(x.key) && (bakeOk || x.key[0] !== 'c');
+  _next(bakeOk = true, otherOk = true) {
+    const q = this.queue, s = this.streak, ok = (x) => !isLight(x.key) && (x.key[0] === 'c' ? bakeOk : otherOk);
     let i = q.findIndex(ok);
     if (i < 0) return null;
     if (s.n >= (STREAK[s.cls] || 8)) { const j = q.findIndex((x) => x.key[0] !== s.cls && ok(x)); if (j >= 0) i = j; }
@@ -236,13 +236,17 @@ export class WorkerPool {
     }
     for (;;) {
       if (!this.queue.length) return;
-      let best = null, bakeOk = false;
-      for (const w of this.workers) if (w.alive && w.busy < PER_WORKER) { if (!w.baking) bakeOk = true; if (!best || w.busy < best.busy) best = w; }
-      if (!best) return;
-      const job = this._next(bakeOk);
+      // (a worker's last slot is a chunk's: 12-04)
+      let bw = null, ow = null;
+      for (const w of this.workers) {
+        if (!w.alive || w.busy >= PER_WORKER) continue;
+        if (!w.baking && (!bw || w.busy < bw.busy)) bw = w;
+        if (w.busy - w.baking < PER_WORKER - 1 && (!ow || w.busy < ow.busy)) ow = w;
+      }
+      if (!bw && !ow) return;
+      const job = this._next(!!bw, !!ow);
       if (!job) return;
-      const bake = job.key[0] === 'c';
-      if (bake && best.baking) { best = null; for (const w of this.workers) if (w.alive && w.busy < PER_WORKER && !w.baking && (!best || w.busy < best.busy)) best = w; }
+      const bake = job.key[0] === 'c', best = bake ? bw : ow;
       job.id = this.nextId++; job.w = best; job.t0 = performance.now();
       if (bake) best.baking++;
       this.byId.set(job.id, job); best.busy++; best.running.add(job);

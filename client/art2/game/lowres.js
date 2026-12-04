@@ -120,25 +120,25 @@ export class LowRes {
 export const CHUNK_PX = 768;
 // the look-ahead's time: driving, the next 12 s; flying, 20 s (high up the view is wider and the ground comes faster -
 // a helicopter flat out is 1,350 px/s, a plane 2,000)
-export const AHEAD_S = 15, AHEAD_S_BIG = 20, AHEAD_AIR_S = 20;   // (12 -> 15 s driving: 12-03; 20 on a computer or an 8 GB phone: 12-04)
+export const AHEAD_S = 10, AHEAD_S_BIG = 20, AHEAD_AIR_S = 20;   // (a phone driving: 10 s - 12-04, its 20 s band of eight downloads at once crowded out the chunks on screen; 20 on a computer)
 export const AHEAD_MAX = 20000, AHEAD_AIR_MAX = 30000;
 // driving this fast: more downloads at once, and the roads behind you wait (host.js _prebakeList: BEHIND_S)
 export const FAST_DRIVE = 500, BEHIND_S = 4;
 export function aheadPlan(sp, o = {}) {
   const air = !!o.air, phone = !!o.phone, big = !!o.big;
-  const s = air ? AHEAD_AIR_S : big || !phone ? AHEAD_S_BIG : AHEAD_S;
+  const s = air ? AHEAD_AIR_S : phone ? AHEAD_S : AHEAD_S_BIG;
   const L = sp > 120 ? Math.min(sp * s, air ? AHEAD_AIR_MAX : AHEAD_MAX) : 0;
   // (flying: the band as wide as the view across the way you go - its half-width in chunks, 1 to 3; driving: one each side)
   const vw = o.viewW || 0, vh = o.viewH || 0;
   const w = air ? Math.max(1, Math.min(3, Math.ceil(Math.max(vw, vh) / 2 / CHUNK_PX + 0.5))) : 1;
   // what's listed: the ring round you and the band ahead (its chunks along x its width), no more than the browser keeps
   // (most of it - what's drawn now is kept too)
-  const base = big ? 200 : phone ? 120 : 300, band = Math.ceil(L / CHUNK_PX) * (2 * w + 1);   // (12-03: 96 / 64 / 120 before)
+  const base = phone ? (big ? 80 : 60) : 300, band = Math.ceil(L / CHUNK_PX) * (2 * w + 1);   // (a phone's 200 / 120 of 12-03 cut 12-04: what's near first)
   const cap = Math.max(base, Math.floor((o.cap || (big ? 400 : phone ? 200 : 600)) * 0.8));
   const maxN = Math.min(cap, Math.max(base, band + 25));
   // downloads at once (worker.js fetchChunk: a download waits on the network, not the phone): more when it flies or
   // drives fast (P2, 11-23: a Pixel at speed in the desert outran the art)
-  const fetch = (phone && !big ? 6 : 8) + (sp > (air ? 600 : FAST_DRIVE) ? 2 : 0);   // (12-03: 4 / 6 before; HTTP/2. 12-04: an 8 GB phone 8)
+  const fetch = phone ? (air ? 4 : 3) + (sp > (air ? 600 : FAST_DRIVE) ? 1 : 0) : 8 + (sp > (air ? 600 : FAST_DRIVE) ? 2 : 0);   // (a phone 3, the server's art at low priority beside the screen's: 12-04)
   return { L, s, w, maxN, fetch };
 }
 // the low-detail ground from high up: from HIGH_ALT px up (15 m: the camera's pulled well back - render/aircraft.js

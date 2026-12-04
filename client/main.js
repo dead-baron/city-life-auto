@@ -63,7 +63,7 @@ import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShado
 import { registerNewProps } from './render/newprops.js';
 import { LOW_MEM, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
-import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr } from './gfx.js';
+import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, frameDue, FPS_LOW } from './gfx.js';
 initGfx();
 import { registerCountryProps, COUNTRY_TALL, GROW as COUNTRY_GROW, drawWires, drawCountryEmissive, countryLightY } from './render/country.js';
 import { lightOf, GLOW_COLS } from '../shared/lights.js';   // lights to carry (#359): each light's beam, reach and colour
@@ -2990,10 +2990,17 @@ function govern(nowMs) {
     const t = GOV.tried; GOV.tried = null;
     if (p75 > t.before * 0.92) { GOV.scale = t.scale; GOV.fails++; GOV.rest = nowMs + Math.min(600000, 60000 * 2 ** (GOV.fails - 1)); onResize(); return; }
   }
+  const floor = Math.max(0.6, 0.75 / Math.max(0.75, GOV.base));
+  // a phone's 60 a second that can't be held - three looks running, the sharpness at its floor or its steps no help (the
+  // CPU's the limit, or the heat) - goes to 30, every frame even; 60 again after a rest (a minute, longer each time)
+  if (FPS.base > FPS_LOW) {
+    if (FPS.cap > FPS_LOW) { FPS.slow = p75 > GOV_SLOW_MS ? (FPS.slow || 0) + 1 : 0; if (FPS.slow >= 3 && (GOV.scale <= floor + 1e-3 || GOV.fails)) { FPS.cap = FPS_LOW; FPS.at = nowMs; FPS.slow = 0; } }
+    else if (nowMs - FPS.at > FPS.rest) { FPS.cap = FPS.base; FPS.rest = Math.min(600000, FPS.rest * 2); }
+    if (FPS.cap < FPS.base) return;   // (at 30 the sharpness stays as it is)
+  }
   if (nowMs < GOV.rest) return;
   GOV.slow = p75 > GOV_SLOW_MS ? GOV.slow + 1 : 0;
   GOV.fast = p75 < GOV_FAST_MS ? GOV.fast + 1 : 0;
-  const floor = Math.max(0.6, 0.75 / Math.max(0.75, GOV.base));
   if (GOV.slow >= 2 && GOV.scale > floor + 1e-3) {
     GOV.tried = { scale: GOV.scale, before: p75 };
     GOV.scale = Math.max(floor, GOV.scale * GOV_STEP); GOV.slow = 0; GOV.steps++;
@@ -3282,8 +3289,11 @@ function pedPose(e) {
 let last = performance.now(), fpsAcc = 0, fpsN = 0, pingAt = 0;
 // A frame that throws doesn't end the game (DEVLOG 10-15): the next frame is always asked for; the error goes to the
 // server (reportError).
+// (a phone's or a tablet's frames: 60 a second at most - gfx.js fpsCap; 30 while govern has it there)
+const FPS = { base: -1, cap: 0, last: 0, at: 0, rest: 60000 };
 function frame(nowMs) {
-  try { frameBody(nowMs); } catch (e) { reportError('frame', e); }
+  if (FPS.base < 0) FPS.base = FPS.cap = fpsCap(getDevice().kind, location.search);
+  if (frameDue(FPS.cap, nowMs, FPS.last)) { FPS.last = nowMs; S.fpsCap = FPS.cap; try { frameBody(nowMs); } catch (e) { reportError('frame', e); } }
   if (!CAP) requestAnimationFrame(frame);
 }
 // The capture (tools/capture.mjs; ?capture in the address): no frames of its own - the driver steps them, each at its

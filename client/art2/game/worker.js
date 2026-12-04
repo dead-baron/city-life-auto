@@ -161,7 +161,9 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     // page carries it over: chunkcarry.js)
     const pk = prevKey(ck, KEEP.art, KEEP.prev), had = pk && (await hasChunk(pk)) ? KEEP.prev : null;
     const qs = [o && o.pre ? 'pre=1' : '', had ? `had=${had}` : '', cut >= 0 ? `cut=${cut}` : '', cut >= 0 && o.ask ? 'ask=1' : ''].filter(Boolean).join('&');
-    const res = await fetch(`${CDN.base}${KEEP.art}/${q}/${ART}/${cx}/${cy}${qs ? '?' + qs : ''}`, ctl ? { signal: ctl.signal } : {});
+    // (the network's priority: what the screen waits for first, the downloads ahead after it - fetch's priority hint, 12-04:
+    // a phone's chunks on screen waited behind eight downloads ahead)
+    const res = await fetch(`${CDN.base}${KEEP.art}/${q}/${ART}/${cx}/${cy}${qs ? '?' + qs : ''}`, { priority: o && o.pre ? 'low' : 'high', ...(ctl ? { signal: ctl.signal } : null) });
     const hdr = (k) => (res.headers && res.headers.get ? res.headers.get(k) : null);
     const eta = Number(hdr('x-art-eta')) || 0, soon = eta > 0 && eta < CDN_SOON_MS ? eta : 0;
     if (res.status !== 200) {
