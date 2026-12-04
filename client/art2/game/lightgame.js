@@ -896,7 +896,7 @@ export class LightGame {
     return p;
   }
   // compile the current tier's programs now (avoids a hitch on the first frame)
-  warm() { for (const n of this.T.half ? ['lighth', 'compose', 'blur', 'shaft', 'final'] : ['lit', 'extract', 'blur', 'shaft', 'final']) this.prog(n); }
+  warm() { for (const n of this.T.half || this.halfX ? ['lighth', 'compose', 'blur', 'shaft', 'final'] : ['lit', 'extract', 'blur', 'shaft', 'final']) this.prog(n); }
   // targets for a scene capacity of cw x ch texels (kept until a bigger one is needed)
   ensure(cw, ch) {
     if (cw === this.cw && ch === this.ch) return;
@@ -990,7 +990,7 @@ export class LightGame {
     this.bind(0, S.A); this.bind(1, S.B); this.bind(2, S.C); this.bind(3, this.tTiles); this.bind(6, S.can && S.canTex ? S.canTex : this.tNone);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, S.ubo);
     let p, u;
-    if (T.half) {
+    if (T.half || this.halfX) {   // (halfX: a phone's graphics chip falling behind - main.js govern)
       p = this.prog('lighth');
       gl.useProgram(p.p); this.litUniforms(p.u, S, P, w, h, wet, flash);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fHAB); gl.viewport(0, 0, hw, hh);

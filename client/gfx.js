@@ -142,6 +142,36 @@ export const FPS_PHONE = 60;
 export const fpsCap = (kind, qs = '') => { const m = /[?&]fps=(\d+)/.exec(qs); return m ? +m[1] : kind === 'phone' || kind === 'tablet' ? FPS_PHONE : 0; };
 export const frameDue = (cap, now, last) => !cap || now - last >= 1000 / cap - 4;
 
+// The frame governor's step (main.js govern, every 2 s in play; Settings' "smooth first" off: none). p75: the drawn frames'
+// 75th percentile (ms), the last two seconds; G its state ({ scale, base, slow, fast, tried, rest, steps, fails, light,
+// lightNo }); canLight: the renderer can light at half size (not already: Low). Returns what it changed: light (1: the
+// lights at half size, 0: full - art2/game/lightgame.js halfX) and/or scale (the sharpness: main.js onResize). Two slow
+// looks running: first the lights at half size - the world is lit at a texel a world pixel whatever the sharpness, so a
+// phone lights as many as a computer, the graphics chip's biggest job, which the sharpness steps never touched (perf,
+// 12-04) - then the sharpness down a notch at a time. A step that didn't help is undone (the lights' not tried again)
+// and the governor rests (a minute, twice as long each time). Six fast looks: the sharpness back up. Lights that helped
+// stay at half size till the page reloads (back and forth, the frames would stutter each time it came back).
+export const GOV_STEP = 0.85, GOV_SLOW_MS = 22, GOV_FAST_MS = 17.5;
+export function governStep(G, p75, nowMs, canLight = true) {
+  const out = {};
+  if (G.tried) {
+    const t = G.tried; G.tried = null;
+    if (p75 > t.before * 0.92) {
+      if (t.light) { G.light = 0; G.lightNo = true; out.light = 0; } else out.scale = G.scale = t.scale;
+      G.fails++; G.rest = nowMs + Math.min(600000, 60000 * 2 ** (G.fails - 1));
+      return out;
+    }
+  }
+  const floor = Math.max(0.6, 0.75 / Math.max(0.75, G.base));
+  if (nowMs < G.rest) return out;
+  G.slow = p75 > GOV_SLOW_MS ? G.slow + 1 : 0;
+  G.fast = p75 < GOV_FAST_MS ? G.fast + 1 : 0;
+  if (G.slow >= 2 && !G.light && !G.lightNo && canLight) { G.tried = { light: true, before: p75 }; out.light = G.light = 1; G.slow = 0; G.steps++; }
+  else if (G.slow >= 2 && G.scale > floor + 1e-3) { G.tried = { scale: G.scale, before: p75 }; out.scale = G.scale = Math.max(floor, G.scale * GOV_STEP); G.slow = 0; G.steps++; }
+  else if (G.fast >= 6 && G.scale < 1) { out.scale = G.scale = Math.min(1, G.scale / GOV_STEP); G.fast = 0; }
+  return out;
+}
+
 // One notch down (after the browser ran out of graphics memory).
 export function stepDown() {
   const order = ['ultra', 'high', 'medium', 'low'];

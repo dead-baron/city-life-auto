@@ -126,7 +126,13 @@ function startWorld() {
       if (m.ok === true) { job.from = m.from; job.ms = m.ms; job.win = m.win || null; res(m.data); }   // (win: World v3's window - the worker stays, moving it: main.js)
       else if (m.ok === false) { rej(new Error(m.error || 'the city could not be built')); w.terminate(); }
       else if ('stored' in m) { job.stored = m.stored; w.terminate(); }
-      else if ((m.window || m.windowError) && job.onWindow) job.onWindow(m);
+      else if (m.windowPart) { (job.parts ||= []).push(m.data); job.wm ||= import('./winmerge.js'); }   // (a moved window's heavy lists, each read in its own task: worldwindow.js splitWindow)
+      else if ((m.window || m.windowError) && job.onWindow) {
+        const parts = job.parts || []; job.parts = [];
+        if (!m.parts) job.onWindow(m);
+        else if (parts.length === m.parts) job.wm.then((x) => { x.mergeWindow(m.data, parts); job.onWindow(m); }).catch((err) => console.warn('[world] the window', err));
+        else console.warn(`[world] a window came with ${parts.length} of its ${m.parts} parts`);
+      }
     };
     w.onerror = (e) => { rej(new Error((e && e.message) || 'the city worker failed')); w.terminate(); };
   });

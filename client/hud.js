@@ -649,7 +649,7 @@ export class HUD {
     // (sized on screen, not on the canvas: the touch minimap draws its 168 px into 104 CSS px, and its icons had shrunk to
     // a 6 px speck - the owner, 11-14: "a little bigger again ... simple and clearly visible". A dark disc, the place's
     // glyph in its colour, a thin ring of it: 13 CSS px across on the minimap, 18 on the big one)
-    const css = (g.canvas && g.canvas.clientWidth) || size, kk = Math.max(1, size / css), ir = (big ? 9 : 6.5) * kk;
+    const css = cssWidth(g.canvas) || size, kk = Math.max(1, size / css), ir = (big ? 9 : 6.5) * kk;
     g.font = `700 ${Math.round((big ? 14 : 10.5) * kk)}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const skipIc = iconSkip(this.map), pois = this.map.pois, rr = (size / 2 + 10) / scale;
     for (const i of poiNear(this.map, cx, cy, big ? Infinity : rr)) {   // (the radar: only the cells round it - a window holds thousands, every frame)
@@ -1003,13 +1003,50 @@ function buildMinimap(map) {
   miniLines(g, map);
   return c;
 }
+// a canvas's width on the page (CSS px), kept up to date as it's resized: read each frame it made the browser lay the
+// page out again then and there whenever the HUD had changed (perf, 12-04)
+const CSS_W = new WeakMap();
+function cssWidth(cv) {
+  if (!cv) return 0;
+  let w = CSS_W.get(cv);
+  if (w === undefined) {
+    CSS_W.set(cv, (w = cv.clientWidth));
+    if (typeof ResizeObserver === 'function') new ResizeObserver((es) => { for (const e of es) CSS_W.set(e.target, e.contentRect.width); }).observe(cv);
+    else CSS_W.delete(cv);   // (no observer: read each time, as before)
+  }
+  return w;
+}
+// the line's points a tile or more apart (the minimap's pixel is a tile): a World v3 window's loop is ~13,000 points, its
+// lines drawn four times at every move of the window (perf, 12-04) - the shape the same at the minimap's scale. Kept
+// per map.
+const MINI_PTS = new WeakMap();
+export function miniPts(map) {
+  let out = MINI_PTS.get(map);
+  if (out) return out;
+  const pts = map.rail.pts, n = pts.length;
+  out = [];
+  for (let i = 0, last = null; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n];
+    // (keep a point a tile on from the last kept, the one before any gap - where the line leaves the window - and the last)
+    if (!last || i === n - 1 || Math.abs(p.x - last.x) + Math.abs(p.y - last.y) >= TILE || Math.abs(q.x - p.x) + Math.abs(q.y - p.y) > 40 * TILE) { out.push(p); last = p; }
+  }
+  MINI_PTS.set(map, out);
+  return out;
+}
+// an edge's box (world px), kept per edge (the world's roads: the same objects in every window)
+const EDGE_BOX = new WeakMap();
+function edgeBox(e) {
+  let b = EDGE_BOX.get(e);
+  if (!b) { b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of e.pts) { b[0] = Math.min(b[0], p.x); b[1] = Math.min(b[1], p.y); b[2] = Math.max(b[2], p.x); b[3] = Math.max(b[3], p.y); } EDGE_BOX.set(e, b); }
+  return b;
+}
 // the railway and the elevated roads over the minimap's tiles
 function miniLines(g, map) {
   // (World v3's window holds the part of the loop inside it: no line across where it leaves the window)
   const part = map.w < map.frame.w || map.h < map.frame.h, gap = (p, q) => part && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) > 40 * TILE;
   // the railway: a dark line round the loop with cross-ties, a dot at every station
   if (map.rail) {
-    const pts = map.rail.pts;
+    const pts = miniPts(map);
     g.lineWidth = 2; g.strokeStyle = '#2a2420';
     g.beginPath();
     for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; if (gap(p, q)) continue; g.moveTo(p.x / TILE, p.y / TILE); g.lineTo(q.x / TILE, q.y / TILE); }
@@ -1020,11 +1057,14 @@ function miniLines(g, map) {
     g.stroke(); g.setLineDash([]);
     for (const st of map.rail.stations) { g.fillStyle = '#2a2420'; g.beginPath(); g.arc(st.x / TILE, st.y / TILE, 3.2, 0, 6.28); g.fill(); g.fillStyle = '#f4f0e6'; g.beginPath(); g.arc(st.x / TILE, st.y / TILE, 1.8, 0, 6.28); g.fill(); }
   }
-  // the elevated ring highway and its ramps, drawn over whatever is beneath them
+  // the elevated ring highway and its ramps, drawn over whatever is beneath them (a window: those reaching it - the road
+  // list is the world's)
   g.lineCap = 'round'; g.lineJoin = 'round';
+  const wx0 = (map.x0 - 8) * TILE, wy0 = (map.y0 - 8) * TILE, wx1 = (map.x0 + map.w + 8) * TILE, wy1 = (map.y0 + map.h + 8) * TILE;
   for (const [w, colr] of [[1, '#1c1d22'], [0, '#e8b84a']]) {
     for (const e of map.edges || []) {
       if (e.lvl === 0) continue;
+      if (part) { const b = edgeBox(e); if (b[2] < wx0 || b[0] > wx1 || b[3] < wy0 || b[1] > wy1) continue; }
       g.lineWidth = (e.lvl === 1 ? 7 : 3) + w * 2; g.strokeStyle = colr;
       if (!w && e.lvl !== 1) g.strokeStyle = '#c99a3c';
       g.beginPath(); g.moveTo(e.pts[0].x / TILE, e.pts[0].y / TILE);

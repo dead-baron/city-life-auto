@@ -63,7 +63,7 @@ import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShado
 import { registerNewProps } from './render/newprops.js';
 import { LOW_MEM, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
-import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, frameDue } from './gfx.js';
+import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue } from './gfx.js';
 initGfx();
 import { registerCountryProps, COUNTRY_TALL, GROW as COUNTRY_GROW, drawWires, drawCountryEmissive, countryLightY } from './render/country.js';
 import { lightOf, GLOW_COLS } from '../shared/lights.js';   // lights to carry (#359): each light's beam, reach and colour
@@ -2918,8 +2918,7 @@ $('radar').addEventListener('touchstart', (e) => { e.preventDefault(); if (S.pla
 let W = 0, H = 0, DPR = 1;
 // (the frame record and the sharpness governor: see "smooth first" below - declared here, onResize reads GOV)
 const FR = { t: new Float32Array(240), n: 0 };
-const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, tried: null, rest: 0, steps: 0, fails: 0 };
-const GOV_STEP = 0.85, GOV_SLOW_MS = 22, GOV_FAST_MS = 17.5;
+const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, tried: null, rest: 0, steps: 0, fails: 0, light: 0, lightNo: false };
 // a desktop's screens scale with the window (style.css --zk: zoom on the panels): 1.25 at 768 px tall, 1.6 at 1080
 function uiScale(w, h) { return Math.round(Math.min(1.6, Math.max(1, Math.min(h / 615, w / 1090))) * 20) / 20; }
 function onResize() {
@@ -2974,6 +2973,8 @@ try {
 // 0.75) while the frame rate can't hold, and back up when there's room; a step that doesn't help is undone and waits a
 // minute before trying again (two, four... ten). Settings → "Keep it smooth" turns it off.
 function frameRecord(dtMs) { FR.t[FR.n++ % 240] = dtMs; }
+// the lights at half size (art2/game/lightgame.js halfX) or not (gfx.js governStep)
+function govLight(on) { const L = S.art2 && S.art2.E && S.art2.E.light; if (L) L.halfX = !!on; S.govLight = on ? 1 : 0; }
 function framePct(p, last = 240) {   // the p-th percentile of the last frames (ms)
   const n = Math.min(FR.n, 240, last), a = [];
   for (let i = 0; i < n; i++) a.push(FR.t[(FR.n - 1 - i) % 240]);
@@ -2984,24 +2985,11 @@ function govern(nowMs) {
   if (nowMs < GOV.next) return;
   GOV.next = nowMs + 2000;
   if (!S.playing || !S.art2 || !S.art2.ready || document.hidden || settings.smooth === false || LOAD.at.screen === undefined || nowMs - LOAD.at.screen < 6000) { GOV.slow = GOV.fast = 0; return; }
-  const p75 = framePct(0.75, 120);   // (the last two seconds or so)
-  // the step just taken: did it help? if not, the pixels weren't what held it back - undo it, and rest a minute
-  if (GOV.tried) {
-    const t = GOV.tried; GOV.tried = null;
-    if (p75 > t.before * 0.92) { GOV.scale = t.scale; GOV.fails++; GOV.rest = nowMs + Math.min(600000, 60000 * 2 ** (GOV.fails - 1)); onResize(); return; }
-  }
-  const floor = Math.max(0.6, 0.75 / Math.max(0.75, GOV.base));
-  if (nowMs < GOV.rest) return;
-  GOV.slow = p75 > GOV_SLOW_MS ? GOV.slow + 1 : 0;
-  GOV.fast = p75 < GOV_FAST_MS ? GOV.fast + 1 : 0;
-  if (GOV.slow >= 2 && GOV.scale > floor + 1e-3) {
-    GOV.tried = { scale: GOV.scale, before: p75 };
-    GOV.scale = Math.max(floor, GOV.scale * GOV_STEP); GOV.slow = 0; GOV.steps++;
-    onResize();
-  } else if (GOV.fast >= 6 && GOV.scale < 1) {
-    GOV.scale = Math.min(1, GOV.scale / GOV_STEP); GOV.fast = 0;
-    onResize();
-  }
+  const L = S.art2.E && S.art2.E.light;
+  if (GOV.light && !(L && L.halfX)) GOV.light = S.govLight = 0;   // (a new renderer: full lights)
+  const r = governStep(GOV, framePct(0.75, 120), nowMs, !!L && !(L.T && L.T.half));   // (the last two seconds or so: gfx.js)
+  if (r.light !== undefined) govLight(r.light);
+  if (r.scale !== undefined) onResize();
 }
 
 // ---- how this device did: one report a page ----------------------------------------------------------------------

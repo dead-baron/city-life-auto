@@ -1,18 +1,13 @@
-// The page's window of the world (World v3, docs/WORLD-V3.md 8.12): the 3 x 3 regions round the player
-// (shared/regionpack.js regionsNear - shifted in at the frame's edge, so always 3 x 3 where the frame has them), kept
-// by the city worker (client/worldgen.js) and moved as the player crosses a region's border:
-//   - near the border of the region the window was centred on (within `near` tiles), the regions the next window
-//     would bring in are fetched early;
-//   - once the player is `past` tiles beyond it (a little hysteresis: no back and forth along a border), want() says
-//     which window to move to, and assemble() builds it from what was fetched (shared/regionpack.js assembleCity with
-//     opts.window), the page swaps it in (client/main.js) and calls moved();
+// The page's window of the world (World v3, docs/WORLD-V3.md 8.12): the 3 x 3 regions round the player (regionpack.js
+// regionsNear), kept by the city worker (client/worldgen.js) and moved as the player crosses a region's border:
+//   - within `near` tiles of the border, the regions the next window would bring in are fetched early;
+//   - `past` tiles beyond it (no back and forth along a border), want() says which window, assemble() builds it
+//     (regionpack.js assembleCity, opts.window), the page swaps it in (client/main.js) and calls moved();
 //   - a player outside the window altogether (a teleport, a respawn) moves it at once.
-// Today's world is 3 x 3 regions: its window is the whole map and never moves.
-// What's kept: each region's file as it came (gzipped: about 35-260 KB at v3), the most recently used `keep` of them
-// (and in the browser, client/regionstore.js: the worker's fetchRegion looks there first).
-// Each region is checked as it's assembled against the index's signature for it (part 8 item 5): one that doesn't match
-// (or doesn't open) is dropped - here and in the browser's store (forget) - and fetched again past every cache; if that
-// one doesn't match either, the window isn't assembled and the error says so.
+// Today's world is 3 x 3 regions: its window is the whole map. Kept: the most recently used `keep` region files as they
+// came (gzipped, 35-260 KB at v3; client/regionstore.js in the browser). Each is checked against the index's signature
+// as it's assembled: one that doesn't match is dropped (here and in the store) and fetched again past every cache; if
+// that one doesn't match either, the window isn't assembled and the error says so.
 import { assembleCity, regionsNear, regionXYOf, windowRect, regionMatches, readPack } from '../shared/regionpack.js';
 
 const OFFS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -115,4 +110,27 @@ export function windowSteady(indexBytes) {
   }
   for (const k of X.order) if (!layers.has(k) && !no.has(k) && k in X.root) out.add(k);
   return [...out];
+}
+export const windowRefs = (indexBytes) => readPack(indexBytes).d.refs;
+
+// A moved window goes to the page in parts (perf, 12-04): a message is read all at once on the page's thread, and a city
+// window's lists are 13 MB of objects (~85 ms on a fast computer). The heavy lists first, each with the lists a ref ties
+// to them (shared stays shared), each rail line's points alone, the rest and the layers last (client/winmerge.js).
+export const HEAVY = ['rails', 'solidProps', 'buildings', 'propSolid'];
+export function splitWindow(page, refs, heavy = HEAVY) {
+  const ks = Object.keys(page), up = new Map(ks.map((k) => [k, k]));
+  const top = (k) => { while (up.has(k) && up.get(k) !== k) k = up.get(k); return k; };
+  for (const [p, h] of refs || []) { const a = top(String(p[0])), b = top(String(h[0])); if (a !== b && up.has(a) && up.has(b)) up.set(a, b); }
+  const parts = [], out = new Set();
+  for (const f of heavy) {
+    const g = f in page && !out.has(f) ? ks.filter((k) => top(k) === top(f)) : [];
+    if (!g.length || g.some((k) => ArrayBuffer.isView(page[k]))) continue;   // (a layer in it: it stays with the layers)
+    const d = {};
+    for (const k of g) { d[k] = page[k]; out.add(k); }
+    parts.push(d);
+    if (Array.isArray(d.rails)) d.rails.forEach((r, i) => { if (r && Array.isArray(r.pts) && r.pts.length) { parts.push({ railPts: i, pts: r.pts }); r.pts = []; } });
+  }
+  const rest = {};
+  for (const k of ks) if (!out.has(k)) rest[k] = page[k];
+  return { parts, rest };
 }

@@ -1077,11 +1077,12 @@ export class Art2Engine {
     if (this.fbOut) gl.deleteFramebuffer(this.fbOut);
     this.tA = this.tB = this.tC = this.rbDepth = this.fbScene = this.fbOut = null; this.cw = this.ch = 0;
   }
-  // the scene targets: grown in 128 px steps when a view needs more, never per frame
+  // the scene targets: grown in 128 px steps when a view needs more, never per frame - with a quarter to spare (the view
+  // widens as you speed up: three growths on a drive's first seconds, a dozen textures each, made again: perf, 12-04)
   _ensureScene(w, h) {
     if (this.fbScene && w <= this.cw && h <= this.ch) return;
     const gl = this.gl;
-    const cw = Math.min(this.maxTex, Math.max(this.cw, Math.ceil(w / 128) * 128)), ch = Math.min(this.maxTex, Math.max(this.ch, Math.ceil(h / 128) * 128));
+    const cw = Math.min(this.maxTex, Math.max(this.cw, Math.ceil(w * 1.25 / 128) * 128)), ch = Math.min(this.maxTex, Math.max(this.ch, Math.ceil(h * 1.25 / 128) * 128));
     this._freeScene();
     this.tA = glTex(gl, cw, ch, true); this.tB = glTex(gl, cw, ch, false); this.tC = glTex(gl, cw, ch, true);
     this.rbDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rbDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, cw, ch);

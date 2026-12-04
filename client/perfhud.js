@@ -66,6 +66,9 @@ const mix = (Q) => { const o = {}; if (Q && Q.jobs) for (const [k, j] of Q.jobs)
 const offRunning = (Q) => { let c = 0; if (Q && Q.byId) for (const j of Q.byId.values()) if (j.cancelled) c++; return c; };
 // the parts of a frame on average (main.js S.perf, host.js part: running averages), the top few
 const avgParts = (w, m) => [...Object.entries(S.perf || {}), ...Object.entries((w && w.part) || {}).map(([k, v]) => [`art.${k}`, v])].filter(([k, v]) => v >= 0.3 && k !== 'art2').sort((a, b) => b[1] - a[1]).slice(0, m).map(([k, v]) => `${k} ${f1(v)}`).join(' · ');
+// what holds the frames back (perf, 12-04): the page's own work per frame against the time between the frames drawn - the
+// page busy most of it, the page; little of it, the graphics chip or the browser's own drawing
+const limitOf = (gfps, g50, main) => (!g50 || gfps >= (S.fpsCap || 60) * 0.92 ? 'none' : main >= g50 * 0.65 ? 'the page' : main <= g50 * 0.45 ? 'graphics/browser' : 'both');
 function draw() {
   const lines = [], k = Math.min(n, N), p50 = pct(ft, k, 0.5), p95 = pct(ft, k, 0.95), fps = p50 ? 1000 / p50 : 0;
   const kg = Math.min(gn, N), g50 = pct(gt, kg, 0.5), g95 = pct(gt, kg, 0.95), gfps = g50 ? 1000 / g50 : fps;
@@ -74,6 +77,7 @@ function draw() {
   spikesNow(w);
   if (!full) {
     lines.push(`fps ${f0(gfps)}${S.fpsCap ? ` (cap ${S.fpsCap}, screen ${f0(fps)})` : ''} · p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms · long ${longN} (${f1(longMs / 1000)} s)`);
+    lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${S.govLight ? ' · lights at half size' : ''}`);
     if (w && w.stats) {
       const s = w.stats(), nn = s.n || {}, W = w.warmth ? w.warmth() : null, C = cdnLast, off = offRunning(w.pool);
       lines.push(`art: screen ${W ? `${W.scrHave}/${W.scr}` : '-'} · server ${!C ? '...' : C.off ? 'OFF' : C.paused ? 'PAUSED' : 'on'} · baked here ${nn.here || 0} · sprites late ${s.late && s.late.of ? f0(100 * s.late.frames / s.late.of) : 0}%`);
@@ -89,6 +93,7 @@ function draw() {
     return;
   }
   lines.push(`fps ${f0(gfps)} drawn${S.fpsCap ? ` (capped ${S.fpsCap})` : ''} · screen ${f0(fps)} · frame p50 ${f1(kg ? g50 : p50)} p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms/frame · long tasks ${longN} (${f0(longMs)} ms) · loading ${ldN} (${f0(ldMs)} ms)`);
+  lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${S.govLight ? ' · lights at half size (the graphics chip behind)' : ''}`);
   if (w && w.stats) {
     const s = w.stats(), t = s.t || {}, nn = s.n || {}, P = s.pool || {}, E = s.engine || {}, W = w.warmth ? w.warmth() : null;
     const up = nn.chunkUp ? (t.upSum || 0) / nn.chunkUp : 0;

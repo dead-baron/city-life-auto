@@ -1,10 +1,7 @@
-// The city this browser built, kept between visits (IndexedDB 'cla-world'). Building it from the seed takes a phone
-// several seconds; reading it back takes a fraction of one. One entry, keyed `${world}:${seed}` - world is
-// version.json's hash of the generator's code (tools/stamp-version.mjs), so a build that changes the world builds
-// it again and replaces the entry; a build that doesn't keeps using it. The page checks what it read against the
-// server's fingerprint of the world (main.js) and throws it away if they differ.
-// Best-effort everywhere: no storage (a private window, storage full or blocked, a browser that stalls) is just a
-// miss, and the city is built as before. Worker-safe (client/worldgen.js writes it, the bake workers read it).
+// The city this browser built, kept between visits (IndexedDB 'cla-world'): seconds to build on a phone, a fraction of one
+// to read back. One entry, keyed `${world}:${seed}` (world: version.json's hash of the generator's code - a build that
+// changes the world replaces it). The page checks it against the server's fingerprint (main.js). Best-effort: no storage
+// is just a miss. Worker-safe (client/worldgen.js writes it, the bake workers read it).
 const DB = 'cla-world', STORE = 'maps', FMT = 1, WAIT_MS = 4000;
 
 const timeout = (p, ms, v) => Promise.race([p, new Promise((res) => setTimeout(() => res(v), ms))]);

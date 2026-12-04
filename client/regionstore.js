@@ -1,9 +1,7 @@
-// World v3's regions kept in the browser (docs/WORLD-V3.md 8.12): a returning player's window comes from here, and the
-// city worker (client/worldgen.js, client/worldwindow.js) downloads only the region files it hasn't kept. IndexedDB
-// 'cla-regions': each file as it came from the server (gzipped: the index about 0.7 MB, a region 35-260 KB), keyed by
-// its name under the world - `${world}:${seed}` (version.json's world hash with '-v3', and the seed) - and a new world
-// clears the old one's. Every file is checked against the index's signatures as it's assembled (a kept file that isn't
-// the server's is dropped and fetched again). Best-effort, as client/worldcache.js: no storage is just a miss.
+// World v3's region files kept in the browser (docs/WORLD-V3.md 8.12): the city worker (client/worldgen.js) downloads
+// only those it hasn't kept. IndexedDB 'cla-regions': each file as the server sent it (gzipped), keyed by its name under
+// `${world}:${seed}`; a new world clears the old one's. Checked as assembled (worldwindow.js). Best-effort: no storage
+// is just a miss.
 const DB = 'cla-regions', STORE = 'files', WAIT_MS = 4000, MARK = '@world';
 
 const timeout = (p, ms, v) => Promise.race([p, new Promise((res) => setTimeout(() => res(v), ms))]);
