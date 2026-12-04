@@ -832,6 +832,7 @@ export const HOOD_MAX_SPEED = 380;         // ...only below this closing speed (
 // The tow service (server/systems/tow.js, task #314)
 export const TOW_WRECK_S = 25;            // a burnt-out wreck is towed away after this long (s)
 export const TOW_STUCK_S = 60;            // an NPC car broken down or jammed in a lane this long gets the tow truck
+export const TOW_HOPELESS_S = 20;         // ...one whose driver gave up (wedged again and again: traffic.js parkIt) this long - it won't move by itself
 export const TOW_IDLE_S = 300;            // a car a player drove: only once left in a lane, untouched by any player this long
 export const TOW_FEE = 150;               // your own car towed back to your garage: from your bank
 
