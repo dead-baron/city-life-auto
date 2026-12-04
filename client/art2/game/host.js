@@ -746,7 +746,7 @@ export class World2 {
     this.genLeft = wm ? WARM_MS : GEN_MS; this.upMax = wm ? WARM_MS : this.tier.upMs; this.upSpent = 0; this.upFirst = true;
     this.miss = this.missN; this.missN = 0;   // (sprites drawn with nothing exact last frame: warmth)
     if (F.now - this.badAt > 20) { this.badKeys.clear(); this.badAt = F.now; } // (a failure may have been passing)
-    const T = this.part, mk = (k) => { const n = performance.now(); T[k] = (T[k] || 0) * 0.9 + (n - this.pt) * 0.1; this.pt = n; };
+    const T = this.part, Tm = this.partMax ||= {}, mk = (k) => { const n = performance.now(), d = n - this.pt; T[k] = (T[k] || 0) * 0.9 + d * 0.1; if (d > (Tm[k] || 0)) Tm[k] = d; this.pt = n; };
     this.pt = t0;
     // (riding under the city: the tunnel's own chunks - art2/game/tunnel.js - the city's kept, the way ahead still baked)
     const sub = !!F.sub && !!this.TN;
@@ -917,6 +917,7 @@ export class World2 {
     // (inside a walk-in not drawn yet: its cut-away first - entryPrio)
     const inWait = cut >= 0 && !this.insideReady(F.insideB), me = F.sp || { x: this.camX, y: this.camY }, sx = Math.floor(me.x / CHUNK), sy = Math.floor(me.y / CHUNK);
     this.entering = inWait;
+    const X = World2.X, srv = X && X.fromServer(this, F.now);   // (the server's art on: hostextra.js fromServer, cdnFirst)
     if (baking) {
       for (const [k, prio0] of bake) {
         const cx = k % 1000, cy = Math.floor(k / 1000), mode = modeOf(cx, cy);
@@ -928,6 +929,7 @@ export class World2 {
         const jk = `c${cx},${cy},${mode},${ver}`;
         jobs.add(jk);
         if (this.results.has(jk) || this.pool.has(jk) || this.results.size >= (tier.results || 6)) continue;
+        if (srv && mode < 0 && !ver && !(st && st.preview) && X.cdnFirst(this, k, need.has(k), prio)) continue;
         // (stepping in while the walk-in's pre-cut of this chunk is still baking: it's in the store in a moment - not baked
         // twice, the other workers kept for the chunks it hasn't done yet: _precut)
         if (mode >= 0 && this.pool.running && this.pool.running(`cC${cx},${cy},${mode},${this.q}`)) continue;
@@ -1168,9 +1170,11 @@ export class World2 {
     if (room <= 0) return;
     const now = F.now, pcx = Math.floor(this.camX / CHUNK), pcy = Math.floor(this.camY / CHUNK);
     if (now - pre.at > 1.5 || pcx !== pre.cx || pcy !== pre.cy) { pre.list = this._prebakeList(); pre.at = now; pre.cx = pcx; pre.cy = pcy; }
+    // (the server's art on: only what it hasn't got - hostextra.js cdnFirst)
+    const fa = this.fa, cand = World2.X && World2.X.fromServer(this, F.now) ? pre.list.filter((k) => fa && fa.missed && fa.missed.has(`${this.q}:${k}`)) : pre.list;
     let n = room;
-    while (n > 0 && pre.list.length) {
-      const k = pre.list.shift(), cx = k % 1000, cy = Math.floor(k / 1000), kk = `${this.q}:${k}`;
+    while (n > 0 && cand.length) {
+      const k = cand.shift(), cx = k % 1000, cy = Math.floor(k / 1000), kk = `${this.q}:${k}`;
       if (pre.kept.has(kk) || this.E.hasChunk(cx, cy) || (this.ver.get(k) || 0)) continue;   // (kept, drawn, or changed by players)
       if (this.fa && this.fa.out.has(`f${cx},${cy},${this.q}`)) continue;   // (on its way from the server: _fetchAhead)
       const jk = `cB${cx},${cy},${this.q}`;
@@ -1226,7 +1230,7 @@ export class World2 {
         if (err || !r) return;
         if (r.off) { this.cdnOff = true; return; }
         if (r.kept) { pre.kept.add(kk); if (r.had) fa.had++; else fa.got++; }
-        else { fa.miss++; if (r.paused) fa.pausedAt = now; }
+        else { fa.miss++; if (r.paused) fa.pausedAt = now; else if (!r.soon) (fa.missed ||= new Set()).add(kk); }
       });
     }
   }
@@ -1711,7 +1715,7 @@ export class World2 {
     if (r.errors && !this.loggedBakeErr) { this.loggedBakeErr = true; console.warn('[art2] chunk bake reported provider errors (fallbacks used)', JSON.stringify(r.errors).slice(0, 600)); }
     const ms = r.workerMs || 0;
     if (r.cdn) { this.n.cdn = (this.n.cdn || 0) + 1; this.t.cdnSum = (this.t.cdnSum || 0) + ms; }   // (downloaded from the server: worker.js)
-    else { this.t.bakeN++; this.t.bakeSum += ms; this.t.bakeMax = Math.max(this.t.bakeMax, ms); }
+    else { this.t.bakeN++; this.t.bakeSum += ms; this.t.bakeMax = Math.max(this.t.bakeMax, ms); if (!r.kept) this.n.here = (this.n.here || 0) + 1; }
     this.t.lastBake = r.bake;
     if (this.failed) return;
     this.results.set(jk, { jk, key, cx, cy, mode, r, prio, ver, ...(r.errors ? { preview: true } : null) });

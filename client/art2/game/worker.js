@@ -174,7 +174,7 @@ async function fromCdn(cx, cy, q, ck, o = null) {
       // kept the chunks the server then baked from ever being asked for again (docs/WORLD-V3.md 8.12.1)
       if (eta > 0) { CDN.queued = (CDN.queued || 0) + 1; CDN.miss.set(mk, now + Math.min(30000, Math.max(1000, eta * 0.9))); return null; }
       CDN.miss.set(mk, now + (o && o.pre ? 12000 : 30000));
-      if (!(o && o.pre) && ++CDN.missRun >= 6) { CDN.missRun = 0; CDN.pauseUntil = now + 15000; }
+      if (!(o && o.pre) && !PHONE && ++CDN.missRun >= 6) { CDN.missRun = 0; CDN.pauseUntil = now + 15000; }   // (a phone asks on - each miss is remembered on its own: a pause made it bake everything)
       return null;
     }
     const stale = hdr('x-art-stale') === '1', mine = had && (hdr('x-art-same') === '1' || (stale && hdr('x-art-yours') === '1'));
@@ -198,8 +198,10 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     else {
       CDN.n++; CDN.ms += ms;
       // (slower than a bake here, over a good few of each: the connection's the bottleneck - bake here a while, then
-      // try again with a clean slate)
-      if (CDN.n >= CDN_SLOW_N && stats.chunks - (stats.kept || 0) >= 4 && CDN.ms / CDN.n > CDN_SLOW_X * bakeHereMs()) { CDN.slow++; CDN.n = 0; CDN.ms = 0; CDN.pauseUntil = now + 180000; }
+      // try again with a clean slate. Not on a phone: a download's time is its wait among the others in flight, not what
+      // it costs - a bake there is the CPU that stutters the game and heats the phone; 3 minutes of baking it all here
+      // was the owner's Pixel's stutter after a minute's drive, 12-04 - only failures pause the server's art there)
+      if (!PHONE && CDN.n >= CDN_SLOW_N && stats.chunks - (stats.kept || 0) >= 4 && CDN.ms / CDN.n > CDN_SLOW_X * bakeHereMs()) { CDN.slow++; CDN.n = 0; CDN.ms = 0; CDN.pauseUntil = now + 180000; }
     }
     if (ck) KEEP.q = KEEP.q.then(() => putChunkZ(ck, f.meta, f.z)).then(() => { if (KEEP.tidy && ++KEEP.n % 12 === 0) return tidy(KEEP.art, KEEP.cap); return null; }).catch(() => {});
     got.dlMs = ms; got.cdn = true;

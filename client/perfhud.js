@@ -38,6 +38,15 @@ function sample(now) {
   raf = requestAnimationFrame(sample);
 }
 const f1 = (v) => (v || 0).toFixed(1), f0 = (v) => Math.round(v || 0);
+let spikeAt = 0, spikes = '';
+const now0 = () => performance.now();
+// a bake worker's view of the server's art (worker.js op 'stats'), asked for at most every 3 s
+let cdnAt = 0, cdnLast = null;
+function cdnSt(w) {
+  const P = w.pool, now = performance.now();
+  if (P && !P.dead && P.ready && now - cdnAt > 3000) { cdnAt = now; P.request(`xst${now | 0}`, 'stats', {}, -2e6, (r) => { if (r && r.cdn) cdnLast = r.cdn; }); }
+  return cdnLast;
+}
 function draw() {
   const lines = [], k = Math.min(n, N), p50 = pct(ft, k, 0.5), p95 = pct(ft, k, 0.95), fps = p50 ? 1000 / p50 : 0;
   const main = S.perf ? Object.values(S.perf).reduce((a, b) => a + b, 0) : 0;
@@ -48,6 +57,10 @@ function draw() {
     const up = nn.chunkUp ? (t.upSum || 0) / nn.chunkUp : 0;
     lines.push(`art ${TIER[s.q] || s.q} · workers ${P.workers || 0} · baking ${P.running || 0} queued ${P.queued || 0} · waiting up ${s.results} · on screen ${W ? `${W.scrHave}/${W.scr}` : '-'} (stand-ins ${W ? W.scr - W.scrHave : '-'})`);
     lines.push(`bake avg ${f0(t.bakeAvg)} ms · chunk upload avg ${f1(up)} max ${f1(t.upMax)} ms · kept ${nn.kept || 0} · server ${nn.cdn || 0} · art frame ${f1(t.frameMs)} ms · gpu ${f1(E.msGpuApprox)} ms (${E.timer || '?'})`);
+    // (the server's art, as a bake worker sees it - asked every few seconds: worker.js stats; and the chunks baked here,
+    // which with the server's art on should be only what it hasn't got - hostextra.js cdnFirst, 12-04)
+    const fa = s.fetched || {}, C = cdnSt(w);
+    lines.push(`server art ${!C ? '...' : C.off ? `OFF (${C.err || 'failing'})` : C.paused ? 'PAUSED' : C.on ? 'on' : 'none'}${C ? ` · slow ${C.slow} · fails ${C.fails} · misses ${C.misses}` : ''} · ahead got ${fa.got || 0} had ${fa.had || 0} miss ${fa.miss || 0} out ${fa.out || 0} · baked here ${nn.here || 0}`);
     lines.push(`sprites: making ${s.sprOut} · to upload ${s.upQ} · person ${f1(w.est && w.est.ped)} ms · made here ${nn.sync || 0}${s.lane ? ` · lane ${s.lane.running}+${s.lane.queued}` : ''} · late ${s.late && s.late.of ? f1(100 * s.late.frames / s.late.of) : 0}% · slots ${E.slots || 0} · ${f0(E.gpuMB)} MB`);
     // (the chunks on screen still stand-ins: what each is waiting on - hostextra.js waiting; the pool's failures and
     // restarted workers, the last error)
@@ -59,6 +72,15 @@ function draw() {
   lines.push(`canvas ${wc ? `${wc.width}x${wc.height}` : '-'} (overlay ${vc ? `${vc.width}x${vc.height}` : '-'}) for ${innerWidth}x${innerHeight} css @${f1(dpr)} = ${f0(innerWidth * dpr)}x${f0(innerHeight * dpr)} · render ${vc ? f1(vc.width / innerWidth) : '-'}x · ${gfx.preset}`);
   const L = window.CLA && window.CLA.load;
   lines.push(`device ${navigator.hardwareConcurrency || '?'} cores · ${navigator.deviceMemory || '?'} GB · ${L && L.at ? `in ${L.at.warm !== undefined ? f1(L.at.warm / 1000) : '-'} s (waited ${L.ms && L.ms.warm !== undefined ? f1(L.ms.warm / 1000) : '-'}${S.warmEnd ? `, ${S.warmEnd.why}` : ''}) · screen ${L.at.screen !== undefined ? f1(L.at.screen / 1000) : '-'} s` : ''}`);
+  // the worst each part of a frame took lately (main.js mark, host.js mk), the top few - where a stutter's frame went
+  if (now0() - spikeAt > 5000) {
+    spikeAt = now0();
+    const all = [...Object.entries(S.perfMax || {}), ...Object.entries((w && w.partMax) || {}).map(([k, v]) => [`art.${k}`, v])];
+    spikes = all.filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${f0(v)}`).join(' · ');
+    if (S.perfMax) for (const k in S.perfMax) S.perfMax[k] = 0;
+    if (w && w.partMax) for (const k in w.partMax) w.partMax[k] = 0;
+  }
+  if (spikes) lines.push(`worst parts (5 s, ms): ${spikes}`);
   if (who.size) lines.push(`slow frames: ${[...who].sort((a, b) => b[1].ms - a[1].ms).slice(0, 4).map(([k, o]) => `${k} ${f0(o.ms)} ms (${o.n})`).join(' · ')}`);
   el.textContent = lines.join('\n');
 }

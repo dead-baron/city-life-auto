@@ -3598,7 +3598,7 @@ function prepFrame(dt) {
   const quality = gfxQuality();
   S.fx.thin = !gfx.particles;
   const pf = S.perf ??= {}; let pt = performance.now();
-  const mark = (k) => { const n = performance.now(); pf[k] = (pf[k] || 0) * 0.9 + (n - pt) * 0.1; pt = n; };
+  const pm = S.perfMax ??= {}, mark = (k) => { const n = performance.now(), d = n - pt; pf[k] = (pf[k] || 0) * 0.9 + d * 0.1; if (d > (pm[k] || 0)) pm[k] = d; pt = n; };   // (pm: the worst lately - the perf readout)
   S.light.begin(sky, S.cam, z, quality); // (the light records: collectLights fills them for either renderer)
   if (S.fogForce) sky.fog = S.fogForce;
   S.sky = sky;

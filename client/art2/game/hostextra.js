@@ -167,3 +167,46 @@ export function exitHint(S, F, on, ready) {
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.remove('hidden');
 }
+
+// ---- the server's art first (12-04) ------------------------------------------------------------------------------------
+// The owner's Pixel 7 Pro, 12-04, driving: the chunks on screen stand-ins, queued behind bakes here - bake jobs that
+// first look in the store and the server's (worker.js bakeChunk), so each held one of the four bake slots while it
+// downloaded, and baked when the server's art was paused - four threads flat out, the phone hot, the game stuttering.
+// With the server's art on, a chunk it has is never baked here: one the view needs comes with the look for it (host.js
+// peeks, the downloads' lane) - its bake job waits until that look has answered; one round about or ahead goes into the
+// store first (fetchChunk, the downloads' lane) and its bake job, once it's there, only reads it. Baked here: what players
+// changed, a walk-in's cut-away, a preview's own bake, and what the server said it hasn't got (fa.missed).
+// fromServer(w, now): the server's art usable now (not off, not paused a moment ago, the store on)
+export function fromServer(w, now) { w.fNow = now; return !!(w.cdn && !w.cdnOff && w.artKey && !w.lowMem && w.pool && !(w.fa && now - w.fa.pausedAt < 15)); }
+// cdnFirst(w, k, needed, prio): true while chunk k's bake job should wait - for the look the view's already making, or
+// for its download into the store (asked for here, at the bake's priority)
+export function cdnFirst(w, k, needed, prio) {
+  const q = w.q, kk = `${q}:${k}`, fa = w.fa;
+  if (fa && fa.missed && fa.missed.has(kk)) return false;   // (the server hasn't got it: baked here)
+  const cx = k % 1000, cy = Math.floor(k / 1000);
+  if (needed) { const ps = w.peeks && w.peeks.get(`p${cx},${cy},0,-1`); return ps === undefined || ps === 1; }   // (asked, or about to be: wait for the answer)
+  if (w.pre && w.pre.kept.has(kk)) return false;   // (in the store: the bake job reads it)
+  fetch1(w, k, prio);
+  return true;
+}
+// a chunk of the server's into the store (worker.js fetchChunk), at priority prio - or that priority given to the one asked
+export function fetch1(w, k, prio) {
+  const P = w.pool, fa = w.fa || (w.fa = { out: new Set(), tried: new Map(), n: 0, got: 0, had: 0, miss: 0, pausedAt: -1e9 });
+  const pre = w.pre || (w.pre = { list: [], at: -1e9, out: new Set(), kept: new Set(), cx: -99, cy: -99, n: 0, done: 0, had: 0 });
+  const cx = k % 1000, cy = Math.floor(k / 1000), q = w.q, kk = `${q}:${k}`, jk = `f${cx},${cy},${q}`, now = w.fNow || 0;
+  if (P.has(jk)) { P.request(jk, 'fetchChunk', null, prio, null); return; }
+  if (fa.out.size >= (w.fetchN || 8) + 6 || now - (fa.tried.get(kk) ?? -1e9) < 3) return;
+  fa.out.add(jk); fa.tried.set(kk, now);
+  P.request(jk, 'fetchChunk', { cx, cy, q, ck: `q${q}|a${w.E.ap || 1}|u1|${cx},${cy}` }, prio, (r, err) => fetched(w, jk, kk, r, err));
+}
+// a download's answer (host.js _fetchAhead's too): in the store, or why not
+export function fetched(w, jk, kk, r, err) {
+  const fa = w.fa, pre = w.pre;
+  fa.out.delete(jk);
+  if (err || !r) return;
+  if (r.off) { w.cdnOff = true; return; }
+  if (r.kept) { pre.kept.add(kk); if (r.had) fa.had++; else fa.got++; return; }
+  fa.miss++;
+  if (r.paused) fa.pausedAt = w.fNow || 0;
+  else if (!r.soon) { (fa.missed || (fa.missed = new Set())).add(kk); if (fa.missed.size > 4000) fa.missed.clear(); }
+}
