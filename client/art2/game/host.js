@@ -1467,9 +1467,10 @@ export class World2 {
   _fades(F, sp) {
     const S = this.S, inVeh = S.pred ? S.pred.kind === 'veh' : false, onTrain = F.myTrain !== undefined && F.myTrain >= 0;
     const z0 = (sp.z || 0) > 0.01 ? DECK_Z * sp.z : this._gz(sp.x, sp.y), px = sp.x, py = sp.y, sy = py - z0;
-    // your figure on screen (from your feet up): in a vehicle the whole of it, whichever way it faces (half its length)
+    // your figure on screen (from your feet up): in a vehicle the whole of it, whichever way it faces (half its length);
+    // on foot 8 px either side - beside a wall (11 px off it at the nearest) nothing fades (12-03: 30, the back faded)
     const half = inVeh ? Math.max(40, ((S.pred.def && S.pred.def.L) || 90) * 0.5) : 0;
-    const rx = onTrain ? 28 : inVeh ? half + 6 : 30, up = onTrain ? 70 : inVeh ? half + 36 : 62, down = onTrain ? 12 : inVeh ? half : 12;
+    const rx = onTrain ? 28 : inVeh ? half + 6 : 8, up = onTrain ? 70 : inVeh ? half + 36 : 62, down = onTrain ? 12 : inVeh ? half : 12;
     const want = this._fadeWant || (this._fadeWant = new Map());
     want.clear();
     const riding = !!(S.me && S.me.ride);   // (up on the wheel or in a balloon: nothing round your feet to see past)
