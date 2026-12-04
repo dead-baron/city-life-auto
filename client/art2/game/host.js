@@ -3209,9 +3209,9 @@ export class World2 {
     for (const o of F.fx.p) { if (!o.on || o.type !== 3 || fires > 26 || !inV(o.x, o.y)) continue; fires++; this._light(o.x, o.y, 10, 70, C.fire, 0.6); }
     // camp fires and flare stacks flicker (the statics' fire lights are left to these)
     const g = S.ground;
-    if (g && g.overhead) {
+    if (g && g.fires) {
       const [cx0, cx1, cy0, cy1] = F.chunkView;
-      for (let cy = Math.max(0, cy0); cy <= cy1 + 2; cy++) for (let cx = Math.max(0, cx0 - 1); cx <= cx1 + 1; cx++) for (const p of g.overhead(cx, cy)) {
+      for (let cy = Math.max(0, cy0); cy <= cy1 + 2; cy++) for (let cx = Math.max(0, cx0 - 1); cx <= cx1 + 1; cx++) for (const p of g.fires(cx, cy)) {
         if (p.broken || (p.t !== 'campfire' && p.t !== 'flare') || !inV(p.x, p.y)) continue;
         const fl = 0.8 + 0.2 * Math.sin(S.loopClock * 17 + p.x) * Math.sin(S.loopClock * 7.3 + p.y);
         if (p.t === 'campfire') { if (p.lit) this._light(p.x, p.y, 10, 170, C.fire, (0.6 + 1.6 * night) * fl); }

@@ -5588,7 +5588,7 @@ function forCells(g, view, m, fn) {
 // (lite: only the country's fires' smoke - its embers are the art's; the camp fire's and the flare stack's light the art's too)
 function liteCountry() {
   const [cx0, cx1, cy0, cy1] = S.chunkView, view = S.viewRect, dt = S.liteDt || 0.016;
-  for (let cy = Math.max(0, cy0); cy <= cy1 + 2; cy++) for (let cx = Math.max(0, cx0 - 1); cx <= cx1 + 1; cx++) for (const p of S.ground.overhead(cx, cy)) {
+  for (let cy = Math.max(0, cy0); cy <= cy1 + 2; cy++) for (let cx = Math.max(0, cx0 - 1); cx <= cx1 + 1; cx++) for (const p of S.ground.fires(cx, cy)) {
     if (p.broken || (p.t !== 'campfire' && p.t !== 'flare')) continue;
     if (p.x < view.x0 - 260 || p.x > view.x1 + 260 || p.y < view.y0 - 260 || p.y > view.y1 + 260) continue;
     if (p.t === 'campfire') { if (p.lit && Math.random() < dt * 1.6) S.fx.smoke(p.x + (Math.random() - 0.5) * 4, p.y - 16, false); }

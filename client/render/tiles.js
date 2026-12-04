@@ -59,15 +59,24 @@ export class GroundCache {
       }
       return out;
     };
-    // the props by chunk, low and overhead (both renderers read these: the night's lights, the campfires and flares) - one
-    // pass, no lists copied
-    this.lowProps = new Map(); this.highProps = new Map();
-    for (const p of map.props) {
-      if (!p) continue;   // (World v3's window: an item it doesn't hold)
-      const sz = PROP_SIZES[p.t] || (p.t === 'plane' ? PLANE_SZ : PROP_SZ), out = OVERHEAD.has(p.t) ? this.highProps : this.lowProps;
-      const cx0 = Math.floor((p.x - sz[0] / 2) / CHUNK_PX), cx1 = Math.floor((p.x + sz[0] / 2) / CHUNK_PX), cy0 = Math.floor((p.y - sz[1] / 2) / CHUNK_PX), cy1 = Math.floor((p.y + sz[1] / 2) / CHUNK_PX);
-      for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const k = this.key(cx, cy); const a = out.get(k); if (a) a.push(p); else out.set(k, [p]); }
-    }
+    // the props by chunk, low and overhead (the classic renderer's: its lights, shadows and ground) - one pass, no lists
+    // copied, the first time either is read: the art v2 renderer reads only the fires (below), and every World v3 window's
+    // swap made them for nothing, ~40 ms of its stall on a phone (12-04)
+    const props = () => {
+      const low = new Map(), high = new Map();
+      for (const p of map.props) {
+        if (!p) continue;   // (World v3's window: an item it doesn't hold)
+        const sz = PROP_SIZES[p.t] || (p.t === 'plane' ? PLANE_SZ : PROP_SZ), out = OVERHEAD.has(p.t) ? high : low;
+        const cx0 = Math.floor((p.x - sz[0] / 2) / CHUNK_PX), cx1 = Math.floor((p.x + sz[0] / 2) / CHUNK_PX), cy0 = Math.floor((p.y - sz[1] / 2) / CHUNK_PX), cy1 = Math.floor((p.y + sz[1] / 2) / CHUNK_PX);
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const k = this.key(cx, cy); const a = out.get(k); if (a) a.push(p); else out.set(k, [p]); }
+      }
+      Object.defineProperty(this, 'lowProps', { value: low, writable: true, configurable: true, enumerable: true });
+      Object.defineProperty(this, 'highProps', { value: high, writable: true, configurable: true, enumerable: true });
+    };
+    lazy(this, 'lowProps', () => { props(); return this.lowProps; });
+    lazy(this, 'highProps', () => { props(); return this.highProps; });
+    // the camp fires and flare stacks by chunk, as the overhead lists hold them (both renderers' flickering fire light)
+    lazy(this, 'fireProps', () => { const out = new Map(); for (const p of map.props) { if (!p || (p.t !== 'campfire' && p.t !== 'flare')) continue; const sz = PROP_SIZES[p.t] || PROP_SZ; for (let cy = Math.floor((p.y - sz[1] / 2) / CHUNK_PX); cy <= Math.floor((p.y + sz[1] / 2) / CHUNK_PX); cy++) for (let cx = Math.floor((p.x - sz[0] / 2) / CHUNK_PX); cx <= Math.floor((p.x + sz[0] / 2) / CHUNK_PX); cx++) { const k = this.key(cx, cy); const a = out.get(k); if (a) a.push(p); else out.set(k, [p]); } } return out; });
     // What only the classic renderer's ground bakes read (bake below): indexed the first time one is baked, not with the
     // cache - the art v2 renderer never bakes here, and a World v3 window swap made all of them for nothing (11-06)
     lazy(this, 'roofs', () => this.byChunk((map.roofs || []).filter((r) => !r.gone), (r) => [r.tx * TILE - 2, r.ty * TILE - 2, (r.tx + r.tw) * TILE + 10, (r.ty + r.th) * TILE + 10]));
@@ -97,6 +106,7 @@ export class GroundCache {
   // forget every baked chunk, freeing their pixels
   clear() { for (const c of this.cache.values()) freeCanvas(c); this.cache.clear(); }
   overhead(cx, cy) { return this.highProps.get(this.key(cx, cy)) || []; }
+  fires(cx, cy) { return this.fireProps.get(this.key(cx, cy)) || []; }
   prefabsAt(cx, cy) { return this.prefabs.get(this.key(cx, cy)) || []; }
 
   bake(cx, cy) {
