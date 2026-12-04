@@ -369,11 +369,8 @@ const quant = (a, N) => ((Math.round(a / TAU * N) % N) + N) % N;
 // round a wide curve an 11-degree step at a time (10-16).
 export const trainSteps = (N) => Math.min(128, N * 2);
 
-// The giant redwoods' fade ids (statics.js TREE_FADE + the prop's index) and their outlines: the half width (px) a
-// tree covers in each 40 px of its height, from its foot up - the flared foot, the trunk, then the crown from about
-// half way up - measured from the art (redwoods.js giantRedwood: where a third or more of nine trees is covered;
-// the giant's top band again when its dead tops went, task #399). The host fades one only when it's in front of you
-// (_treeCovers).
+// The giant redwoods' fade ids (statics.js TREE_FADE + the prop's index) and outlines: the half width (px) a tree covers
+// in each 40 px of its height, foot up, measured from the art (redwoods.js giantRedwood). Faded only in front of you.
 const TREE_FADE = 1e6, EL_FADE = 4e5, UP_Z = 24;   // (EL_FADE..TREE_FADE: the El's deck and the highway decks - statics.js; UP_Z: you are up on one, not under it)
 const RW_OUTLINE = {
   giantL: [112, 80, 72, 64, 64, 64, 64, 64, 64, 104, 136, 144, 144, 136, 104, 88, 88, 80],
@@ -428,16 +425,11 @@ const extra = () => World2.extra || (World2.extra = import('./hostextra.js'));
 //                       hospital you'll wake up in - for World2._precut to bake cut away into the store ahead
 //   exitHint(S, F, on, ready)   inside one while what's on screen of it isn't drawn cut away yet: which way the door
 //                       is, under you, so you're not lost under the roof
-// (fifteen tiles from its door: about three seconds at a run. Seven, before 12-01 - a second ahead of you: a phone bakes
-// a cut-away chunk in a second or more, a walk-in has two to four, and the owner found the insides still slow to come
-// on his phone)
+// (fifteen tiles from its door: about three seconds at a run; 12-01)
 export const WALKIN_SOON_PX = 480;
 
-// Someone on a room's floor is seen only from in that room. A building's picture hides them from the street - but not
-// where a taller neighbour's picture lies over the building and has faded: the texels there show the under layer at
-// the ground's depth, and since the under layer keeps the shop's front (chunkbake.js underKeep) the Bench & Bar's
-// barman and guests stood out on its brick wall (11-28, the running game). So: not drawn, unless it is you or you are
-// in that room (or below ground, where the map's rooms are not what is on screen).
+// Someone on a room's floor is seen only from in that room (a faded taller neighbour showed the Bench & Bar's barman on
+// its wall, 11-28): not drawn unless it's you, you're in that room, or below ground.
 export function hidInRoom(m, p, F, myId) {
   if (!m || F.sub || p.id === myId) return false;
   const b = walkInAtM(m, p.x, p.y);
@@ -518,6 +510,7 @@ export function badgeOf(m, p, door) {
 const glyphOf = (p, kinds) => (p.kind === 'hospital' && /HOSPITAL|MEDICAL CENTER/i.test(p.label || '') ? 'hosp' : kinds[p.kind]);
 // The part of the world a walk-in's cut-away covers: round the building, and up the screen over it (its roof's height)
 // (its sprites reach 2 px past its walls, 4 below its foot: statics.js ext)
+export const CUT_PX = 1400, CUT_N = 6;   // (_cutsNear)
 export function cutBoxOf(b) { return [b.tx * TILE - 4, b.ty * TILE - 360, (b.tx + b.tw) * TILE + 4, (b.ty + b.th) * TILE + 8]; }
 // Does another building's picture lie over the room you are in (the owner, 11-17: "nothing drawn over a room you're in";
 // the placement lint's interiorOverlap - 24 rooms with a taller building south of them drawn up over the floor)? r: its
@@ -1227,7 +1220,21 @@ export class World2 {
     if (now - fa.pausedAt < 15) return;   // (the server's still baking this part of the world: look again in a bit)
     const pcx = Math.floor(this.camX / CHUNK), pcy = Math.floor(this.camY / CHUNK);
     if (now - pre.at > 1.5 || pcx !== pre.cx || pcy !== pre.cy) { pre.list = this._prebakeList(); pre.at = now; pre.cx = pcx; pre.cy = pcy; }
-    const MAX = this.fetchN || (isPhone() ? 4 : 6);
+    const MAX = this.fetchN || (isPhone() ? 6 : 8);
+    // on foot: the near walk-ins' insides first (the server's: artcdn.js cutJobs; 12-03)
+    const pc = this.pc || (this.pc = { kept: new Set(), out: new Set(), b: -1 });
+    for (const [cx, cy, bid] of this._cutsNear(F)) {
+      if (fa.out.size >= MAX) break;
+      const q = this.q, kk = `${q}:${cx},${cy}:${bid}`, jk = `f${cx},${cy},${q},${bid}`;
+      if (pc.kept.has(kk) || now - (fa.tried.get(kk) ?? -1e9) < 20 || P.has(jk) || P.has(`cC${cx},${cy},${bid},${q}`)) continue;
+      fa.out.add(jk); fa.tried.set(kk, now);
+      P.request(jk, 'fetchChunk', { cx, cy, q, cut: bid, ck: `q${q}|a${this.E.ap || 1}|u1|${cx},${cy}|c${bid}` }, 39000 + fa.n++, (r, err) => {
+        fa.out.delete(jk);
+        if (err || !r) return;
+        if (r.off) { this.cdnOff = true; return; }
+        if (r.kept) pc.kept.add(kk);
+      });
+    }
     for (const k of pre.list) {
       if (fa.out.size >= MAX) break;
       const cx = k % 1000, cy = Math.floor(k / 1000), q = this.q, kk = `${q}:${k}`;
@@ -1246,9 +1253,27 @@ export class World2 {
       });
     }
   }
+  // the nearest walk-ins' cut-away chunks on foot: [[cx, cy, building]]
+  _cutsNear(F) {
+    const S = this.S, m = this.map, sp = F.sp, c = this.cutsAt || (this.cutsAt = { at: -1e9, list: [] });
+    if (!S.pred || S.pred.kind !== 'ped' || F.insideB || !sp) return [];
+    if (F.now - c.at < 1) return c.list;
+    c.at = F.now;
+    const near = [];
+    for (const id of m.walkIns || []) {
+      const b = m.buildings[id];
+      if (!b || !b.walkIn) continue;
+      const d = Math.hypot((b.tx + b.tw / 2) * TILE - sp.x, (b.ty + b.th / 2) * TILE - sp.y);
+      if (d < CUT_PX) near.push([d, b]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    c.list = [];
+    for (const [, b] of near.slice(0, CUT_N)) { const [x0, y0, x1, y1] = cutBoxOf(b); for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor((y1 - 1) / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor((x1 - 1) / CHUNK); cx++) c.list.push([cx, cy, b.id]); }
+    return c.list;
+  }
   // the chunks to bake ahead, best first (see _prebake)
   _prebakeList() {
-    const phone = isPhone(), big = phone && this.bigMem, RING = phone && !big ? 3 : 4, ROAD = big ? 6000 : phone ? 4800 : 7500, AHEAD_S = 12, MAXN = big ? 96 : phone ? 64 : 120;   // (big: a phone with 8 GB or more - pool.js keepCap keeps more of them)
+    const phone = isPhone(), big = phone && this.bigMem, RING = phone && !big ? 3 : big ? 4 : 5, ROAD = big ? 8000 : phone ? 6000 : 10000, AHEAD_S = 15, MAXN = big ? 200 : phone ? 120 : 300;   // (big: a phone with 8 GB or more - pool.js keepCap keeps more of them)
     const out = new Map(), add = (cx, cy, p) => {
       if (cx < 0 || cy < 0 || cx >= this.grid[0] || cy >= this.grid[1]) return;
       const k = cy * 1000 + cx, c = out.get(k);
@@ -1919,9 +1944,7 @@ export class World2 {
   // a tank's turret (H58: server tank.js): its own model at the hull's angle plus the turret's from it (the damage word's
   // top byte), over the pivot
   // (TURRET_TOP: the turret's top over the tank's ground - art2/vehicles.js 'tankturret', its aerial at 24 + 22)
-  // A kayak's stroke (people.js 'paddle': 0 left blade in, 1 pulled through, 2 right in, 3 through): yours where your
-  // paddling has it (the prediction's phase, shared/physics.js), anyone else's from how they're moving - still, the
-  // paddle rests where it was
+  // A kayak's stroke (people.js 'paddle' 0-3): yours from your paddling's phase, anyone else's from how they move
   _paddleFr(v, now) { return (v._pfr = this._paddleFr0(v, now)); }   // (kept on it for the splash of each stroke: sound/vehicles.js strokes)
   _paddleFr0(v, now) {
     const pr = this.S.pred;
@@ -1997,10 +2020,8 @@ export class World2 {
   // or the flashlight when they carry nothing and have it switched on. The rest of a stride is asked for as
   // soon as a walk starts (or turns), so the next frames are there in time.
   // car: the train car they ride - drawn from its spot plus a whole-pixel offset, at its height (no jitter: 10-23)
-  // Is this walker in a game of tennis? Anyone on a tennis court while a tennis ball is in play on it (server
-  // tennis.js: you and the club pro; the ball is there from the first serve to the last point; passers-by are kept off
-  // a court in play - playareas.js). The courts: the map's 'court' props, k 'tennis', anchored at the middle of the north
-  // edge, w across, d down. Worked out once a frame.
+  // Is this walker in a game of tennis? Anyone on a court ('court' props, k 'tennis': north edge's middle, w across, d
+  // down) while a ball is in play on it (server tennis.js). Worked out once a frame.
   _tennisOn(p) {
     const S = this.S, m = S.map;
     if (!m || !m.props) return false;

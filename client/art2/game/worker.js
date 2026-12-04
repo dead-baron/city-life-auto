@@ -152,7 +152,7 @@ const bakeHereMs = () => { const n = stats.chunks - (stats.kept || 0); return n 
 // ({ kept: true }); o.pre: a look ahead, which the server neither queues nor answers with a stand-in.
 async function fromCdn(cx, cy, q, ck, o = null) {
   if (!CDN.base || CDN.off || !KEEP) return null;
-  const now = performance.now(), mk = `${q}/${cx}/${cy}`;
+  const cut = o && o.cut >= 0 ? o.cut : -1, now = performance.now(), mk = `${q}/${cx}/${cy}${cut >= 0 ? '/c' + cut : ''}`;   // (cut: a walk-in's cut-away - the server bakes those too)
   if (now < CDN.pauseUntil || (!(o && o.force) && (CDN.miss.get(mk) || 0) > now)) return null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
@@ -160,7 +160,7 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     // (the build before's chunk kept here: the server says when this build's is the same - x-art-same, no body - and the
     // page carries it over: chunkcarry.js)
     const pk = prevKey(ck, KEEP.art, KEEP.prev), had = pk && (await hasChunk(pk)) ? KEEP.prev : null;
-    const qs = [o && o.pre ? 'pre=1' : '', had ? `had=${had}` : ''].filter(Boolean).join('&');
+    const qs = [o && o.pre ? 'pre=1' : '', had ? `had=${had}` : '', cut >= 0 ? `cut=${cut}` : '', cut >= 0 && o.ask ? 'ask=1' : ''].filter(Boolean).join('&');
     const res = await fetch(`${CDN.base}${KEEP.art}/${q}/${ART}/${cx}/${cy}${qs ? '?' + qs : ''}`, ctl ? { signal: ctl.signal } : {});
     const hdr = (k) => (res.headers && res.headers.get ? res.headers.get(k) : null);
     const eta = Number(hdr('x-art-eta')) || 0, soon = eta > 0 && eta < CDN_SOON_MS ? eta : 0;
@@ -324,9 +324,10 @@ async function handle(msg) {
       // the server's, as the map laid it out (kept under the plain key): exactly this chunk when nothing a player changed
       // is near it, else a stand-in that's right but for a few broken props until its own bake lands
       stats.peekN = (stats.peekN || 0) + 1; if (got) stats.peekHit = (stats.peekHit || 0) + 1;
-      if (!got && !/\|c/.test(ck) && args.q !== undefined) {
+      if (!got && args.q !== undefined) {   // (a walk-in's cut-away too, |c<id>: the server bakes them - 12-03)
         stats.peekCdn = (stats.peekCdn || 0) + 1;
-        got = await fromCdn(cx, cy, args.q, base);
+        const cm = /\|c(\d+)$/.exec(ck);
+        got = await fromCdn(cx, cy, args.q, base, cm ? { cut: +cm[1] } : null);
         if (got && !got.g) got = null;   // (only 'soon': nothing to show yet)
         exact = !!got && !d && !got.stale;   // (the previous build's chunk: a stand-in until this build's lands)
       }
@@ -345,9 +346,13 @@ async function handle(msg) {
     const d0 = dirtySig(cx, cy), ck = `${KEEP.art}|${args.ck}${d0 ? '|d' + d0 : ''}`;
     if (await hasChunk(ck)) { self.postMessage({ id, ok: true, result: { kept: true, had: true }, ms: performance.now() - t0 }); return; }
     // (the server's, when it has it and the data saver is off: kept as it came)
-    if (!d0 && !CDN.saveData && !(opt && opt.cutaway >= 0)) {   // (the server's are roofed: a cut-away is baked here - host.js _precut)
-      const dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true });
-      if (dl && dl.soon) { self.postMessage({ id, ok: true, result: { kept: false, soon: true }, ms: performance.now() - t0 }); return; }   // (the server has it in a moment: no bake here)
+    if (!d0 && !CDN.saveData) {   // (a walk-in's cut-away too: the server bakes them - host.js _precut; 12-03)
+      const cut = opt && opt.cutaway >= 0 ? opt.cutaway : -1;
+      let dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true });
+      // (a cut-away the server has in less than a bake here takes: waited for - the door is near)
+      if (dl && dl.soon && cut >= 0 && dl.soon < 0.85 * bakeHereMs()) { await sleep(dl.soon + 120); dl = await fromCdn(cx, cy, opt.quality, ck, { keepOnly: true, pre: true, cut, ask: true, force: true }); }
+      if (dl && dl.soon && cut < 0) { self.postMessage({ id, ok: true, result: { kept: false, soon: true }, ms: performance.now() - t0 }); return; }   // (the server has it in a moment: no bake here)
+      if (dl && dl.soon) dl = null;
       if (dl) { stats.prebaked = (stats.prebaked || 0) + 1; self.postMessage({ id, ok: true, result: { kept: true, cdn: true }, ms: performance.now() - t0 }); return; }
     }
     if (!inWindow(cx, cy)) { self.postMessage({ id, ok: true, result: { kept: false }, ms: performance.now() - t0 }); return; }   // (World v3: past the window's walls - the server's or a bake once the window is here)
@@ -372,7 +377,7 @@ async function handle(msg) {
     if (dirtySig(cx, cy)) { self.postMessage({ id, ok: true, result: { kept: false }, ms: 0 }); return; }   // (players changed things near it: baked here)
     const ck = `${KEEP.art}|${args.ck}`;
     if (await hasChunk(ck)) { self.postMessage({ id, ok: true, result: { kept: true, had: true }, ms: performance.now() - t0 }); return; }
-    const dl = await fromCdn(cx, cy, q, ck, { keepOnly: true, pre: true });
+    const dl = await fromCdn(cx, cy, q, ck, { keepOnly: true, pre: true, cut: args.cut >= 0 ? args.cut : -1 });   // (cut: a walk-in's cut-away ahead - host.js _fetchAhead)
     self.postMessage({ id, ok: true, result: dl && !dl.soon ? { kept: true } : { kept: false, soon: !!(dl && dl.soon), paused: performance.now() < CDN.pauseUntil }, ms: performance.now() - t0 });
     return;
   }
@@ -392,11 +397,11 @@ async function handle(msg) {
         return;
       }
       // the server's (as the map laid it out, not cut away)
-      let dl = !d0 && (opt.cutaway === undefined || opt.cutaway < 0) ? await fromCdn(cx, cy, opt.quality, ck) : null;
+      let dl = !d0 ? await fromCdn(cx, cy, opt.quality, ck, opt.cutaway >= 0 ? { cut: opt.cutaway } : null) : null;   // (a cut-away too: 12-03)
       // being baked on the server and ready sooner than a bake here would be (a phone: a second or more): wait for it
       // (the previous build's chunk, sent meanwhile, is the page's to show from a peek - a bake wants this build's)
       if (dl && dl.soon) {
-        if (dl.soon < 0.85 * bakeHereMs()) { CDN.waited++; await sleep(dl.soon + 120); dl = await fromCdn(cx, cy, opt.quality, ck, { force: true }); }
+        if (dl.soon < 0.85 * bakeHereMs()) { CDN.waited++; await sleep(dl.soon + 120); dl = await fromCdn(cx, cy, opt.quality, ck, { force: true, cut: opt.cutaway >= 0 ? opt.cutaway : -1 }); }
       }
       if (dl && (dl.stale || !dl.g)) dl = null;
       if (dl) {
