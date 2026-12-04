@@ -863,11 +863,13 @@ function railLoop(C, R, bias) {
     if (Math.max(a.x, c.x) + rr < WX0 || Math.min(a.x, c.x) - rr > X1 || Math.max(a.y, c.y) + rr < WY0 || Math.min(a.y, c.y) - rr > Y1) continue;
     const sx = c.x - a.x, sy = c.y - a.y, L2 = sx * sx + sy * sy || 1e-6, sl = Math.sqrt(L2), nx = -sy / sl, ny = sx / sl, s0 = a.s;
     const bridge = !!(a.bridge || c.bridge) ? 1 : 0;
+    // (square at a tunnel's mouth: the bed stops at the last open point, not a round end on into the street over the bore)
+    const t0 = P[(i - 1 + n) % n].under ? 0 : -Infinity, t1 = P[(i + 2) % n].under ? 1 : Infinity;
     for (let py = Math.max(0, Math.floor(Math.min(a.y, c.y) - rr - WY0)); py <= Math.min(WN - 1, Math.ceil(Math.max(a.y, c.y) + rr - WY0)); py++) {
       const Y = WY0 + py + 0.5 - a.y;
       for (let px = Math.max(0, Math.floor(Math.min(a.x, c.x) - rr - WX0)); px <= Math.min(WN - 1, Math.ceil(Math.max(a.x, c.x) + rr - WX0)); px++) {
         const X = WX0 + px + 0.5 - a.x, i2 = py * WN + px;
-        let t = (X * sx + Y * sy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        let t = (X * sx + Y * sy) / L2; if (t < t0 || t > t1) continue; t = t < 0 ? 0 : t > 1 ? 1 : t;
         const dx = X - sx * t, dy = Y - sy * t, d = Math.sqrt(dx * dx + dy * dy);
         if (d > RAIL_HB) {   // (a bridge's piers stand out past its girders: where along it, kept without making it track - railTrack)
           if (bridge && d <= RAIL_HB + PIER.out && !(b.aux[i2] & A_RAIL) && Math.abs(b.lV[i2]) > d) { b.lV[i2] = X * nx + Y * ny; b.lS[i2] = s0 + t * sl; }

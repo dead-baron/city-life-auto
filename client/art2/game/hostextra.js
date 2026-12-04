@@ -1,7 +1,7 @@
 // What the renderer (host.js) needs only now and then, loaded the first time it's needed - not before the first frame
 // (the renderer's code budget: tools/perf.mjs; docs/WORLD-V3.md 8.12.1): World v3's window swap (reworld), the debug
-// overlay's line (diag), the loading screen's look at the art (warmth, warmMe: client/warmup.js) and the 2D stand-in for
-// the engine (?art2stub, testing).
+// overlay's line (diag), the loading screen's look at the art (warmth, warmMe: client/warmup.js), the way out of a walk-in
+// whose inside is on its way (exitHint) and the 2D stand-in for the engine (?art2stub, testing).
 import { CHUNK } from './chunkgeom.js';
 import { canopyGrid } from './canopy.js';
 import { worldData } from './host.js';
@@ -59,8 +59,14 @@ export function warmth(w) {
   const J = w.jump;
   o.ok = !w.failed && !!w.pool && !!w.pool.ready && w.frameNo > 0; o.need = n; o.have = have; o.scr = scr; o.scrHave = scrHave; o.ring = ring; o.ringHave = ringHave;
   o.miss = w.miss; o.spr = w.sprOut + w.upQ.size; o.jump = J && !J.drawn && !J.over && J.frames >= 1 ? performance.now() - J.t0 : -1;
+  // (the roads and ring ahead, downloaded: of the first AHEAD_WARM of _fetchAhead's list, how many are kept - warmPlan; 12-04)
+  const pre = w.pre;
+  let ah = 0, ahHave = 0;
+  if (pre && pre.list && w.cdn && !w.cdnOff && !w.lowMem) for (const k of pre.list.slice(0, AHEAD_WARM)) { ah++; if (pre.kept.has(`${w.q}:${k}`) || E.hasChunk(k % 1000, Math.floor(k / 1000))) ahHave++; }
+  o.ahead = ah; o.aheadHave = ahHave;
   return o;
 }
+export const AHEAD_WARM = 48;
 // The performance readout's line on the art that isn't on screen yet (the owner, 11-29: the redwoods and the sea cave
 // a screen of stand-ins for a minute and more on a phone, "baking 2 queued 0" - which leaves out where the others are):
 // each chunk on screen without its art, by what it's waiting on - baking, queued for a worker, asked of the server,
@@ -136,4 +142,28 @@ export class StubEngine {
     }
   }
   stats() { return { chunks: this.chunks.size, sprites: this.spr.size, lights: this.n, stub: true }; }
+}
+
+// ---- the way out of a walk-in (host.js exitHint: main.js calls it each frame) ----------------------------------------
+const ARROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+// the words: where the nearest door is from you (null: no door)
+export function exitWords(b, x, y) {
+  let best = null, bd = Infinity;
+  for (const u of b.walkIn.units) { const dx = (u.door.tx + u.door.w / 2) * TILE, dy = (u.door.ty + 0.5) * TILE, d = Math.hypot(dx - x, dy - y); if (d < bd) { bd = d; best = [dx, dy]; } }
+  if (!best) return null;
+  if (bd < 40) return 'The way out: here · the inside\'s on its way';
+  const a = Math.atan2(best[1] - y, best[0] - x);
+  return `The way out ${ARROWS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]} · the inside's on its way`;
+}
+
+export function exitHint(S, F, on, ready) {
+  let el = typeof document !== 'undefined' ? document.getElementById('exithint') : null;
+  const b = F.insideB, waiting = !!(on && b && b.walkIn && !ready(b));
+  S.exitT = waiting ? S.exitT || F.now : 0;
+  if (!waiting || F.now - S.exitT < 0.4) { if (el) el.classList.add('hidden'); return; }   // (from the store, it's there in a frame or two)
+  const txt = exitWords(b, F.sp.x, F.sp.y);
+  if (!txt || typeof document === 'undefined') return;
+  if (!el) { el = document.createElement('div'); el.id = 'exithint'; document.getElementById('hud').appendChild(el); }
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.remove('hidden');
 }

@@ -2255,7 +2255,7 @@ function vdim(m, a) {
     case 'timberPergola': return [a[0] || 380, a[1] || 96, (a[2] || 60) + 14]; case 'bannerPole': return [32, 8, 100];
     case 'gantryCrane': return [70, a[0] || 170, (a[1] || 200) + 6]; case 'dome': return [(a[0] || 90) + 10, (a[0] || 90) + 10, (a[0] || 90) * 0.8 + 30]; case 'marquee': return [84, 10, 80]; case 'arcRib': return [a[0] || 160, 8, 106]; case 'roofPool': return [96, 60, 10]; case 'cportal': return [a[1] || PORTAL.w, PORTAL.d, a[0] === 4 ? 132 : 100];
     case 'restBlock': return [104, 60, 54]; case 'bearBox': return [26, 16, 18]; case 'logBench': return [a[0] || 46, 12, 12]; case 'transformer': return [40, 30, 50]; case 'busGantry': return [a[0] || 96, 14, 86]; case 'headframe': return [70, 56, (a[0] || 112) + 18]; case 'kayakRack': return [64, 22, 34]; case 'carousel': return [100, 100, 78]; case 'duneFence': return [a[0] || 64, 8, 26]; case 'speaker': return [10, 10, 22];
-    case 'portal': return [74, (a[0] || 100) + 4, 48]; case 'boreMound': return [Math.max(96, a[0] || 160) + MOUND_ART.back + MOUND_ART.skew * Math.abs(a[2] ?? 1) + 3, MOUND_ART.w, MOUND_ART.h + 12]; case 'wheelStop': return [26, 6, 4]; case 'gravel': case 'rubble': return [40, 32, 14]; case 'trashPile': return [38, 28, 16]; case 'pipes': return [48, 24, 16];
+    case 'portal': return [74, Math.min(a[0] || 100, 84) + 4, 48]; case 'boreMound': return [Math.max(96, a[0] || 160) + MOUND_ART.back + MOUND_ART.skew * Math.abs(a[2] ?? 1) + 3, MOUND_ART.w, MOUND_ART.h + 12]; case 'wheelStop': return [26, 6, 4]; case 'gravel': case 'rubble': return [40, 32, 14]; case 'trashPile': return [38, 28, 16]; case 'pipes': return [48, 24, 16];
     case 'fallenLog': return [(a[0] || 110) + 4, (a[1] || 11) * 2 + 6, (a[1] || 11) * 2 + 10];
     case 'creekRail': return [a[0] || 200, 10, 26]; case 'footbridge': return [a[0] || 140, a[1] || 26, (a[2] || 8) + 22];
     case 'roadSign': return a[0] === 'curve' ? [18, 4, 44] : [50, 4, 52]; case 'fingerPost': return [30, 6, 44]; case 'stand': return [44, 18, 24];
@@ -4255,8 +4255,10 @@ function addRailLoop(c, I, R, once, arrival = false) {
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[(i + 1) % n];
     if (!!p.under === !!q.under || p.elevated || q.elevated || Math.hypot(q.x - p.x, q.y - p.y) > RAIL_GAP || !once(p.x, p.y, 'p')) continue;   // (the El's top: no mouth; nor across a window's edge)
-    const a = Math.atan2(q.y - p.y, q.x - p.x) + (p.under ? PI : 0), hd = qa(a, 32);
-    put(I, vitem(`ptl:${hd.toFixed(3)}`, 'portal', [100], p.x, p.y, hd, [67, 52]));
+    // (turned to the track's own heading - 32 steps left it up to 5.6 degrees off - and its mouth on the track's line: the
+    // model is 88 across, its middle 44 - 52 was the middle of the 104 it was once - 12-04, the owner's 11-25 note)
+    const a = Math.atan2(q.y - p.y, q.x - p.x) + (p.under ? PI : 0), hd = qa(a, 256);
+    put(I, vitem(`ptl:${hd.toFixed(3)}`, 'portal', [100], p.x, p.y, hd, [67, 44]));
   }
   // level crossings: the signal posts (the barrier arms are live: items carry `xing`)
   if (!c.M.railXings) crossingSignals(I, R.crossings || []);

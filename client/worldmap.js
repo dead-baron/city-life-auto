@@ -4,7 +4,8 @@
 // categories switch them on and off), the railway, bus lines and ferries, the GPS route to your waypoint along the
 // roads (client/route.js), you, and what you're after. On duty it is the police dispatch map. Loaded the first time
 // the map opens (main.js), so the page's first load stays light; draws the old tile map until the art is in, or when
-// the art is for another world (its signature isn't the running world's).
+// the art is for another world (its signature isn't the running world's). Two pictures (12-04): World v3's in
+// assets/map3 (tools/build-worldmap2.mjs --world v3), the old city's - the practice mode's - in assets/map.
 import { TILE } from '../shared/constants.js';
 import { PACK_TIERS } from '../shared/items.js';
 import { EVENT_KINDS } from '../shared/worldevents.js';
@@ -15,6 +16,7 @@ import { drawIcon } from './pixicons.js';
 
 const PIXEL = '"CLA Pixel", "Barlow Condensed", sans-serif';
 const SEA = '#2f74c0';
+const PICS = ['assets/map3', 'assets/map'];   // (World v3's picture, the old city's: the one whose signature is this world's)
 
 export function createWorldMap(map) { return new WorldMap(map); }
 
@@ -30,15 +32,20 @@ class WorldMap {
   }
 
   async loadArt() {
-    try {
-      const meta = await (await fetch('assets/map/meta.json', { cache: 'no-cache' })).json();
-      if (meta.sig !== mapSignature(this.map)) { console.warn('[map] assets/map is another world\'s picture: the tile map is shown'); return; }
-      this.art = meta;
-      const im = new Image();
-      im.decoding = 'async';
-      im.onload = () => { this.ov = im; };
-      im.src = 'assets/map/overview.webp';
-    } catch (e) { console.warn('[map] no map art', e); }
+    const sig = mapSignature(this.map);
+    for (const dir of PICS) {
+      try {
+        const meta = await (await fetch(`${dir}/meta.json`, { cache: 'no-cache' })).json();
+        if (meta.sig !== sig) continue;
+        this.dir = dir; this.art = meta;
+        const im = new Image();
+        im.decoding = 'async';
+        im.onload = () => { this.ov = im; };
+        im.src = `${dir}/overview.webp`;
+        return;
+      } catch (e) { /* (not there) */ }
+    }
+    console.warn('[map] no picture of this world (baked for another): the tile map is shown');
   }
   tile(c, r) {
     const k = c + ',' + r;
@@ -47,7 +54,7 @@ class WorldMap {
       t = { im: new Image(), ok: false };
       t.im.decoding = 'async';
       t.im.onload = () => { t.ok = true; };
-      t.im.src = `assets/map/t/${c}_${r}.webp`;
+      t.im.src = `${this.dir}/t/${c}_${r}.webp`;
       this.tiles.set(k, t);
     }
     return t.ok ? t.im : null;

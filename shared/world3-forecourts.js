@@ -44,7 +44,8 @@ export function forecourts3(m, H3) {
   for (const p of m.pois || []) if (p && Number.isFinite(p.x)) box(tile(p.x), tile(p.y), FORE.keep, keep);
   for (const r of m.races || []) if (r && r.start) box(tile(r.start.x), tile(r.start.y), FORE.keep, keep);
   for (const q of m.partySpots || []) box(tile(q.x), tile(q.y), FORE.party, keep);
-  for (const h of Object.values(m.world3hand || {})) for (const pl of (h && h.places) || []) if (FORE.formal.has(pl.name)) for (let ty = pl.y0; ty <= pl.y1; ty++) for (let tx = pl.x0; tx <= pl.x1; tx++) if (m.inside(tx, ty)) keep[m.idx(tx, ty)] = 1;
+  const formal = new Uint8Array(N);   // (a formal square's own paving: no bench or lamp of a panel beside it lands there either - 12-04, Metro City Hall's lone lamp on the Civic Forum's north row)
+  for (const h of Object.values(m.world3hand || {})) for (const pl of (h && h.places) || []) if (FORE.formal.has(pl.name)) for (let ty = pl.y0; ty <= pl.y1; ty++) for (let tx = pl.x0; tx <= pl.x1; tx++) if (m.inside(tx, ty)) keep[m.idx(tx, ty)] = formal[m.idx(tx, ty)] = 1;
   // (11-30: an opened-up block's alleys and lanes are ways through, paved from end to end - shared/world3-openblocks.js;
   // a lawn was laid in one of Downtown's: test/plainblocks.test.js)
   for (const a of m.openAlleys || []) for (let ty = a.y; ty < a.y + a.h; ty++) for (let tx = a.x; tx < a.x + a.w; tx++) if (m.inside(tx, ty)) keep[m.idx(tx, ty)] = 1;
@@ -119,7 +120,7 @@ export function forecourts3(m, H3) {
       if (kind === 'lawn') { const fxx = x + 2, v = h2(x + m.x0, y + m.y0, 3); if (v < 0.55 && inP(fxx, y) && inP(fxx, y + 1)) put(v < 0.3 ? 'flowers_big' : v < 0.42 ? 'shrub_a' : 'flowers_a', fxx, y + 0.3, 0, null); }
     }
     // beside it on the paving: a bench by the longer side's middle, a lamp at a corner, people now and then
-    const pav = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.tiles[y * W + x] === T.PLAZA && !occ[y * W + x] && !inP(x, y);
+    const pav = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m.tiles[y * W + x] === T.PLAZA && !occ[y * W + x] && !formal[y * W + x] && !inP(x, y);
     const v = h2(fx, fy, 4), mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
     if (v < 0.7) {
       const spots = bh >= bw ? [[x0 - 1, my, Math.PI / 2], [x1 + 1, my, -Math.PI / 2]] : [[mx, y1 + 1, 0], [mx, y0 - 1, 0]];

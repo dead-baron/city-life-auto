@@ -10,6 +10,10 @@ const TIER = ['Low', 'Medium', 'High', 'Ultra'];
 const N = 240;
 const ft = new Float32Array(N);
 let n = 0, last = 0, el = null, on = false, timer = 0, raf = 0, longN = 0, longMs = 0, obs = null, S = null;
+// what the slow frames were spent on (Chrome's long animation frames: the scripts in them, by function and file, and the
+// browser's own drawing) - the owner's Pixel, 12-04: 39 long tasks while driving and nothing to say whose
+let loaf = null;
+const who = new Map();
 // long tasks behind a loading screen (the first load, a respawn's or a teleport's "Loading the area...": the renderer
 // warming - host.js, which spends a frame's time freely there) counted apart from those while you play (11-06: the owner's
 // "long tasks 63 (8297 ms)" after a drive held both): the spans the screen was loading, by performance.now()
@@ -49,18 +53,19 @@ function draw() {
     // restarted workers, the last error)
     const Wt = w.waiting ? w.waiting() : null;
     if (Wt && Wt.n) lines.push(`stand-ins ${Wt.n}: baking ${Wt.bake} · queued ${Wt.queue} · server ${Wt.server} · backed off ${Wt.back}${Wt.back ? ` (${f0(Wt.backS)} s)` : ''} · landed ${Wt.landed} · not asked ${Wt.none} · failed ${P.failed || 0} · restarted ${P.restarted || 0}${s.lastErr ? ` · ${String(s.lastErr).slice(0, 60)}` : ''}`);
-    if (E.scene) lines.push(`scene ${E.scene[0]}x${E.scene[1]} world px${S.winStat ? ` · windows ${S.winStat.n} (last ${f0(S.winStat.ms)} ms)` : ''} · atlas out ${E.evicted || 0}`);
+    if (E.scene) lines.push(`scene ${E.scene[0]}x${E.scene[1]} world px${S.winStat ? ` · windows ${S.winStat.n} (last ${f0(S.winStat.ms)} ms${S.winStat.parts ? `: ${Object.entries(S.winStat.parts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${f0(v)}`).join(', ')}` : ''})` : ''} · atlas out ${E.evicted || 0}`);
   } else lines.push(`art: ${S.art2Off ? `off (${S.art2Off})` : 'starting'}`);
   const wc = document.getElementById('world'), vc = document.getElementById('view'), dpr = window.devicePixelRatio || 1;
   lines.push(`canvas ${wc ? `${wc.width}x${wc.height}` : '-'} (overlay ${vc ? `${vc.width}x${vc.height}` : '-'}) for ${innerWidth}x${innerHeight} css @${f1(dpr)} = ${f0(innerWidth * dpr)}x${f0(innerHeight * dpr)} · render ${vc ? f1(vc.width / innerWidth) : '-'}x · ${gfx.preset}`);
   const L = window.CLA && window.CLA.load;
   lines.push(`device ${navigator.hardwareConcurrency || '?'} cores · ${navigator.deviceMemory || '?'} GB · ${L && L.at ? `in ${L.at.warm !== undefined ? f1(L.at.warm / 1000) : '-'} s (waited ${L.ms && L.ms.warm !== undefined ? f1(L.ms.warm / 1000) : '-'}${S.warmEnd ? `, ${S.warmEnd.why}` : ''}) · screen ${L.at.screen !== undefined ? f1(L.at.screen / 1000) : '-'} s` : ''}`);
+  if (who.size) lines.push(`slow frames: ${[...who].sort((a, b) => b[1].ms - a[1].ms).slice(0, 4).map(([k, o]) => `${k} ${f0(o.ms)} ms (${o.n})`).join(' · ')}`);
   el.textContent = lines.join('\n');
 }
 export function show(s, yes = !on) {
   S = s; on = !!yes;
   try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* blocked */ }
-  if (!on) { if (el) el.remove(); el = null; clearInterval(timer); cancelAnimationFrame(raf); if (obs) obs.disconnect(); obs = null; return on; }
+  if (!on) { if (el) el.remove(); el = null; clearInterval(timer); cancelAnimationFrame(raf); if (obs) obs.disconnect(); obs = null; if (loaf) loaf.disconnect(); loaf = null; return on; }
   if (!el) {
     el = document.createElement('pre'); el.id = 'perfhud';
     el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);z-index:40;margin:0;padding:4px 8px;max-width:calc(100vw - 16px);overflow:hidden;white-space:pre-wrap;background:rgba(8,10,16,.72);color:#e8f0c8;font:10px/1.35 ui-monospace,Menlo,monospace;border-radius:4px;pointer-events:none';
@@ -68,6 +73,18 @@ export function show(s, yes = !on) {
   }
   n = 0; last = 0; longN = 0; longMs = 0; ldN = 0; ldMs = 0; spans.length = 0; ldFrom = -1;
   try { obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (inLoading(e.startTime)) { ldN++; ldMs += e.duration; } else { longN++; longMs += e.duration; } } }); obs.observe({ type: 'longtask' }); } catch { obs = null; }
+  who.clear();
+  try {
+    loaf = new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) {
+        if (e.duration < 50 || inLoading(e.startTime)) continue;
+        const add = (k, ms) => { const o = who.get(k) || { ms: 0, n: 0 }; o.ms += ms; o.n++; who.set(k, o); };
+        for (const sc of e.scripts || []) if (sc.duration >= 8) add(`${sc.sourceFunctionName || sc.invokerType || '?'}@${(sc.sourceURL || sc.invoker || '?').split('/').pop().split('?')[0]}`, sc.duration);
+        if (e.renderStart > 0) add('(drawing)', e.startTime + e.duration - e.renderStart);
+      }
+    });
+    loaf.observe({ type: 'long-animation-frame' });
+  } catch { loaf = null; }
   raf = requestAnimationFrame(sample);
   clearInterval(timer); timer = setInterval(draw, 500);
   return on;

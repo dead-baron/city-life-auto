@@ -33,11 +33,12 @@
 // caches; phones get much smaller caches (cacheBudget) - four workers with desktop caches took a phone past
 // what it could hold after a long drive round the world, and the art stopped arriving.
 const PER_WORKER = 4, STUCK_MS = 60000, INIT_STUCK_MS = 90000;
-// Downloads (a job key starting 'f': worker.js fetchChunk) wait on the network, not the CPU: they go out in a lane of
-// their own, LIGHT_PER_WORKER at a time on each worker, never queued behind the sprites and bakes (which on a phone keep
-// every slot busy while you move, so a download put in line with them never went out).
-const LIGHT_PER_WORKER = 2;
-const isLight = (key) => key.charCodeAt(0) === 102;   // 'f'
+// Downloads and looks for a chunk ('f', 'p': worker.js fetchChunk, peekChunk) wait on the network, not the CPU: they
+// go out in a lane of their own, LIGHT_PER_WORKER at a time on each worker (one kept for the looks: the chunks on
+// screen), never queued behind the sprites and bakes (which on a phone keep every slot busy while you move: a Pixel's
+// chunks on screen waited behind 16, 12-04).
+const LIGHT_PER_WORKER = 3;
+const isLight = (key) => key[0] === 'f' || key[0] === 'p';
 const STREAK = { s: 8, c: 1 }; // jobs of a class in a row before another waiting class gets a turn
 const RESPAWN_MS = [1000, 2000, 4000, 8000]; // wait before replacing a worker, by how many were replaced lately
 const RESPAWN_WINDOW = 120000, RESPAWN_MAX = 8;
@@ -220,12 +221,13 @@ export class WorkerPool {
     if (!this.ready || !this.queue.length) return;
     this.queue.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
     // the downloads' own lane (see LIGHT_PER_WORKER)
-    for (let i = 0; i < this.queue.length;) {
-      const job = this.queue[i];
-      if (!isLight(job.key)) { i++; continue; }
+    for (let i = 0, fFull = false; i < this.queue.length;) {
+      const job = this.queue[i], p = job.key[0] === 'p';
+      if (!isLight(job.key) || (fFull && !p)) { i++; continue; }
       let best = null;
-      for (const w of this.workers) if (w.alive && w.light < LIGHT_PER_WORKER && (!best || w.light < best.light)) best = w;
-      if (!best) break;
+      const cap = p ? LIGHT_PER_WORKER : LIGHT_PER_WORKER - 1;
+      for (const w of this.workers) if (w.alive && w.light < cap && (!best || w.light < best.light)) best = w;
+      if (!best) { if (p) break; fFull = true; i++; continue; }
       this.queue.splice(i, 1);
       job.id = this.nextId++; job.w = best; job.t0 = performance.now(); job.light = true;
       best.light++;

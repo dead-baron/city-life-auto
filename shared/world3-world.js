@@ -112,7 +112,7 @@ import { clearClutter3, handLaid, PAVEMENT3, clearSteps3 } from './world3-clutte
 import { kerbStreets3, kerbBays3 } from './world3-kerbs.js';   // (notes 2: street parking in some neighbourhoods)
 import { streetGreens3, sightlines3 } from './world3-greens.js';   // (notes 2: trees off the signs, more than palms)
 import { hangLights3 } from './world3-festoons.js';   // (the hanging lights' anchors and slack - the owner, 11-16)
-import { squareCrossings3, planStations3, stampStations3, underpassLeft } from './world3-stations.js';   // (2026-10-15: the level crossings square on, the stations' streets and car parks)
+import { squareCrossings3, planStations3, stampStations3, underpassLeft, underStreets, openRamps } from './world3-stations.js';   // (2026-10-15: the level crossings square on, the stations' streets and car parks)
 
 // a TERRAIN3 class as today's wild class (map.js terrainAt: 1 grass, 2 forest, 3 desert, 4 rock, 5 sand): farm and
 // marsh as grass, scrub as rock
@@ -285,6 +285,7 @@ export function worldOpts(asked) {
         m.world3.ferries = buildFerries3(m, H3);
         return;
       }
+      m.world3.mouths = { ramps: openRamps(m, H3 && H3.removeProps), streets: underStreets(m) };   // (the main line's mouths where the ground over it begins: an underpass's ramps open to its road's verge, a run under a street over its paving - world3-stations.js, 12-04)
       m.world3.towns.built = townsDone(m);   // (the towns' gas stations and bus stops: world3-towns.js, 8.13)
       m.world3.towns.models = townModels(m, H3);   // (H40, 8.13.2: the towns' own buildings, their yards, the boardwalk's rails, benches and lamps, the pier's end: world3-towns.js)
       if (m.world3.mesa) m.world3.mesa.done = mesaDone(m);   // (Lucky Mesa's gas station, bus stop and summary: world3-mesa.js, 8.15)

@@ -423,8 +423,8 @@ const extra = () => World2.extra || (World2.extra = import('./hostextra.js'));
 // are baked that way: seconds on a phone after you step in.
 //   walkInSoon(S, sp)   the walk-in you're about to go into - one whose door is a few steps off, on foot; or, down, the
 //                       hospital you'll wake up in - for World2._precut to bake cut away into the store ahead
-//   exitHint(S, F, on, ready)   inside one while what's on screen of it isn't drawn cut away yet: which way the door
-//                       is, under you, so you're not lost under the roof
+//   exitHint            inside one while what's on screen of it isn't drawn cut away yet: which way the door is,
+//                       under you, so you're not lost under the roof (hostextra.js: loaded with the loading screen)
 // (fifteen tiles from its door: about three seconds at a run; 12-01)
 export const WALKIN_SOON_PX = 480;
 
@@ -462,29 +462,6 @@ export function walkInSoon(S, sp) {
     }
   }
   return (S.wsB = b);
-}
-
-const ARROWS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
-// the words: where the nearest door is from you (null: no door)
-export function exitWords(b, x, y) {
-  let best = null, bd = Infinity;
-  for (const u of b.walkIn.units) { const dx = (u.door.tx + u.door.w / 2) * TILE, dy = (u.door.ty + 0.5) * TILE, d = Math.hypot(dx - x, dy - y); if (d < bd) { bd = d; best = [dx, dy]; } }
-  if (!best) return null;
-  if (bd < 40) return 'The way out: here · the inside\'s on its way';
-  const a = Math.atan2(best[1] - y, best[0] - x);
-  return `The way out ${ARROWS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]} · the inside's on its way`;
-}
-
-export function exitHint(S, F, on, ready) {
-  let el = typeof document !== 'undefined' ? document.getElementById('exithint') : null;
-  const b = F.insideB, waiting = !!(on && b && b.walkIn && !ready(b));
-  S.exitT = waiting ? S.exitT || F.now : 0;
-  if (!waiting || F.now - S.exitT < 0.4) { if (el) el.classList.add('hidden'); return; }   // (from the store, it's there in a frame or two)
-  const txt = exitWords(b, F.sp.x, F.sp.y);
-  if (!txt || typeof document === 'undefined') return;
-  if (!el) { el = document.createElement('div'); el.id = 'exithint'; document.getElementById('hud').appendChild(el); }
-  if (el.textContent !== txt) el.textContent = txt;
-  el.classList.remove('hidden');
 }
 
 // (shop symbols: shopMarks - full within SHOP_NEAR px of where you'd stand, gone by SHOP_FAR; not the ones that have
@@ -1165,8 +1142,8 @@ export class World2 {
       g.restore();
     }
   }
-  // Inside a walk-in while its inside isn't on screen yet: the way out (exitHint above; main.js calls it each frame)
-  exitHint(F, on) { exitHint(this.S, F, on, (b) => this.insideReady(b)); }
+  // Inside a walk-in while its inside isn't on screen yet: the way out (hostextra.js exitHint; main.js calls it each frame)
+  exitHint(F, on) { const X = World2.X; if (X) X.exitHint(this.S, F, on, (b) => this.insideReady(b)); else if (on && F.insideB) extra().then((m) => { World2.X = m; }, () => {}); }
   // Inside a walk-in: is what's on screen of it drawn cut away yet
   insideReady(b) {
     if (!b) return true;
@@ -2640,10 +2617,9 @@ export class World2 {
   }
 
   // ---- getting sprites ready before they are needed ---------------------------------------------------------------
-  // Everything the server has sent that isn't on screen yet (within a ring round the view) has its sprite
-  // asked for now - every few frames each, a few asks a frame - so it is there when it comes into view. The
-  // queue of things asked for ahead (warmQ: the little sprites everyone sees, rockets once one is fired) goes
-  // out while there is room.
+  // Everything the server has sent that isn't on screen yet (within a ring round the view, longer the way you go) has
+  // its sprite asked for now - every few frames each, a few asks a frame - so it's there when it comes into view; then
+  // the queue asked for ahead (warmQ: the little sprites everyone sees, rockets once fired) while there is room.
   _prefetch(F) {
     const pool = this.pool;
     if (!pool || pool.dead || !pool.ready) return;
@@ -2656,9 +2632,10 @@ export class World2 {
       q.shift(); n--;
     }
     const S = this.S, now = F.now, A = this.A, Pd = this.Pd, fn = this.frameNo || 0;
-    const x0 = this.vx0 - 520, x1 = this.vx1 + 520, y0 = this.vy0 - 520, y1 = this.vy1 + 520;
+    const v = this.camV && this.camV.out, lx = v ? Math.max(-1600, Math.min(1600, v.x * 1.5)) : 0, ly = v ? Math.max(-1600, Math.min(1600, v.y * 1.5)) : 0;
+    const x0 = this.vx0 - 520 + (lx < 0 ? lx : 0), x1 = this.vx1 + 520 + (lx > 0 ? lx : 0), y0 = this.vy0 - 520 + (ly < 0 ? ly : 0), y1 = this.vy1 + 520 + (ly > 0 ? ly : 0);
     const ox0 = this.vx0 - 60, ox1 = this.vx1 + 60, oy0 = this.vy0 - 100, oy1 = this.vy1 + 100;
-    let budget = this.warming ? 32 : 8;
+    let budget = this.warming ? 32 : (lx || ly) ? 12 : 8;
     for (const e of S.ents.values()) {
       if (budget <= 0) break;
       if (!e.d || (!this.warming && (e.id + fn) % 6) || e.rx === undefined || e.rx < x0 || e.rx > x1 || e.ry < y0 || e.ry > y1) continue;

@@ -10,6 +10,8 @@ export const RELOAD = new Set(['index.html', 'client/boot.js', 'client/bootplan.
 export const CSS = 'client/style.css';
 // the classic renderer's picture sheets: only fetched when something asks for them (?art=1)
 const V1_SHEET = /^assets\/(atlas\d|prefabs\d|blocks\d|scenes|ground|animals|interiors|chars\/)/;
+// the world map's tiles (assets/map/t, assets/map3/t): the map screen fetches each as it's zoomed in
+const MAP_TILE = /^assets\/map\d*\/t\//;
 export const later = (f) => /\.(png|webp|woff)$/.test(f) || /^(assets|server)\//.test(f);
 
 // meta: version.json; had: { file: hash } this browser last ran (null: not known - everything is fetched again);
@@ -26,6 +28,7 @@ export function updatePlan(meta, had, classic = false) {
     if (RELOAD.has(f)) reload = true;
     if (f === CSS) css = true;
     if (!classic && V1_SHEET.test(f)) return;
+    if (MAP_TILE.test(f)) return;   // (fetched as the map is zoomed in, never ahead: World v3's are megabytes - 12-04)
     (later(f) ? bg : now).push(f);
   });
   css = css && !reload;

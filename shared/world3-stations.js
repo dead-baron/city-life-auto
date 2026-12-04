@@ -609,3 +609,124 @@ export function stampStations3(m) {
   }
   return { lots, spaces };
 }
+
+// Where the main line goes under ground, its mouth stands where the ground over it begins (the owner, 11-25: "tunnel
+// mouths that don't line up with the road or rail"; 12-04). Two passes from the world's last hook (world3-world.js done:
+// the tiles are final there), neither on a level crossing's open track, the El or the subway:
+//  - underStreets: a run under ground grows over the street its end still lies in - the cutting's dirt (or the track
+//    itself) across a pavement, a road, a plaza, a car park, the street's paving either side of it - so the mouth stands
+//    at the street's edge and no track bed is drawn over the paving to the kerb;
+//  - openRamps: an underpass (the line under a road it can't cross at grade - underpassLeft above, map.js
+//    markUnderpasses - with UNDER_RAMP either side) came up out in a field ten tiles short of its road; its ends come out
+//    over open ground (grass, a field, dirt, sand) to within VERGE of the road, the land beside the newly open track laid
+//    to the cutting's dirt, and anything planted on it taken away (the trees by world3-rail.js clearRailDressing, after).
+const PAVED = new Set([T.SIDEWALK, T.ROAD, T.PLAZA, T.LOT]), OPEN_GROUND = new Set([T.GRASS, T.DIRT, T.FIELD, T.SAND]);
+const UNDER_GROW = 16, OPEN_MAX = 80, VERGE = 2 * TILE, CUT_HALF = 80, BED = 30;   // (points ~8 px apart; BED: groundbake.js RAIL_HB)
+const mainLoops = (m) => (m.rails || []).filter((R) => R.pts && R.pts.length > 2 && !R.pts.some((p) => p.subway));
+// (a point by an open-air platform: its span and a little past either end - never moved under ground or out of it here)
+const byPlatform = (R, p) => (R.stations || []).some((st) => !st.under && p.s !== undefined && Math.abs(p.s - st.s) < (st.half || 112) + 96);
+const normalAt = (P, k) => { const n = P.length, p = P[(k + n) % n], q = P[(k + 1 + n) % n], L = Math.hypot(q.x - p.x, q.y - p.y) || 1; return [-(q.y - p.y) / L, (q.x - p.x) / L]; };
+// the ends of every run under ground: [loop, index of its last point under, the way out (+1 / -1)]
+function runEnds(R, want) {
+  const P = R.pts, n = P.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p = P[i];
+    if (!p.under || p.elevated || !want(p)) continue;
+    for (const dir of [-1, 1]) if (!P[(i + dir + n) % n].under) out.push([i, dir]);
+  }
+  return out;
+}
+export function underStreets(m) {
+  let grew = 0, paved = 0;
+  const moved = [];
+  for (const R of mainLoops(m)) {
+    const P = R.pts, n = P.length, xs = (R.crossings || []).map((c) => [c.x, c.y]);
+    // (on a street's line: the paving either way along a row or a column, past the cutting's dirt - the streets run
+    // with the tiles, the line across them at any angle)
+    const street = (k) => { const p = P[(k + n) % n]; return PAVED.has(m.tileAtPx(p.x, p.y)) || !!streetAxis(m, p.x, p.y); };
+    const free = (p) => !p.elevated && !byPlatform(R, p) && !xs.some(([x, y]) => Math.hypot(p.x - x, p.y - y) < 96);
+    for (const [i, dir] of runEnds(R, () => true)) {
+      // (a street crossing over the line is a few tiles across: paving on and on along it is a street beside the line -
+      // the street-running stretches in an avenue's median - and stays as it is)
+      const grow = [];
+      let k = 1;
+      for (; k <= UNDER_GROW; k++) {
+        const j = (i + dir * k + n * 2) % n, q = P[j];
+        if (q.under || !free(q) || !street(j)) break;
+        grow.push(q);
+      }
+      if (k > UNDER_GROW || (grow.length && !free(P[(i + dir * k + n * 2) % n]))) continue;
+      for (const q of grow) { q.under = true; q.underpass = true; grew++; moved.push(q); }
+    }
+  }
+  // (the street's paving back over the cutting's dirt it no longer needs - reserveRail laid it 62 px round each open
+  // point - the paving either side of it along the street; the rail's mark off it)
+  // (not under another track's bed: the open points but the last few before a mouth - its bed stops square there)
+  const open = pointsNear(mainLoops(m).flatMap((R) => R.pts.filter((p, i, P) => { if (p.under) return false; for (let k = -5; k <= 5; k++) if (P[(i + k + P.length) % P.length].under) return false; return true; })));
+  for (const q of moved) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const tx = Math.floor(q.x / TILE) + dx, ty = Math.floor(q.y / TILE) + dy, X = (tx + 0.5) * TILE, Y = (ty + 0.5) * TILE;
+    if (!m.inside(tx, ty) || Math.hypot(X - q.x, Y - q.y) > 62 || open(X, Y, 40)) continue;
+    const i = m.idx(tx, ty);
+    if (m.tiles[i] !== T.DIRT) continue;
+    const ax = streetAxis(m, X, Y);
+    if (ax) { m.tiles[i] = ax; m.reserve[i] &= ~2; paved++; }
+  }
+  return { grew, paved };
+}
+// (the paving a street has either side of a cutting's dirt at x, y - along its row or its column, the nearer side's -
+// or 0 when it isn't between paving there)
+function streetAxis(m, x, y) {
+  const along = (dx, dy) => { for (let o = 0; o <= 8 * TILE; o += 8) { const t = m.tileAtPx(x + dx * o, y + dy * o); if (t !== T.DIRT) return [t, o]; } return [-1, 1e9]; };
+  for (const [a, b] of [[along(1, 0), along(-1, 0)], [along(0, 1), along(0, -1)]]) if (PAVED.has(a[0]) && PAVED.has(b[0])) return a[1] <= b[1] ? a[0] : b[0];
+  return 0;
+}
+// (whether a point is within r of any of these: a coarse grid of them)
+function pointsNear(pts) {
+  const C = 256, grid = new Map(), key = (x, y) => Math.floor(x / C) * 65536 + Math.floor(y / C);
+  for (const q of pts) { const k = key(q.x, q.y); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(q); }
+  return (x, y, r) => { for (let dy = -C; dy <= C; dy += C) for (let dx = -C; dx <= C; dx += C) for (const q of grid.get(key(x + dx, y + dy)) || []) if (Math.hypot(q.x - x, q.y - y) < r) return true; return false; };
+}
+export function openRamps(m, removeProps) {
+  const out = { ends: 0, opened: 0, dirt: 0, props: 0 }, opened = [];
+  for (const R of mainLoops(m)) {
+    const P = R.pts, n = P.length;
+    // (open ground round the track there: its middle and across it to the bed's edge and VERGE beyond)
+    const open = (k) => {
+      const p = P[(k + n) % n], [nx, ny] = normalAt(P, k);
+      for (let o = -(BED + VERGE); o <= BED + VERGE; o += 16) if (!OPEN_GROUND.has(m.tileAtPx(p.x + nx * o, p.y + ny * o))) return false;
+      return true;
+    };
+    for (const [i, dir] of runEnds(R, (p) => p.underpass)) {
+      const run = [];
+      let atRoad = false;
+      for (let k = 0; k < OPEN_MAX; k++) {
+        const j = (i - dir * k + n * 2) % n, q = P[j];
+        if (!q.under || !q.underpass || byPlatform(R, q)) break;
+        if (!open(j)) { atRoad = true; break; }
+        run.push(q);
+      }
+      // (only where it stops at the road it goes under: the ground there no longer open, the underpass still under it)
+      if (!atRoad || run.length < 4) continue;
+      for (const q of run) { q.under = false; q.underpass = false; opened.push(q); }
+      out.ends++; out.opened += run.length;
+    }
+  }
+  if (!opened.length) return out;
+  // the cutting, as the rest of the line's (map.js reserveRail): the rail's mark 62 px round each open point, grass and
+  // sand there to its ballast's dirt
+  const near = pointsNear(opened);
+  for (const q of opened) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const tx = Math.floor(q.x / TILE) + dx, ty = Math.floor(q.y / TILE) + dy;
+    if (!m.inside(tx, ty) || Math.hypot((tx + 0.5) * TILE - q.x, (ty + 0.5) * TILE - q.y) > 62) continue;
+    const i = m.idx(tx, ty);
+    m.reserve[i] |= 2;
+    if (m.tiles[i] === T.GRASS || m.tiles[i] === T.SAND) { m.tiles[i] = T.DIRT; out.dirt++; }
+  }
+  // (no flower bed, bush or rock left on the new cutting; trees by their crowns: clearRailDressing, after)
+  if (removeProps) {
+    const gone = new Set();
+    for (const pr of m.props || []) if (pr.t !== 'lamp' && near(pr.x, pr.y, CUT_HALF)) gone.add(pr.x + ',' + pr.y);
+    if (gone.size) { out.props = gone.size; removeProps(m, (x, y) => gone.has(x + ',' + y)); }
+  }
+  return out;
+}

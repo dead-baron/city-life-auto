@@ -6,9 +6,10 @@
 //   - a jump (a teleport, a respawn, a taxi ride): a short dark fade over the world, under the HUD, until what's on
 //     screen is baked - not a screen of stand-ins.
 // warmPlan / jumpPlan are the decisions (pure: test/warmup.test.js); holdForArt and veilTick put them on screen.
-export const WARM_CAP_MS = { phone: 12000, other: 8000 };   // (the longest the title waits for the art on joining)
+export const WARM_CAP_MS = { phone: 18000, other: 12000 };   // (the longest the title waits for the art on joining - 12 / 8 s before 12-04)
 export const JUMP_CAP_MS = { phone: 5000, other: 3000 };    // (and the fade after a jump)
 export const RING_WAIT = 0.5;                               // (the ring round the view, and sprites still on their way, waited for until this part of the cap)
+export const AHEAD_WAIT = 0.75, AHEAD_ENOUGH = 0.9;         // (and the server's chunks of the roads and the ring round you, downloaded into the store: 9 in 10 of them, until this part of it - 12-04)
 export const FADE_MS = 450;                                 // (the loading screen's one fade out, at the end)
 
 // w: the renderer's warmth() (null: not up yet), t: ms waited, cap: ms, off: no renderer will come (it failed, or the
@@ -17,11 +18,12 @@ export function warmPlan(w, t, cap, off = false) {
   if (off) return { done: true, why: 'off', k: 1 };
   if (t >= cap) return { done: true, why: 'cap', k: 1 };
   if (!w || !w.ok) return { done: false, why: 'starting', k: Math.min(0.1, 0.1 * t / Math.max(1, cap * 0.5)) };
-  const view = w.need ? w.have / w.need : 1, ring = w.ring ? w.ringHave / w.ring : 1, spr = w.miss ? 0 : 1;
+  const view = w.need ? w.have / w.need : 1, ring = w.ring ? w.ringHave / w.ring : 1, spr = w.miss ? 0 : 1, ahead = w.ahead ? w.aheadHave / w.ahead : 1;
   const soft = t >= cap * RING_WAIT;   // (past it: the ring, and sprites still on their way, are not waited for)
   const viewDone = w.have >= w.need && w.scrHave >= w.scr && (!w.miss || soft);
-  const done = viewDone && (ring >= 1 || soft);
-  return { done, why: done ? (ring >= 1 ? 'ready' : 'view') : viewDone ? 'ring' : 'view', k: done ? 1 : Math.min(0.99, 0.1 + 0.6 * view + 0.2 * ring + 0.1 * spr) };
+  const aheadDone = ahead >= AHEAD_ENOUGH || t >= cap * AHEAD_WAIT;
+  const done = viewDone && (ring >= 1 || soft) && aheadDone;
+  return { done, why: done ? (ring >= 1 ? 'ready' : 'view') : viewDone ? (ring >= 1 || soft ? 'ahead' : 'ring') : 'view', k: done ? 1 : Math.min(0.99, 0.1 + 0.5 * view + 0.15 * ring + 0.15 * Math.min(1, ahead / AHEAD_ENOUGH) + 0.1 * spr) };
 }
 // ONE loading screen (the owner, 11-06, a Pixel 7 Pro upright: "the message for loading art flips between two messages
 // and it just pops in and out over and over, not a smooth loading screen and loading bar"): the title's status line and
@@ -55,7 +57,7 @@ export function artPhase(w, p) {
   if (!w || !w.ok) return { phase: PHASE.gfx, sub: w ? 0.5 : 0 };
   const view = w.need ? Math.min(1, (w.have + w.scrHave) / (w.need + w.scr)) : 1;
   if (!(w.have >= w.need && w.scrHave >= w.scr)) return { phase: PHASE.streets, sub: view };
-  return { phase: PHASE.around, sub: 0.8 * (w.ring ? w.ringHave / w.ring : 1) + (w.miss ? 0 : 0.2) };
+  return { phase: PHASE.around, sub: 0.5 * (w.ring ? w.ringHave / w.ring : 1) + 0.3 * (w.ahead ? Math.min(1, w.aheadHave / w.ahead / AHEAD_ENOUGH) : 1) + (w.miss ? 0 : 0.2) };
 }
 // a creep toward the end of a phase with no news of its own (the city's download): 0..1, never reaching it
 export const creep = (ms, tau = 6000) => 1 - Math.exp(-Math.max(0, ms) / tau);

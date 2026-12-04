@@ -483,6 +483,28 @@ function layInterchanges(lines, sites, paths, out) {
 // the deck's height over any ground-level road it crosses that doesn't meet it, with at least RAMP_DOWN px left to come
 // down in - else left as laid. -> the ramps changed
 const RAMP_OVER = 0.92, RAMP_DOWN = 10 * TILE, RAMP_MIN = 4 * TILE;   // (the climb as laid where there's room; never steeper than RAMP_MIN)
+// A highway's straight way down (or up) whose foot is too near a street it passes over: the foot - a node joining it to
+// the highway's own ground stretch, nothing else - moved out along that stretch so the whole climb fits beyond the street
+// (RAMP_DOWN of it, the ground stretch kept at least 8 tiles): the ramp's zr for its new length, or null (no room)
+function lengthen(m, e, down, at) {
+  const F = m.nodes[down ? e.b : e.a];
+  if (!F || !F.edges || F.edges.length !== 2) return null;
+  const g = m.edges[F.edges[0] === e.id ? F.edges[1] : F.edges[0]];
+  if (!g || g.lvl !== 0 || !g.pts || g.pts.length < 2 || g.name !== e.name) return null;
+  const gi = Math.hypot(g.pts[0].x - F.x, g.pts[0].y - F.y) < 2 ? 0 : Math.hypot(g.pts[g.pts.length - 1].x - F.x, g.pts[g.pts.length - 1].y - F.y) < 2 ? g.pts.length - 1 : -1;
+  if (gi < 0) return null;
+  const q = g.pts[gi === 0 ? 1 : g.pts.length - 2], seg = Math.hypot(q.x - F.x, q.y - F.y);
+  const d = down ? at + RAMP_DOWN - e.len : RAMP_DOWN - at;   // (how much longer it has to be)
+  if (!(d > 0) || d > seg - 8 * TILE || g.len - d < 8 * TILE) return null;
+  const ux = (q.x - F.x) / seg, uy = (q.y - F.y) / seg, x = F.x + ux * d, y = F.y + uy * d;
+  F.x = x; F.y = y;
+  g.pts[gi] = { ...g.pts[gi], x, y };
+  const ei = down ? e.pts.length - 1 : 0;
+  e.pts[ei] = { ...e.pts[ei], x, y };
+  e.len = measure(e.pts); g.len = measure(g.pts);
+  (m.world3 ||= {}).rampsLengthened = (m.world3.rampsLengthened || 0) + 1;
+  return down ? [at / e.len, 1] : [0, (at + d) / e.len];
+}
 export function liftRampsOverStreets(m) {
   const C = 512, grid = new Map(), out = [];
   for (const e of m.edges) {
@@ -514,6 +536,9 @@ export function liftRampsOverStreets(m) {
     let zr = null;
     if (down) { const a0 = Math.max(z0, hi), a1 = Math.min(1, Math.max(z1, a0 + room)); if (a1 - a0 >= least) zr = [a0, a1]; }
     else { const a1 = Math.min(z1, lo), a0 = Math.max(0, Math.min(z0, a1 - room)); if (a1 - a0 >= least) zr = [a0, a1]; }
+    // (no room left past the street for the way down - a highway's own: West Loop's over Sunset Bridge, North Spur's
+    // over 1st Street, 12-04: its foot moved out along the highway's ground stretch beyond it, the way down laid there)
+    if (!zr && !e.zr) zr = lengthen(m, e, down, down ? hi * e.len : lo * e.len);
     if (!zr || (e.zr && zr[0] === e.zr[0] && zr[1] === e.zr[1])) continue;
     e.zr = zr; out.push(e.id);
     // (a straight one - a highway's own way down, two points: points every 64 px along it, so the levels' pieces built
