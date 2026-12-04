@@ -856,7 +856,7 @@ function railField(C) {
 function railLoop(C, R, bias) {
   const { b, WX0, WY0 } = C;
   if (!R || !R.pts) return;
-  const P = R.pts, n = P.length, X1 = WX0 + WN, Y1 = WY0 + WN, rr = RAIL_HB + 2;
+  const P = R.pts, n = P.length, X1 = WX0 + WN, Y1 = WY0 + WN, rr = RAIL_HB + PIER.out + 3;
   for (let i = 0; i < n; i++) {
     const a = P[i], c = P[(i + 1) % n];
     if (a.under || c.under) continue;
@@ -869,10 +869,13 @@ function railLoop(C, R, bias) {
         const X = WX0 + px + 0.5 - a.x, i2 = py * WN + px;
         let t = (X * sx + Y * sy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
         const dx = X - sx * t, dy = Y - sy * t, d = Math.sqrt(dx * dx + dy * dy);
-        if (d > RAIL_HB) continue;
+        if (d > RAIL_HB) {   // (a bridge's piers stand out past its girders: where along it, kept without making it track - railTrack)
+          if (bridge && d <= RAIL_HB + PIER.out && !(b.aux[i2] & A_RAIL) && Math.abs(b.lV[i2]) > d) { b.lV[i2] = X * nx + Y * ny; b.lS[i2] = s0 + t * sl; }
+          continue;
+        }
         // (H33) the nearer track takes the pixel; another track through it (not the same one: a turnout's, a diamond's)
         // is kept as the second, so both tracks' rails are drawn there - the points, the frog, the crossing
-        const cur = Math.abs(b.lV[i2]);
+        const cur = b.aux[i2] & A_RAIL ? Math.abs(b.lV[i2]) : 1e9;
         if (d >= cur - bias) { if (Math.abs(d - cur) > 3 && d < Math.abs(b.lV2[i2])) { b.lV2[i2] = X * nx + Y * ny; b.lS2[i2] = s0 + t * sl; } continue; }
         if (cur <= RAIL_HB && cur - d > 3) { b.lV2[i2] = b.lV[i2]; b.lS2[i2] = b.lS[i2]; }
         b.lV[i2] = X * nx + Y * ny; b.lS[i2] = s0 + t * sl;
@@ -1725,16 +1728,31 @@ function railTrack(C, G) {
   const { b, seed } = C;
   for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
     const i = (y + PAD) * WN + x + PAD;
-    if (!(b.aux[i] & A_RAIL)) continue;
+    if (!(b.aux[i] & A_RAIL)) {   // a rail bridge's pier: its rounded nose out in the water past the girders, every PIER.gap px
+      const v = b.lV[i], o = Math.abs(v) - RAIL_HB, pm = ((b.lS[i] % PIER.gap) + PIER.gap) % PIER.gap, e = Math.abs(pm - PIER.len / 2) / (PIER.len / 2);
+      if (o > 0 && o <= PIER.out * Math.sqrt(Math.max(0, 1 - e * e)) && isWater(b.mat[i]) && pm < PIER.len) {
+        const gi = y * CHUNK + x, X = x + C.X0, Y = y + C.Y0;
+        setC(G, gi, sd(MAT.concrete, (v < 0 ? 0.55 : 0.32) - o * 0.03 + (pm < 2 ? 0.12 : pm > PIER.len - 3 ? -0.12 : 0), X, Y, 0.3)); putN(G, gi, 0, 1); G.z[gi] = PIER.z; G.flag[gi] = F_GROUND | F_WET;
+      }
+      continue;
+    }
     const gi = y * CHUNK + x, s = b.lS[i], v = b.lV[i], av = Math.abs(v), X = x + C.X0, Y = y + C.Y0, m = b.mat[i];
     const xing = b.aux[i] & A_XING, deck = m === M_.RAILDECK;
     if (xing) {                                                  // a rubber-and-concrete crossing panel
       if (av < 23) { const lx = ((s % 24) + 24) % 24; setC(G, gi, sd(PANEL, lx < 1 ? 0.1 : 0.45 + (hh(X, Y, seed) - 0.5) * 0.2, X, Y, 0.4)); }
-    } else if (deck) {
-      if (av > 30) continue;
-      if (av > 27) { setC(G, gi, sd(MAT.metalDark, av > 29 ? 0.15 : 0.5, X, Y, 0.3)); G.z[gi] = C.deckZ + 4; continue; }   // girders
+    } else if (deck) {   // a through plate-girder bridge (the owner, 11-17: "doesn't read as a bridge"): ties on two stringers
+      // over the water, a grated walk either side, the riveted girders standing up along its edges
+      if (av > RAIL_HB) continue;
       const lx = ((s % 18) + 18) % 18;
-      setC(G, gi, sd(SLEEPER, lx < 12 ? 0.5 + (hh(Math.floor(s / 18), 1, seed) - 0.5) * 0.3 + (lx === 0 ? 0.15 : 0) : 0.1, X, Y, 0.4));
+      if (av > 23) {   // the girder: its flange (a rivet every 6 px), its web stepping down outward, a stiffener every 24 px
+        const fl = av < 25.5, st = ((s % 24) + 24) % 24 < 3;
+        setC(G, gi, fl ? sd(MAT.metal, ((s % 6) + 6) % 6 < 1 ? 0.8 : 0.5, X, Y, 0.3) : sd(MAT.paintGreen, av > 29 ? 0.04 : (st ? 0.4 : 0.22) - (av - 25.5) * 0.03, X, Y, 0.3));
+        G.z[gi] = C.deckZ + (fl ? 10 : Math.max(2, 10 - (av - 25.5) * 2)); continue;
+      }
+      if (av > 18) { setC(G, gi, sd(MAT.metalDark, av < 19 || ((s % 4) + 4) % 4 < 1 ? 0.18 : 0.42, X, Y, 0.3)); G.z[gi] = C.deckZ + 1; }   // the walk's grating
+      else if (lx < 11) setC(G, gi, sd(SLEEPER, 0.5 + (hh(Math.floor(s / 18), 1, seed) - 0.5) * 0.3 + (lx === 0 ? 0.15 : 0) - (av > 16 ? 0.12 : 0), X, Y, 0.4));   // a tie
+      else if (Math.abs(av - 12) < 3.5) setC(G, gi, sd(MAT.metalDark, 0.28, X, Y, 0.3));   // a stringer under the rail
+      else { setC(G, gi, sd(MAT.waterDeep, 0.1, X, Y, 0.3)); G.z[gi] = 0; }   // the water far below, between the ties
     } else if (av < 22) {                                        // sleepers
       const lx = ((s % 18) + 18) % 18;
       if (lx < 10 && av < 21) { setC(G, gi, sd(SLEEPER, 0.42 + (lx === 0 ? 0.18 : 0) + (hh(Math.floor(s / 18), 3, seed) - 0.5) * 0.25 - (av > 19 ? 0.1 : 0), X, Y, 0.4)); G.z[gi] = 2; }

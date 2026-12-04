@@ -1390,6 +1390,7 @@ function rasterRoads(m) {
     m.reserve[i] |= 1;
     m.tiles[i] = m.ringD[i] <= 8 ? T.LOT : T.GRASS;
   }
+  if (OPTS?.liftRamps) OPTS.liftRamps(m);   // (World v3: a ramp kept up over a street that passes under it - world3-roads.js)
   // under the deck (and its ramps' upper reaches): no walls through it, pillars to hold it up
   for (const e of m.edges) {
     if (e.lvl === 1) {

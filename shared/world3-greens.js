@@ -213,6 +213,10 @@ export function sightlines3(m) {
   const out = { moved: 0, lowered: 0 };
   const g = grid(sightTargets(m)), sg = spanGrid(signSpans(m)), fests = m.props.filter((f) => f.t === 'festoon');
   const tileOf = (x, y) => m.tileAtPx(x, y);
+  // (the main line's track on the surface: no tree moved onto it - the clutter guard's 'track', 12-03: a giant redwood)
+  const RC = 128, track = new Map();
+  for (const R of m.rails || []) for (const q of R.pts || []) { if (q.under || q.bore) continue; const k = Math.floor(q.y / RC) * 65536 + Math.floor(q.x / RC); let a = track.get(k); if (!a) track.set(k, (a = [])); a.push(q.x, q.y); }
+  const nearRail = (x, y, r) => { const cx = Math.floor(x / RC), cy = Math.floor(y / RC); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = track.get((cy + dy) * 65536 + cx + dx); if (a) for (let j = 0; j < a.length; j += 2) if (Math.hypot(a[j] - x, a[j + 1] - y) < r) return true; } return false; };
   const solidNear = (x, y, self) => {
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -229,7 +233,7 @@ export function sightlines3(m) {
     const step = Math.ceil(q.hw + crownOf(p)[0] * k + 6 - Math.abs(p.x - q.x)), reach = p.t === 'redwood' ? 12 * TILE : 4 * TILE;
     for (const s of [side, -side]) for (let d = 0; d < reach; d += 16) {
       const x = Math.round(p.x + s * (s === side ? step : step + 2 * Math.abs(p.x - q.x)) + s * d);
-      if (tileOf(x, p.y) !== t0 || hidden(g, { ...p, x }) || blocks(sg, x, p.y) || solidNear(x, p.y, self)) continue;
+      if (tileOf(x, p.y) !== t0 || hidden(g, { ...p, x }) || blocks(sg, x, p.y) || solidNear(x, p.y, self) || nearRail(x, p.y, (self ? self.r : 20) * 2 + 44)) continue;   // (the clutter guard's TRACK_CLEAR and its body - world3-clutter.js judge)
       moveProp(m, fests, p, self, x);
       out.moved++;
       return;

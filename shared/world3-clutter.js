@@ -30,6 +30,7 @@
 import { TILE, T } from './constants.js';
 import { dcos, dsin } from './dmath.js';
 import { DISTRICTS, WILD_STYLES } from './mapcore.js';
+import { signBlocker } from './world3-greens.js';
 
 export const FURNITURE = new Set(['lamp', 'sigpole', 'upole', 'hydrant', 'hydrant_y', 'trashcan', 'bench_a', 'bench_b', 'bench_m', 'pbench', 'mailbox', 'phonebox',
   'news_a', 'news_b', 'news_c', 'planter_g', 'planter_sq', 'planter_fl', 'potted', 'bollard', 'bikerack', 'busstop', 'atmw', 'atm', 'foodcart', 'foodcart_b',
@@ -201,6 +202,27 @@ export function doorTiles(m) { return context(m).doors; }
 // "benches or potted plants blocking doorways". H: { removeProps } (map.js) -> how many
 export function clearSteps3(m, H) {
   const A = context(m).aprons, gone = new Set();
+  // (and the way up to the doors of a building the size cap cut: its doors moved to the middle piece, and a court laid
+  // out for the old ones can stand on their line - Old Town Infirmary's bench and tree, 12-03 - three tiles either side,
+  // ten out)
+  const lane = new Set();
+  for (const b of m.buildings) {
+    if (!b || !b.cut || !b.door || b.door.ty < b.ty + b.th - 1) continue;
+    for (let ty = b.door.ty + 1; ty <= b.door.ty + 10; ty++) for (let tx = b.door.tx - 3; tx <= b.door.tx + (b.door.w || 1) + 2; tx++) if (m.inside(tx, ty)) lane.add(m.idx(tx, ty));
+  }
+  if (lane.size) {
+    const S = solidOf(m), sign = signBlocker(m), inLane = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return m.inside(tx, ty) && lane.has(m.idx(tx, ty)); };
+    m.props.forEach((p, i) => {
+      if (!p || !/^(bench|tree_[ab]$)/.test(p.t) || !inLane(p.x, p.y)) return;
+      const t0 = m.tileAtPx(p.x, p.y);   // (out along its row to the court's ground past the lane, else it goes)
+      for (let d = TILE; d <= 6 * TILE; d += TILE / 2) for (const sd of [1, -1]) {
+        const x = p.x + sd * d;
+        if (inLane(x, p.y) || m.tileAtPx(x, p.y) !== t0 || (/^tree/.test(p.t) && sign(x, p.y))) continue;
+        const e = S.get(i); p.x = x; if (e) moveSolid(m, e, x, p.y); return;
+      }
+      gone.add(`${p.x},${p.y}`);
+    });
+  }
   for (const p of m.props) { if (!p || !IN_THE_WAY.test(p.t)) continue; const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE); if (m.inside(tx, ty) && A.has(m.idx(tx, ty))) gone.add(`${p.x},${p.y}`); }
   if (gone.size) H.removeProps(m, (x, y) => gone.has(`${x},${y}`));
   return gone.size;

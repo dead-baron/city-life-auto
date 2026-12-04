@@ -17,6 +17,8 @@
 // The ends meet the places' streets by the generator's own repair (a dead end within reach joins the nearest road).
 // Generator-only: nothing live imports it (the page never builds the v3 world).
 import { TILE } from './constants.js';
+import { pointAt as ptAt, measure } from './geom.js';
+import { edgeZ } from './roadcore.js';
 import { HIGHWAYS, ARTERIALS, INTERCHANGES, CLOSURES, LANDMARKS, MAIN_LINE, RADIUS, linePath, pointAt, nearestOnPath, stretchRanges, inRanges, skeletonLines, skeletonCrossings } from './world3-skeleton.js';
 import { HAND_PLANS } from './world3-hand.js';
 
@@ -474,4 +476,49 @@ function layInterchanges(lines, sites, paths, out) {
     for (const r of st.ramps) lines.push({ pts: r.pts.map(px), kind: 'ramp', lvl: 'ramp', z0: r.off ? 1 : 0, z1: r.off ? 0 : 1, zr: r.zr, name: r.off ? `Exit to ${r.to}` : `On-ramp to ${st.U}` });
     out.interchanges.push({ name: st.name, kind: st.kind, U: st.U, lowers: st.lowers, built: true, at: st.C.map(Math.round), deck: [Math.round(st.d0), Math.round(st.d1)], stubs: st.arms.filter((a) => a.stub).map((a) => a.name), ramps: st.ramps.map((r) => ({ dir: r.dir, off: r.off, to: r.to, foot: r.foot.map(Math.round) })) });
   }
+}
+
+// (the owner's 11-17 / 11-28 note, the lint's rampCrossesRoad: an on-ramp laid across a city street a third of the deck's
+// height up) A ramp's edge (zr: the stretch of it, 0..1 from end a, over which it climbs or comes down) kept at least RAMP_OVER of
+// the deck's height over any ground-level road it crosses that doesn't meet it, with at least RAMP_DOWN px left to come
+// down in - else left as laid. -> the ramps changed
+const RAMP_OVER = 0.92, RAMP_DOWN = 10 * TILE, RAMP_MIN = 4 * TILE;   // (the climb as laid where there's room; never steeper than RAMP_MIN)
+export function liftRampsOverStreets(m) {
+  const C = 512, grid = new Map(), out = [];
+  for (const e of m.edges) {
+    if (!e || e.lvl !== 0 || !e.pts) continue;
+    for (let i = 1; i < e.pts.length; i++) {
+      const a = e.pts[i - 1], b = e.pts[i];
+      for (let cy = Math.floor((Math.min(a.y, b.y) - e.hw) / C); cy <= Math.floor((Math.max(a.y, b.y) + e.hw) / C); cy++) for (let cx = Math.floor((Math.min(a.x, b.x) - e.hw) / C); cx <= Math.floor((Math.max(a.x, b.x) + e.hw) / C); cx++) {
+        const k = cy * 100000 + cx; let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push([e, a, b]);
+      }
+    }
+  }
+  const dSeg = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L2)); return Math.hypot(a.x + dx * t - x, a.y + dy * t - y); };
+  for (const e of m.edges) {
+    if (!e || e.lvl !== 'ramp' || !(e.len > 0) || Math.max(e.za, e.zb) < RAMP_OVER) continue;   // (a highway's own way down has no zr: all of it)
+    const ends = new Set([e.a, e.b]), down = e.za > e.zb;   // (down: off the deck from end a)
+    let lo = Infinity, hi = -Infinity;   // (the stretch, 0..1 from a, over which something crosses it)
+    for (let s = 0; s <= e.len; s += 16) {
+      const t = s / e.len, z = edgeZ(e, e.a, s);
+      if (z >= RAMP_OVER) continue;
+      const q = ptAt(e.pts, s);
+      for (const [o, a, b] of grid.get(Math.floor(q.y / C) * 100000 + Math.floor(q.x / C)) || []) {
+        if (o === e || ends.has(o.a) || ends.has(o.b) || dSeg(q.x, q.y, a, b) > o.hw + e.hw * 0.5) continue;
+        const pad = (o.hw + TILE / 2) / e.len;   // (the street's width, along the ramp's line)
+        lo = Math.min(lo, t - pad); hi = Math.max(hi, t + pad);
+      }
+    }
+    if (hi < lo) continue;
+    const [z0, z1] = e.zr || [0, 1], room = RAMP_DOWN / e.len, least = RAMP_MIN / e.len;
+    let zr = null;
+    if (down) { const a0 = Math.max(z0, hi), a1 = Math.min(1, Math.max(z1, a0 + room)); if (a1 - a0 >= least) zr = [a0, a1]; }
+    else { const a1 = Math.min(z1, lo), a0 = Math.max(0, Math.min(z0, a1 - room)); if (a1 - a0 >= least) zr = [a0, a1]; }
+    if (!zr || (e.zr && zr[0] === e.zr[0] && zr[1] === e.zr[1])) continue;
+    e.zr = zr; out.push(e.id);
+    // (a straight one - a highway's own way down, two points: points every 64 px along it, so the levels' pieces built
+    // from them - shared/levels.js - follow its new climb, not a straight line from end to end)
+    if (e.pts.length < 8) { const P = []; for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 64)); for (let k = 0; k < n; k++) P.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n }); } P.push(e.pts[e.pts.length - 1]); e.pts = P.map((q) => ({ x: q.x, y: q.y })); measure(e.pts); }
+  }
+  return out;
 }

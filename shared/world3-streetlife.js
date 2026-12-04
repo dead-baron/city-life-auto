@@ -35,5 +35,17 @@ export function streetLife3(m) {
     const d = DISTRICTS[m.dist[m.idx(b.tx, b.ty)]];
     if (d) out.by[d.name] = (out.by[d.name] || 0) + 1;
   }
+  // (12-03) no knot stood out in a road - one a plan laid by a late front beside a street (the Golden Koi's) steps onto
+  // the paving next to it, or goes: the server never fills a spot on a road (server/systems/activities.js walkable)
+  const ok = (tx, ty) => { if (!m.inside(tx, ty)) return false; const t = m.tiles[m.idx(tx, ty)]; return t === T.PLAZA || t === T.SIDEWALK || t === T.DOCK || t === T.LOT || t === T.SAND || t === T.GRASS || t === T.DIRT; };
+  for (let i = (m.hangSpots || []).length - 1; i >= 0; i--) {
+    const s = m.hangSpots[i];
+    if (!s) continue;
+    const tx = Math.floor(s.x / TILE), ty = Math.floor(s.y / TILE);
+    if (ok(tx, ty)) continue;
+    let to = null;
+    for (let r = 1; r <= 3 && !to; r++) for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r && !to; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(tx + dx, ty + dy)) to = [dx, dy];
+    if (to) { s.x += to[0] * TILE; s.y += to[1] * TILE; out.stepped = (out.stepped || 0) + 1; } else { m.hangSpots.splice(i, 1); out.dropped = (out.dropped || 0) + 1; }
+  }
   return out;
 }

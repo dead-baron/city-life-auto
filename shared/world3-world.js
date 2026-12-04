@@ -19,7 +19,7 @@ import { measure } from './geom.js';
 import { ISLANDS, PIECES, ARTERIALS, PORT_WESTPORT } from './world3-skeleton.js';
 import { WATER3, TERRAIN3 } from './world3-land.js';
 import { joinPlace } from './world3-crossings.js';
-import { layRoads, roadTunnels } from './world3-roads.js';
+import { layRoads, roadTunnels, liftRampsOverStreets } from './world3-roads.js';
 import { mainLineLoops, clearRailDressing, seatStationHouses, elFurniture, buryStubs, lowByPlatforms } from './world3-rail.js';
 import { beachStreets, beachFront, clearBeachFront } from './world3-beach.js';
 import { groundOf3, dress3, terrain3, skeletonRoom, dressedBy3, pineAt3, peakHeight, SNOW_LINE, SNOW_CLS } from './world3-biomes.js';
@@ -424,7 +424,8 @@ export function worldOpts(asked) {
     ...(city ? { hand: (m, api) => { const had = new Set(m.props), hadB = new Set(m.buildings); m.world3hand = buildHand(m, api); handLaid(m, had, hadB); }, handAt: (tx, ty) => !!handPlanAt(tx, ty), ownLamps: (tx, ty) => !!handPlanAt(tx, ty)?.lamps } : {}),
     specials: REGIONAL ? [...TOWN_SPECIALS, ...MESA_SPECIALS, ...DESERT_SPECIALS] : [],   // (the towns' clinics, sheriffs, stores and places: world3-towns.js)
     styles: REGIONAL ? { ...TOWN_STYLES, ...MESA_STYLES, ...DESERT_STYLES, ...(city ? NORTH_STYLES : {}) } : {},   // (the towns' own building styles and the beach towns' sparser one, by district: world3-towns.js, 8.13.1)
-    tunnels: (m) => roadTunnels(m),   // (the skeleton's tunnels on the built edges: shared/world3-roads.js)
+    tunnels: (m) => roadTunnels(m),
+    liftRamps: (m) => { let n = 0; for (let k = 0, l; k < 3 && (l = liftRampsOverStreets(m).length); k++) n += l; if (m.world3) m.world3.rampsLifted = n; },   // (again, for a street the first lift brought into the ramp's way down)   // (a ramp over a street that passes under it stays up till it's past - world3-roads.js)   // (the skeleton's tunnels on the built edges: shared/world3-roads.js)
     rails: (m) => { if (REGIONAL) { beachFront(m, L); const tf = townsFront(m); if (m.world3?.towns) m.world3.towns.front = tf; if (m.world3?.mesa) m.world3.mesa.lots = mesaLots(m); } const loops = [...stationsOnTiles(m), ...subwayLoops(m)]; const stubs = buryStubs(m, loops); if (m.world3) m.world3.railStubs = stubs; return loops; },     // (the beach towns' promenade, car parks and lifeguard towers before the blocks - world3-beach.js, 8.14; the main line: each service both ways, double track - shared/world3-rail.js, 8.10)
     lines(lines, m) {
       const out = { split: 0, offFrame: 0 };

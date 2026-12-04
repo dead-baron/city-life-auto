@@ -895,13 +895,16 @@ export function liveDoor(G, x0, y0, w, h, style, night, c = 0) {
     if (slide) {
       const rail = y < 5 || y >= h - 3 || x < 4 || x >= w - 4 || Math.abs(x - mid + 0.5) < 1.5;
       if (rail) { setC(G, X, Y, step(MAT.metal, y < 5 ? 0.35 : Math.abs(x - mid + 0.5) < 0.6 ? 0.15 : 0.55, X, Y, 0)); continue; }
-      const streak = ((x + (h - y)) % 17) < 3, back = y > h * 0.62 ? 0.5 : 0.3;
-      setC(G, X, Y, step(MAT.glass, back + (streak ? 0.3 : 0) - (y / h) * 0.1, X, Y, 0.3)); glow(G, X, Y, [255, 200, 130, 12 + night * 60]);
+      // (shut: dark glass that shows the street's light on it, a pull bar either side of the meeting rails - not a lit
+      // doorway: the owner, 12-03, "the doors on buildings look open" - its glow was 12 + 60 at night)
+      const streak = ((x + (h - y)) % 17) < 3, back = y > h * 0.62 ? 0.42 : 0.24, bar = Math.abs(Math.abs(x - mid + 0.5) - 4) < 1 && y > h * 0.34 && y < h * 0.66;
+      if (bar) { setC(G, X, Y, step(MAT.chrome, 0.7, X, Y, 0)); continue; }
+      setC(G, X, Y, step(MAT.glass, back + (streak ? 0.28 : 0) - (y / h) * 0.1 - night * 0.12, X, Y, 0.3)); glow(G, X, Y, [255, 200, 130, 5 + night * 14]);
     } else {   // (a wide doorway: a pair, meeting in the middle - the hinges at the sides)
       const dbl = w >= 34, lx = dbl && x >= mid ? w - 1 - x : x, LW = dbl ? mid : w;
       if (dbl && Math.abs(x - mid + 0.5) < 1) { setC(G, X, Y, step(P, 0.1, X, Y, 0)); continue; }
       const pane = y >= 6 && y < Math.round(h * 0.46) && lx >= 5 && lx < LW - (dbl ? 3 : 5), knob = lx === LW - (dbl ? 3 : 6) && Math.abs(y - Math.round(h * 0.56)) < 1;
-      if (pane) { setC(G, X, Y, step(MAT.glassDark, 0.4 + (y === 6 ? 0.3 : 0), X, Y, 0.3)); glow(G, X, Y, [255, 196, 120, 18 + night * 80]); continue; }
+      if (pane) { setC(G, X, Y, step(MAT.glassDark, 0.4 + (y === 6 ? 0.3 : 0), X, Y, 0.3)); glow(G, X, Y, [255, 196, 120, 10 + night * 26]); continue; }   // (a lit pane, not a lit doorway: 18 + 80 before, 12-03)
       if (knob) { setC(G, X, Y, [214, 176, 80]); continue; }
       if (y >= h - 5) { setC(G, X, Y, step(MAT.metal, 0.5, X, Y, 0)); continue; }   // (the kick plate)
       const inset = (lx === 4 || lx === LW - 5) && y > h * 0.5 || y === Math.round(h * 0.5) || y === Math.round(h * 0.75) && lx > 3 && lx < LW - 4;
@@ -1199,7 +1202,7 @@ function storefront(G, w, d, H, gH, spec, seed, night, fy) {
   // stall riser under the windows
   for (let y = winBot; y < y0; y++) for (let x = 2; x < w - 2; x++) if (!(x >= doorX && x < doorX + doorW) && !pier(x)) setC(G, x, y, step(wk === 'diner' ? MAT.dinerRed : MAT.stone, 0.4 + (y === winBot ? 0.35 : 0), x, y, 0.4));
   if (shop.live) liveDoor(G, doorX, y0 - 50, doorW, 50, shop.live, night, shop.doorC | 0);
-  else door(G, doorX, y0 - 50, doorW, 50, shop.open !== false, night, seed);
+  else door(G, doorX, y0 - 50, doorW, 50, false, night, seed);   // (shut: one the page doesn't open live is never drawn standing open - 12-03; shop.open is the shop's hours, not its door)
   if (shop.kind === 'arcade') arcadeDoor(G, doorX, y0, doorW, night);
   if (shop.flat) flatDoor(G, shop.flat, y0, winTop, night, seed);
   // (the sign itself is painted by makeBuilding once the face is dressed: signBoard)
