@@ -628,13 +628,13 @@ void main(){
   if (gk + rm > 0.0 || bioGlow.b > 0.0) o0.rgb = min(o0.rgb + glintCol() * gk + vec3(rm) + bioGlow, vec3(1.0));
 }`;
 
-// Low: the lights at half resolution. lighth lights the top-left texel of each 2 x 2 block: rgb = point
+// Low, halfX (gfx.js): the lights at half resolution. lighth lights one texel of each art pixel: rgb = point
 // lights (sqrt of /8), a = sun visibility; second target rgb = wet streaks (sqrt of /4), a = its height.
 const LIGHTH_FS = `
 layout(location=0) out vec4 oL; layout(location=1) out vec4 oR;
 ${LIT_DECL}
 void main(){
-  ivec2 q = ivec2(gl_FragCoord.xy) * 2;
+  ivec2 q = max(ivec2(gl_FragCoord.xy) * 2 - (org & 1), ivec2(0));
   vec4 B = texelFetch(tB, q, 0), C = texelFetch(tC, q, 0);
   vec3 n = octDec(B.a, C.a);
   float Z = zOf(B);
@@ -662,11 +662,11 @@ void main(){
   vec3 n = octDec(B.a, C.a);
   float Z = zOf(B);
   int fl = flOf(B);
-  ivec2 h = q / 2, pick = h;
+  ivec2 qp = q + (org & 1), h = qp / 2, pick = h;
   vec4 R = texelFetch(tRH, h, 0);
   float best = abs(R.a * 1020.0 - Z);
   if (best > 4.0) {
-    ivec2 o = ivec2((q.x & 1) * 2 - 1, (q.y & 1) * 2 - 1), hm = hsize - 1;
+    ivec2 o = ivec2((qp.x & 1) * 2 - 1, (qp.y & 1) * 2 - 1), hm = hsize - 1;
     ivec2 c1 = clamp(h + ivec2(o.x, 0), ivec2(0), hm), c2 = clamp(h + ivec2(0, o.y), ivec2(0), hm), c3 = clamp(h + o, ivec2(0), hm);
     vec4 R1 = texelFetch(tRH, c1, 0), R2 = texelFetch(tRH, c2, 0), R3 = texelFetch(tRH, c3, 0);
     float d1 = abs(R1.a * 1020.0 - Z), d2 = abs(R2.a * 1020.0 - Z), d3 = abs(R3.a * 1020.0 - Z);
@@ -903,7 +903,7 @@ export class LightGame {
     this.free();
     const gl = this.gl;
     this.cw = cw; this.ch = ch;
-    this.hw = Math.ceil(cw / 2); this.hh = Math.ceil(ch / 2); this.qw = Math.ceil(cw / 4); this.qh = Math.ceil(ch / 4);
+    this.hw = Math.ceil(cw / 2) + 1; this.hh = Math.ceil(ch / 2) + 1; this.qw = Math.ceil(cw / 4); this.qh = Math.ceil(ch / 4);
     this.tLit = glTex(gl, cw, ch, true);
     this.tHA = glTex(gl, this.hw, this.hh, true); this.tHB = glTex(gl, this.hw, this.hh, true);
     this.tQA = glTex(gl, this.qw, this.qh, true); this.tQB = glTex(gl, this.qw, this.qh, true);
@@ -990,13 +990,14 @@ export class LightGame {
     this.bind(0, S.A); this.bind(1, S.B); this.bind(2, S.C); this.bind(3, this.tTiles); this.bind(6, S.can && S.canTex ? S.canTex : this.tNone);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, S.ubo);
     let p, u;
-    if (T.half || this.halfX) {   // (halfX: a phone's graphics chip falling behind - main.js govern)
+    if (T.half || this.halfX) {
       p = this.prog('lighth');
       gl.useProgram(p.p); this.litUniforms(p.u, S, P, w, h, wet, flash);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fHAB); gl.viewport(0, 0, hw, hh);
+      const lw = Math.ceil((w + (S.org[0] & 1)) / 2), lh = Math.ceil((h + (S.org[1] & 1)) / 2);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fHAB); gl.viewport(0, 0, lw, lh);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       p = this.prog('compose');
-      gl.useProgram(p.p); this.litUniforms(p.u, S, P, w, h, wet, flash); gl.uniform2i(p.u.hsize, hw, hh);
+      gl.useProgram(p.p); this.litUniforms(p.u, S, P, w, h, wet, flash); gl.uniform2i(p.u.hsize, lw, lh);
       this.bind(4, this.tHA); this.bind(5, this.tHB);
     } else { p = this.prog('lit'); gl.useProgram(p.p); this.litUniforms(p.u, S, P, w, h, wet, flash); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fLit); gl.viewport(0, 0, w, h);

@@ -449,7 +449,9 @@ async function handle(msg) {
     if (kind === 'ped' && P.peds && P.peds.usePolish) { const pl = !!key && key[0] === '~'; if (pl && AIR.polish) await P.peds.loadPolish(AIR.polish); P.peds.usePolish(pl); }   // (the character polish pass, staged: peds.js)
     const fn = kind === 'ped' ? P.peds && P.peds.pedSprite : (P.actors && P.actors.SPRITES && P.actors.SPRITES[kind]) || (SPRITE_FN[kind] && SPRITE_FN[kind]());
     if (!fn) throw new Error(`no provider for ${kind} sprites`);
-    const g = key ? sprCache.get(key, () => fn(...a)) : fn(...a);
+    // (kept here only where the same sprite is asked for again: a prop's. A person's, a vehicle's or an animal's goes to
+    // the page, which keeps it - in 1,500 of the game's own asks this cache had 0 hits, and held 10 MB a worker on a phone)
+    const g = key && kind === 'prop' ? sprCache.get(key, () => fn(...a)) : fn(...a);
     if (!g || !g.w) throw new Error(`${kind} provider gave nothing`);
     const transfer = [];
     const out = pack(g, transfer).o;

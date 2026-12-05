@@ -142,33 +142,56 @@ export const FPS_PHONE = 60;
 export const fpsCap = (kind, qs = '') => { const m = /[?&]fps=(\d+)/.exec(qs); return m ? +m[1] : kind === 'phone' || kind === 'tablet' ? FPS_PHONE : 0; };
 export const frameDue = (cap, now, last) => !cap || now - last >= 1000 / cap - 4;
 
-// The frame governor's step (main.js govern, every 2 s in play; Settings' "smooth first" off: none). p75: the drawn frames'
-// 75th percentile (ms), the last two seconds; G its state ({ scale, base, slow, fast, tried, rest, steps, fails, light,
-// lightNo }); canLight: the renderer can light at half size (not already: Low). Returns what it changed: light (1: the
-// lights at half size, 0: full - art2/game/lightgame.js halfX) and/or scale (the sharpness: main.js onResize). Two slow
-// looks running: first the lights at half size - the world is lit at a texel a world pixel whatever the sharpness, so a
-// phone lights as many as a computer, the graphics chip's biggest job, which the sharpness steps never touched (perf,
-// 12-04) - then the sharpness down a notch at a time. A step that didn't help is undone (the lights' not tried again)
-// and the governor rests (a minute, twice as long each time). Six fast looks: the sharpness back up. Lights that helped
-// stay at half size till the page reloads (back and forth, the frames would stutter each time it came back).
-export const GOV_STEP = 0.85, GOV_SLOW_MS = 22, GOV_FAST_MS = 17.5;
-export function governStep(G, p75, nowMs, canLight = true) {
-  const out = {};
+// The lights at half size from the start (art2/game/lightgame.js halfX; engine.js halfLight): on a phone or a tablet. The
+// world is lit at a texel a world pixel whatever the screen: a phone, zoomed out to see as much of the world as a
+// computer does, lights 0.7 to 1.6 million texels a frame for a picture of 0.37 million pixels (the owner's Pixel 7 Pro,
+// 12-04). At half size the lamps and the sun's shadows are worked out once an art pixel - a quarter of that work; each
+// texel is still shaded on its own, so the lighting pass is a fifth less at best (a software chip, 12-05: 72 -> 56 ms),
+// and the picture the same to the eye (test/halflight-gl.test.js). ?lights=full / ?lights=half anywhere, to compare.
+export const lightHalf = (kind, qs = '') => { const m = /[?&]lights=(full|half)\b/.exec(qs); return m ? m[1] === 'half' : kind === 'phone' || kind === 'tablet'; };
+
+// The frame governor's step (main.js govern, every 2 s in play; Settings' "smooth first" off: none). G: its state
+// ({ scale, base, slow, fast, need, tried, rest, steps, fails, light, lightNo, upAt }); m: what the page measured -
+// p75 (the time between the frames drawn in the last 2 s, the 75th percentile, ms), work (the page's own work in a frame
+// over the same frames, ms), loading (art on screen still coming in, or the world's window just moved), canLight (the
+// renderer can light at half size and doesn't yet), after ({ p75, n } of the frames since the last step, 0.4 s on - or
+// null), now (ms). Returns what it changed: light (1: the lights at half size, 0: full - art2/game/lightgame.js halfX)
+// and/or scale (the sharpness: main.js onResize).
+// It acts only when the picture is what holds the frames back: frames slow while the page's own work is under half of
+// their time and nothing is loading. Slow frames the page itself makes (a busy street's sprites, a window swap) are not
+// helped by a smaller picture - on the owner's Pixel 7 Pro, 12-04, the sharpness was cut to 0.8 in the city for nothing:
+// blur, and the frames no faster. Two such looks running: first the lights at half size, then the sharpness down a
+// notch at a time - never below one pixel a CSS pixel (below that the picture is only stretched: the world is lit and
+// drawn at a texel a world pixel whatever the sharpness). A step is judged on the frames drawn after it alone (the
+// record before held the frames from before the step: a step that helped read as no help and was undone); one that
+// didn't help is undone (the lights' not tried again) and the governor rests (a minute, twice as long each time). Fast
+// looks (G.need of them: 6, twice as many each time a step back up didn't hold) bring the sharpness back up. Lights
+// that helped stay at half size till the page reloads.
+export const GOV_STEP = 0.85, GOV_SLOW_MS = 22, GOV_FAST_MS = 17.5, GOV_PAGE = 0.5, GOV_MIN_N = 24;
+export const govFloor = (base) => Math.min(1, Math.max(0.6, 1 / (base || 1)));
+export function governStep(G, m) {
+  const out = {}, now = m.now;
   if (G.tried) {
-    const t = G.tried; G.tried = null;
-    if (p75 > t.before * 0.92) {
+    const t = G.tried, a = m.after;
+    if ((!a || a.n < GOV_MIN_N) && now - t.at < 6000) return out;   // (too few frames since the step to judge it: next look)
+    G.tried = null;
+    if (!a || a.n < 8 || a.p75 > t.before * 0.92) {
       if (t.light) { G.light = 0; G.lightNo = true; out.light = 0; } else out.scale = G.scale = t.scale;
-      G.fails++; G.rest = nowMs + Math.min(600000, 60000 * 2 ** (G.fails - 1));
-      return out;
+      G.fails++; G.rest = now + Math.min(600000, 60000 * 2 ** (G.fails - 1));
     }
+    G.slow = G.fast = 0;
+    return out;
   }
-  const floor = Math.max(0.6, 0.75 / Math.max(0.75, G.base));
-  if (nowMs < G.rest) return out;
-  G.slow = p75 > GOV_SLOW_MS ? G.slow + 1 : 0;
-  G.fast = p75 < GOV_FAST_MS ? G.fast + 1 : 0;
-  if (G.slow >= 2 && !G.light && !G.lightNo && canLight) { G.tried = { light: true, before: p75 }; out.light = G.light = 1; G.slow = 0; G.steps++; }
-  else if (G.slow >= 2 && G.scale > floor + 1e-3) { G.tried = { scale: G.scale, before: p75 }; out.scale = G.scale = Math.max(floor, G.scale * GOV_STEP); G.slow = 0; G.steps++; }
-  else if (G.fast >= 6 && G.scale < 1) { out.scale = G.scale = Math.min(1, G.scale / GOV_STEP); G.fast = 0; }
+  if (now < G.rest) return out;
+  const floor = govFloor(G.base), need = G.need || 6;
+  const slow = m.p75 > GOV_SLOW_MS && !m.loading && m.work < m.p75 * GOV_PAGE;
+  G.slow = slow ? G.slow + 1 : 0;
+  G.fast = m.p75 < GOV_FAST_MS ? G.fast + 1 : 0;
+  if (G.slow >= 2 && !G.light && !G.lightNo && m.canLight) { G.tried = { light: true, before: m.p75, at: now }; out.light = G.light = 1; G.slow = 0; G.steps++; }
+  else if (G.slow >= 2 && G.scale > floor + 1e-3) {
+    if (G.upAt && now - G.upAt < 30000) G.need = Math.min(48, need * 2);   // (the step back up didn't hold: slower to try it again)
+    G.tried = { scale: G.scale, before: m.p75, at: now }; out.scale = G.scale = Math.max(floor, G.scale * GOV_STEP); G.slow = 0; G.steps++;
+  } else if (G.fast >= need && G.scale < 1) { out.scale = G.scale = Math.min(1, G.scale / GOV_STEP); G.fast = 0; G.upAt = now; }
   return out;
 }
 

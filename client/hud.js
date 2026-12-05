@@ -1003,16 +1003,18 @@ function buildMinimap(map) {
   miniLines(g, map);
   return c;
 }
-// a canvas's width on the page (CSS px), kept up to date as it's resized: read each frame it made the browser lay the
-// page out again then and there whenever the HUD had changed (perf, 12-04)
-const CSS_W = new WeakMap();
+// a canvas's width on the page (CSS px), read again only after the browser says its size changed: read each frame it
+// made the browser lay the page out again then and there whenever the HUD had changed (perf, 12-04). The observer only
+// marks it stale - the width is always the canvas's own clientWidth (what the icons were sized by before), never the
+// observer's box (12-05)
+const CSS_W = new WeakMap(), CSS_SEEN = new WeakSet();
+const CSS_OBS = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => { for (const e of es) CSS_W.delete(e.target); }) : null;
 function cssWidth(cv) {
   if (!cv) return 0;
   let w = CSS_W.get(cv);
   if (w === undefined) {
-    CSS_W.set(cv, (w = cv.clientWidth));
-    if (typeof ResizeObserver === 'function') new ResizeObserver((es) => { for (const e of es) CSS_W.set(e.target, e.contentRect.width); }).observe(cv);
-    else CSS_W.delete(cv);   // (no observer: read each time, as before)
+    w = cv.clientWidth;
+    if (CSS_OBS) { CSS_W.set(cv, w); if (!CSS_SEEN.has(cv)) { CSS_SEEN.add(cv); CSS_OBS.observe(cv); } }
   }
   return w;
 }

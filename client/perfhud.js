@@ -40,10 +40,10 @@ function sample(now) {
   const ld = loading();
   if (ld && ldFrom < 0) ldFrom = now;
   else if (!ld && ldFrom >= 0) { spans.push([ldFrom, now]); if (spans.length > 40) spans.shift(); ldFrom = -1; }
-  if (last && now - last < 250) ft[n++ % N] = now - last;
+  if (last && now - last < 250 && !GP.phase) ft[n++ % N] = now - last;
   last = now;
   const d = S && S.drawnAt;
-  if (d && d !== glast) { if (glast && d - glast < 250) gt[gn++ % N] = d - glast; glast = d; }
+  if (d && d !== glast) { if (glast && d - glast < 250 && !GP.phase) gt[gn++ % N] = d - glast; glast = d; gpuProbe(S.art2, now); }   // (the frames of a measurement aren't the game's own pace)
   raf = requestAnimationFrame(sample);
 }
 const f1 = (v) => (v || 0).toFixed(1), f0 = (v) => Math.round(v || 0);
@@ -55,6 +55,95 @@ function cdnSt(w) {
   const P = w.pool, now = performance.now();
   if (P && !P.dead && P.ready && now - cdnAt > 3000) { cdnAt = now; P.request(`xst${now | 0}`, 'stats', {}, -2e6, (r) => { if (r && r.cdn) cdnLast = r.cdn; }); }
   return cdnLast;
+}
+// The graphics chip's time on a frame, measured (12-05): a phone's browser has no timer for it (the "gpu" above is only the
+// page's time handing the frame over). Every 45 s while the readout is on, for 24 frames, the page waits at the end of
+// each frame until the chip has drawn it (a one-pixel read after the renderer's endFrame: the frame's drawing from first
+// command to last pixel) - then for 12 more after each pass (engine.js profile), which says how that splits (each wait
+// costs a little: the split is for its proportions). On a slow chip it stops sooner: 0.7 s, then 0.5 s, with a few
+// frames each. Those frames run slower and are nobody's but the measurement's: the frame record and the governor
+// leave them out (main.js S.probing), the readout's own rates and slow-frame counts too, and the running averages are
+// put back as they were.
+const GP = { at: 0, phase: 0, n: 0, cnt: 0, sum: 0, t0: 0, parts: null, ms: 0, split: '', when: 0, E: null, last: 0, keep: null };
+let pbFrom = -1;
+const pbSpans = [];
+const inProbe = (t) => (pbFrom >= 0 && t >= pbFrom) || pbSpans.some(([a, b]) => t >= a && t <= b + 60);
+const AVG = ['perf', 'perfMax'], AVGW = ['part', 'partMax'];
+function keepAvgs(w) {
+  const k = { fw: S && S.frameWork };
+  for (const n of AVG) if (S && S[n]) k[n] = { ...S[n] };
+  for (const n of AVGW) if (w && w[n]) k[n] = { ...w[n] };
+  return k;
+}
+function probeEnd(E, w, nowMs, done) {
+  if (E) E.profile = false;
+  GP.phase = 0;
+  if (done) GP.at = GP.when = nowMs;
+  const k = GP.keep; GP.keep = null;
+  if (k) {
+    for (const n of AVG) if (S && S[n] && k[n]) Object.assign(S[n], k[n]);
+    for (const n of AVGW) if (w && w[n] && k[n]) Object.assign(w[n], k[n]);
+    if (S && k.fw !== undefined) S.frameWork = k.fw;
+  }
+  if (S) S.probing = false;
+  if (pbFrom >= 0) { pbSpans.push([pbFrom, now0()]); if (pbSpans.length > 12) pbSpans.shift(); pbFrom = -1; }
+}
+function gpuWrap(E) {   // (the wait itself, round this engine's endFrame while a measurement runs)
+  if (GP.E === E) return;
+  GP.E = E; GP.phase = 0;
+  const end = E.endFrame.bind(E), px = new Uint8Array(4);
+  E.endFrame = () => {
+    if (GP.phase !== 1 || !E.inFrame || E.lost) return end();
+    const t0 = performance.now(), gl = E.gl;
+    end();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    GP.last = performance.now() - t0;
+  };
+}
+function gpuProbe(w, nowMs) {
+  const E = w && w.E;
+  if (!E || !w.ready || E.lost || loading()) { if (GP.phase) probeEnd(E, w, nowMs, false); return; }
+  gpuWrap(E);
+  if (!GP.phase) {
+    if (nowMs - GP.at < (GP.when ? 45000 : 6000)) return;
+    GP.keep = keepAvgs(w); GP.phase = 1; GP.n = GP.cnt = 0; GP.sum = 0; GP.t0 = nowMs; pbFrom = now0();
+    if (S) S.probing = true;
+    return;
+  }
+  if (GP.phase === 1) {
+    if (++GP.n > 3) { GP.sum += GP.last; GP.cnt++; }   // (the first few: the wait catching up)
+    if (GP.n >= 24 || (GP.cnt >= 4 && nowMs - GP.t0 > 700)) { GP.ms = GP.sum / GP.cnt; E.profile = true; GP.phase = 2; GP.n = GP.cnt = 0; GP.parts = {}; GP.t0 = nowMs; }
+    return;
+  }
+  if (++GP.n > 2) { GP.cnt++; for (const k in E.timesLast) GP.parts[k] = (GP.parts[k] || 0) + E.timesLast[k]; }
+  if (GP.n >= 12 || (GP.cnt >= 3 && nowMs - GP.t0 > 500)) {
+    const tot = Object.values(GP.parts).reduce((a, b) => a + b, 0) || 1;
+    GP.split = Object.entries(GP.parts).filter(([, v]) => v / tot >= 0.04).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${f0(100 * v / tot)}%`).join(' · ');
+    probeEnd(E, w, nowMs, true);
+  }
+}
+export const _probe = { GP, gpuProbe: (w, t) => gpuProbe(w, t), sprLine: (w, t) => sprLine(w, t), state: (s) => { S = s; } };   // (test/perfprobe.test.js)
+const gpuLine = () => (GP.when ? `graphics chip ${f1(GP.ms)} ms a frame, measured${GP.split ? ` (${GP.split})` : ''}` : 'graphics chip: measuring...');
+// the sprites the workers made lately (the sprite lane's finished jobs: pool.js _finish, its own time on each): how many
+// a second, their time each, and how busy that keeps the lane's workers
+const SM = { at: 0, n: 0, ms: 0, line: '', P: null, cn: 0, cms: 0 };
+function sprLine(w, nowMs) {
+  const P = w && (w.lane || w.pool);
+  if (!P || !P._finish) return SM.line;
+  if (SM.P !== P) { SM.P = P; SM.at = 0; const fin = P._finish.bind(P); P._finish = (job, result, err, ms) => { if (job && job.op === 'sprite' && !err) { SM.cn++; SM.cms += ms || 0; } return fin(job, result, err, ms); }; }
+  if (!SM.at) { SM.at = nowMs; SM.n = SM.cn; SM.ms = SM.cms; return SM.line; }
+  if (nowMs - SM.at < 5000) return SM.line;
+  const dn = SM.cn - SM.n, dms = SM.cms - SM.ms, s = (nowMs - SM.at) / 1000, lanes = P.size || 1;
+  SM.line = `sprites made ${f0(dn / s)}/s · ${dn ? f1(dms / dn) : '-'} ms each · workers ${f0(100 * dms / (s * 1000 * lanes))}% busy`;
+  SM.at = nowMs; SM.n = SM.cn; SM.ms = SM.cms;
+  return SM.line;
+}
+// how hard the device says its processor is pressed (the Compute Pressure API, where the browser has it): nominal, fair,
+// serious, critical - a phone throttling for heat shows here
+let press = '', pressObs = null;
+function pressOn() {
+  if (pressObs || typeof PressureObserver !== 'function') return;
+  try { pressObs = new PressureObserver((rs) => { const r = rs[rs.length - 1]; if (r) press = r.state; }); pressObs.observe('cpu', { sampleInterval: 2000 }).catch(() => { pressObs = null; }); } catch { pressObs = null; }
 }
 // a slow frame's script, by a shorter name (the World v3 window's swap is the city worker's message: boot.js)
 const WHO = { '(drawing)': 'drawing', 'frame@main.js': 'frame', 'event-listener@boot.js': 'window', 'module-script@main.js': 'start' };
@@ -68,22 +157,24 @@ const offRunning = (Q) => { let c = 0; if (Q && Q.byId) for (const j of Q.byId.v
 const avgParts = (w, m) => [...Object.entries(S.perf || {}), ...Object.entries((w && w.part) || {}).map(([k, v]) => [`art.${k}`, v])].filter(([k, v]) => v >= 0.3 && k !== 'art2').sort((a, b) => b[1] - a[1]).slice(0, m).map(([k, v]) => `${k} ${f1(v)}`).join(' · ');
 // what holds the frames back (perf, 12-04): the page's own work per frame against the time between the frames drawn - the
 // page busy most of it, the page; little of it, the graphics chip or the browser's own drawing
+const lightsHalf = (w) => { const L = w && w.E && w.E.light; return !!(L && (L.halfX || (L.T && L.T.half))); };
 const limitOf = (gfps, g50, main) => (!g50 || gfps >= (S.fpsCap || 60) * 0.92 ? 'none' : main >= g50 * 0.65 ? 'the page' : main <= g50 * 0.45 ? 'graphics/browser' : 'both');
 function draw() {
   const lines = [], k = Math.min(n, N), p50 = pct(ft, k, 0.5), p95 = pct(ft, k, 0.95), fps = p50 ? 1000 / p50 : 0;
   const kg = Math.min(gn, N), g50 = pct(gt, kg, 0.5), g95 = pct(gt, kg, 0.95), gfps = g50 ? 1000 / g50 : fps;
-  const main = S.perf ? Object.values(S.perf).reduce((a, b) => a + b, 0) : 0;
+  const main = S.frameWork || (S.perf ? Object.values(S.perf).reduce((a, b) => a + b, 0) : 0);   // (the page's own work in a frame, all of it: main.js frame)
   const w = S.art2;
   spikesNow(w);
   if (!full) {
     lines.push(`fps ${f0(gfps)}${S.fpsCap ? ` (cap ${S.fpsCap}, screen ${f0(fps)})` : ''} · p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms · long ${longN} (${f1(longMs / 1000)} s)`);
-    lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${S.govLight ? ' · lights at half size' : ''}`);
+    lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${lightsHalf(w) ? ' · lights at half size' : ''}`);
     if (w && w.stats) {
       const s = w.stats(), nn = s.n || {}, W = w.warmth ? w.warmth() : null, C = cdnLast, off = offRunning(w.pool);
       lines.push(`art: screen ${W ? `${W.scrHave}/${W.scr}` : '-'} · server ${!C ? '...' : C.off ? 'OFF' : C.paused ? 'PAUSED' : 'on'} · baked here ${nn.here || 0} · sprites late ${s.late && s.late.of ? f0(100 * s.late.frames / s.late.of) : 0}%`);
       lines.push(`jobs: ${mix(w.pool) || 'none'}${w.lane ? ` · lane ${mix(w.lane) || 'none'}` : ''}${off ? ` · called off ${off}` : ''}`);
       cdnSt(w);
     }
+    if (w && w.ready) { const sl = sprLine(w, now0()); lines.push(`chip ${GP.when ? `${f1(GP.ms)} ms${GP.split ? ` (${GP.split.split(' · ')[0]})` : ''}` : '...'}${sl ? ` · ${sl.replace('sprites made ', 'sprites ').replace(' ms each', ' ms').replace(' busy', '')}` : ''}${press ? ` · cpu ${press}` : ''}`); }   // (the graphics chip's measured time a frame and its biggest pass; the sprite workers' load)
     const av = avgParts(w, 4);
     if (av) lines.push(`avg ms: ${av}`);
     if (spikes) lines.push(`worst 5 s: ${spikes.split(' · ').slice(0, 4).join(' · ')}`);
@@ -93,7 +184,7 @@ function draw() {
     return;
   }
   lines.push(`fps ${f0(gfps)} drawn${S.fpsCap ? ` (capped ${S.fpsCap})` : ''} · screen ${f0(fps)} · frame p50 ${f1(kg ? g50 : p50)} p95 ${f1(kg ? g95 : p95)} ms · page ${f1(main)} ms/frame · long tasks ${longN} (${f0(longMs)} ms) · loading ${ldN} (${f0(ldMs)} ms)`);
-  lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${S.govLight ? ' · lights at half size (the graphics chip behind)' : ''}`);
+  lines.push(`limit: ${limitOf(gfps, kg ? g50 : p50, main)}${lightsHalf(w) ? ` · lights at half size${S.govLight ? ' (the graphics chip behind)' : ''}` : ''}`);
   if (w && w.stats) {
     const s = w.stats(), t = s.t || {}, nn = s.n || {}, P = s.pool || {}, E = s.engine || {}, W = w.warmth ? w.warmth() : null;
     const up = nn.chunkUp ? (t.upSum || 0) / nn.chunkUp : 0;
@@ -116,6 +207,8 @@ function draw() {
   lines.push(`canvas ${wc ? `${wc.width}x${wc.height}` : '-'} (overlay ${vc ? `${vc.width}x${vc.height}` : '-'}) for ${innerWidth}x${innerHeight} css @${f1(dpr)} = ${f0(innerWidth * dpr)}x${f0(innerHeight * dpr)} · render ${vc ? f1(vc.width / innerWidth) : '-'}x · ${gfx.preset}`);
   const L = window.CLA && window.CLA.load;
   lines.push(`device ${navigator.hardwareConcurrency || '?'} cores · ${navigator.deviceMemory || '?'} GB · ${L && L.at ? `in ${L.at.warm !== undefined ? f1(L.at.warm / 1000) : '-'} s (waited ${L.ms && L.ms.warm !== undefined ? f1(L.ms.warm / 1000) : '-'}${S.warmEnd ? `, ${S.warmEnd.why}` : ''}) · screen ${L.at.screen !== undefined ? f1(L.at.screen / 1000) : '-'} s` : ''}`);
+  if (w && w.ready) { lines.push(gpuLine()); const sl = sprLine(w, now0()); if (sl) lines.push(sl); }
+  if (press) lines.push(`processor pressure (the device's own word): ${press}`);
   const av = avgParts(w, 6);
   if (av) lines.push(`parts on average (ms): ${av}`);
   if (spikes) lines.push(`worst parts (5 s, ms): ${spikes}`);
@@ -135,7 +228,13 @@ function spikesNow(w) {
 export function show(s, yes = !on) {
   S = s; on = !!yes;
   try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* blocked */ }
-  if (!on) { if (el) el.remove(); el = null; clearInterval(timer); cancelAnimationFrame(raf); if (obs) obs.disconnect(); obs = null; if (loaf) loaf.disconnect(); loaf = null; return on; }
+  if (!on) {
+    if (el) el.remove(); el = null; clearInterval(timer); cancelAnimationFrame(raf); if (obs) obs.disconnect(); obs = null; if (loaf) loaf.disconnect(); loaf = null;
+    if (GP.phase) probeEnd(S && S.art2 && S.art2.E, S && S.art2, now0(), false);   // (a measurement under way: called off)
+    if (pressObs) { try { pressObs.disconnect(); } catch { /* gone */ } pressObs = null; press = ''; }
+    return on;
+  }
+  pressOn(); GP.at = performance.now(); GP.when = 0; SM.at = 0; SM.line = ''; pbSpans.length = 0; pbFrom = -1;
   if (!el) {
     el = document.createElement('pre'); el.id = 'perfhud';
     el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translateX(-50%);z-index:40;margin:0;padding:3px 6px;max-width:calc(100vw - 16px);max-height:70vh;overflow:hidden;white-space:pre-wrap;background:rgba(8,10,16,.66);color:#e8f0c8;font:9px/1.3 ui-monospace,Menlo,monospace;border-radius:4px;pointer-events:auto;cursor:pointer';
@@ -145,12 +244,12 @@ export function show(s, yes = !on) {
     document.body.appendChild(el);
   }
   n = 0; last = 0; gn = 0; glast = 0; longN = 0; longMs = 0; ldN = 0; ldMs = 0; spans.length = 0; ldFrom = -1;
-  try { obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (inLoading(e.startTime)) { ldN++; ldMs += e.duration; } else { longN++; longMs += e.duration; } } }); obs.observe({ type: 'longtask' }); } catch { obs = null; }
+  try { obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (inProbe(e.startTime)) continue; if (inLoading(e.startTime)) { ldN++; ldMs += e.duration; } else { longN++; longMs += e.duration; } } }); obs.observe({ type: 'longtask' }); } catch { obs = null; }
   who.clear();
   try {
     loaf = new PerformanceObserver((l) => {
       for (const e of l.getEntries()) {
-        if (e.duration < 50 || inLoading(e.startTime)) continue;
+        if (e.duration < 50 || inLoading(e.startTime) || inProbe(e.startTime)) continue;
         const add = (k, ms) => { const o = who.get(k) || { ms: 0, n: 0 }; o.ms += ms; o.n++; who.set(k, o); };
         for (const sc of e.scripts || []) if (sc.duration >= 8) add(`${sc.sourceFunctionName || sc.invokerType || '?'}@${(sc.sourceURL || sc.invoker || '?').split('/').pop().split('?')[0]}`, sc.duration);
         if (e.renderStart > 0) add('(drawing)', e.startTime + e.duration - e.renderStart);

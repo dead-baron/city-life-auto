@@ -115,7 +115,7 @@ export const windowRefs = (indexBytes) => readPack(indexBytes).d.refs;
 
 // A moved window goes to the page in parts (perf, 12-04): a message is read all at once on the page's thread, and a city
 // window's lists are 13 MB of objects (~85 ms on a fast computer). The heavy lists first, each with the lists a ref ties
-// to them (shared stays shared), each rail line's points alone, the rest and the layers last (client/winmerge.js).
+// to them (shared stays shared), each rail line's points alone, the rest and the layers last (client/boot.js mergeWindow).
 export const HEAVY = ['rails', 'solidProps', 'buildings', 'propSolid'];
 export function splitWindow(page, refs, heavy = HEAVY) {
   const ks = Object.keys(page), up = new Map(ks.map((k) => [k, k]));

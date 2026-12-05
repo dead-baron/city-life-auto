@@ -5,7 +5,7 @@
 //
 // ---- Engine implementation notes ---------------------------------------------------------------------
 // API (as specified, plus a few extras marked +):
-//   Art2Engine.create(canvas, {quality 0..3, lowMem, profile+, moreChunks+ (slots past the tier's: 8 GB devices)}) -> engine | null (no WebGL2 / MRT / limits)
+//   Art2Engine.create(canvas, {quality 0..3, lowMem, profile+, moreChunks+ (slots past the tier's: 8 GB devices), halfLight+}) -> engine | null (no WebGL2 / MRT / limits)
 //   setQuality(q)  resize(cssW, cssH, dpr)  onContextLost(cb)  stats()  dispose()
 //   hasChunk(cx, cy) (true only for baked chunks)  uploadChunk(cx, cy, g)  setChunkFallback(cx, cy, src)
 //   dropChunk(cx, cy)  chunkKeys() ('cx,cy' of every resident chunk, baked or fallback)
@@ -519,7 +519,7 @@ export class Art2Engine {
   }
   constructor(canvas, gl, opts) {
     this.cv = canvas; this.gl = gl;
-    this.q = clampQ(opts.quality ?? 2); this.lowMem = !!opts.lowMem; this.profile = !!opts.profile; this.more = opts.moreChunks | 0;
+    this.q = clampQ(opts.quality ?? 2); this.lowMem = !!opts.lowMem; this.profile = !!opts.profile; this.more = opts.moreChunks | 0; this.halfLight = !!opts.halfLight;
     this.ap = opts.artPx === 1 ? 1 : ART_PX; this.ctx = CHUNK_PX / this.ap;   // world px per art pixel; chunk texels a side
     this.dpr = 1; this.frameNo = 1; this.inFrame = false; this.lost = false; this.lostCb = null; this.disposed = false;
     // per-frame records, allocated once (grown only if a frame needs more)
@@ -571,7 +571,7 @@ export class Art2Engine {
     this.pPresent = glProgram(gl, TRI_VS, PRESENT_FS, ['p'], { tF: 0 });
     this.pXray = glProgram(gl, XRAY_VS, XRAY_FS, IA, { tA: 3, tB: 4, tS: 6 });
     this.clouds = true; try { this.clouds = localStorage.getItem('cla.clouds') !== '0'; } catch { /* blocked: on */ }
-    this.light = new LightGame(gl, this.vaoTri); this.light.ap = this.ap; this.light.setTier(this.q); this.light.warm();
+    this.light = new LightGame(gl, this.vaoTri); this.light.ap = this.ap; this.light.halfX = this.halfLight; this.light.setTier(this.q); this.light.warm();
     this.tCan = null; this._upCanopy();
     this.slots = []; this.chunks = new Map();
     this.sprites = new Map(); this.atlas = null; this.pages = []; this._allocAtlas();
@@ -1082,7 +1082,7 @@ export class Art2Engine {
   _ensureScene(w, h) {
     if (this.fbScene && w <= this.cw && h <= this.ch) return;
     const gl = this.gl;
-    const cw = Math.min(this.maxTex, Math.max(this.cw, Math.ceil(w * 1.25 / 128) * 128)), ch = Math.min(this.maxTex, Math.max(this.ch, Math.ceil(h * 1.25 / 128) * 128));
+    const cw = Math.min(this.maxTex, Math.max(this.cw, Math.ceil(w / 128) * 128)), ch = Math.min(this.maxTex, Math.max(this.ch, Math.ceil(h / 128) * 128));
     this._freeScene();
     this.tA = glTex(gl, cw, ch, true); this.tB = glTex(gl, cw, ch, false); this.tC = glTex(gl, cw, ch, true);
     this.rbDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rbDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, cw, ch);

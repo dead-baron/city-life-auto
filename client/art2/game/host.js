@@ -68,7 +68,7 @@ import { F_GROUND, F_NOCAST, F_WATER } from '../gbuf.js';
 import { FERRIS, ferrisSite, ferrisCab, balloonRoutes, balloonAt, slideSite, slideRider } from '../../../shared/rides.js';
 import { SPECIES, APOSE } from '../../../shared/fauna.js';
 import { WEAPONS, BLADE_COLORS, hexRgb } from '../../../shared/items.js';
-const BOOM_I = WEAPONS.boomtest.i, BOOM_COL = [1, 0.62, 0.24], BOOM_LIFT = 6, BOOM_SIDE_Y = 0.3;   // (BOOM_SIDE_Y: seen from the side, a figure's two arms are drawn near its middle line - the far and the near hand are not a body's width apart down the screen)   // (BOOM_LIFT: the glow raised in depth only - y and z0 both - so the hand's own arm doesn't cover it)
+const BOOM_I = WEAPONS.boomtest.i, BOOM_COL = [1, 0.62, 0.24], BOOM_LIFT = 6, BOOM_SIDE_Y = 0.3;   // (BOOM_SIDE_Y: from the side the hands are near the figure's middle line; BOOM_LIFT: the glow raised in depth, clear of the arm)
 const BOOM_HANDS = { idle: [2, 8, 12], aim: [12, 3, 24], back: [1, 7, 18], punch: [[5, 4, 23], [12, 3, 25], [16, 2, 25]] };
 // walking and running: each hand swings against its leg as the people's art does (art2/people.js gait: GAIT's stance
 // travel Ss, swing back Sb / forward Sf, stance share duty and arm swing, by gait level walk0-walk3); a run carries the
@@ -419,8 +419,8 @@ const XING0 = { d: 0, b: [0, 0] };
 const extra = () => World2.extra || (World2.extra = import('./hostextra.js'));
 
 // ---- the host -----------------------------------------------------------------------------------------------
-// ---- walk-ins ahead, and the way out (10-16): a walk-in is drawn cut away - no roof, the shop floor - once its chunks
-// are baked that way: seconds on a phone after you step in.
+// ---- walk-ins ahead, and the way out (10-16): a walk-in is drawn cut away (no roof, the shop floor) once its chunks
+// are baked that way.
 //   walkInSoon(S, sp)   the walk-in you're about to go into - one whose door is a few steps off, on foot; or, down, the
 //                       hospital you'll wake up in - for World2._precut to bake cut away into the store ahead
 //   exitHint            inside one while what's on screen of it isn't drawn cut away yet: which way the door is,
@@ -517,7 +517,7 @@ export class World2 {
     if (/[?&]art2nogl\b/.test(location.search)) { World2.lastWhy = 'no WebGL2 (?art2nogl)'; return null; } // (testing: as if there were no WebGL2)
     // the art pixel: 2 world px (the 16-bit look); ?artpx=1 draws the art at full resolution (comparisons)
     const artPx = /[?&]artpx=1\b/.test(location.search) ? 1 : 2;
-    if (E && E.Art2Engine) { try { engine = E.Art2Engine.create(o.canvas, { quality: q, lowMem: !!o.lowMem, artPx, moreChunks: !o.lowMem && ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8 ? 6 : 0 }); } catch (e) { console.error('[art2] engine', e); engine = null; why = String((e && e.message) || e); } if (!engine) why = why || E.Art2Engine.lastWhy || ''; }
+    if (E && E.Art2Engine) { try { engine = E.Art2Engine.create(o.canvas, { quality: q, lowMem: !!o.lowMem, artPx, halfLight: !!o.halfLight, moreChunks: !o.lowMem && ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8 ? 6 : 0 }); } catch (e) { console.error('[art2] engine', e); engine = null; why = String((e && e.message) || e); } if (!engine) why = why || E.Art2Engine.lastWhy || ''; }
     if (!engine && /[?&]art2stub\b/.test(location.search)) { try { engine = new (await extra()).StubEngine(o.canvas); } catch (e) { console.error('[art2] stub', e); } }
     if (!engine) { World2.lastWhy = why || 'WebGL2 is not available'; console.warn('[art2] no engine:', World2.lastWhy); return null; }
     const w = new World2(o, engine, L, q);
@@ -1050,8 +1050,8 @@ export class World2 {
       const L = this.late || (this.late = { frames: 0, of: 0, run: 0, max: 0, moving: 0, movingLate: 0 }), dt = Math.min(0.2, F.dt || 0.016), mv = Math.hypot(v.x, v.y) > 300;
       L.of++; if (mv) L.moving++;
       if (miss) { L.frames++; if (mv) L.movingLate++; L.run += dt; if (L.run > L.max) L.max = L.run; } else L.run = 0;
-      L.now = miss && mv;
-    }
+      L.now = miss && mv; L.miss = miss;
+    } else if (this.late) this.late.miss = false;
     // (the load timeline: the first time nothing on screen is a stand-in any more)
     if (baking && !(this.loadSeen && this.loadSeen.has('screen'))) {
       let missing = 0;

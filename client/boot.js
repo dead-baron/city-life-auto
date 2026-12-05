@@ -110,6 +110,15 @@ async function freshen() {
 // changes), kept under the world's hash when this page's modules are that build's; the worker downloads the game
 // server's region files of it (server/worldcdn.js: its address as main.js works it out, client/config.js) before it
 // builds it (not offline, nor with ?worldcdn=0)
+// A moved World v3 window's parts put back (client/worldwindow.js splitWindow sends the heavy lists each in a message of
+// its own, read in a task of its own): each part's lists into the window's data, then each rail line's points into its
+// line. Here, not a module loaded when the first window moves (12-05): a load that failed once was kept as failed, and
+// no window was ever swapped in again. (test/regionwindow.test.js runs this function's own text.)
+const mergeWindow = (rest, parts) => {
+  for (const d of parts) if (d.railPts === undefined) Object.assign(rest, d);
+  for (const d of parts) { const r = d.railPts !== undefined && rest.rails && rest.rails[d.railPts]; if (r) r.pts = d.pts; }
+  return rest;
+};
 function startWorld() {
   if (typeof Worker === 'undefined') return null;
   const seed = (Number(lsGet(SEED)) >>> 0) || 1337;
@@ -126,12 +135,13 @@ function startWorld() {
       if (m.ok === true) { job.from = m.from; job.ms = m.ms; job.win = m.win || null; res(m.data); }   // (win: World v3's window - the worker stays, moving it: main.js)
       else if (m.ok === false) { rej(new Error(m.error || 'the city could not be built')); w.terminate(); }
       else if ('stored' in m) { job.stored = m.stored; w.terminate(); }
-      else if (m.windowPart) { (job.parts ||= []).push(m.data); job.wm ||= import('./winmerge.js'); }   // (a moved window's heavy lists, each read in its own task: worldwindow.js splitWindow)
-      else if ((m.window || m.windowError) && job.onWindow) {
-        const parts = job.parts || []; job.parts = [];
-        if (!m.parts) job.onWindow(m);
-        else if (parts.length === m.parts) job.wm.then((x) => { x.mergeWindow(m.data, parts); job.onWindow(m); }).catch((err) => console.warn('[world] the window', err));
-        else console.warn(`[world] a window came with ${parts.length} of its ${m.parts} parts`);
+      else if (m.windowPart) (job.parts ||= []).push(m.data);   // (a moved window's heavy lists, each read in its own task: worldwindow.js splitWindow)
+      else if (m.window || m.windowError) {
+        const parts = job.parts || []; job.parts = [];   // (whatever comes of this window, its parts are not the next one's)
+        if (!job.onWindow) return;
+        if (m.parts && parts.length !== m.parts) { console.warn(`[world] a window came with ${parts.length} of its ${m.parts} parts: asked for again`); try { w.postMessage({ full: 1 }); } catch { /* gone */ } return; }
+        if (m.parts) mergeWindow(m.data, parts);
+        job.onWindow(m);
       }
     };
     w.onerror = (e) => { rej(new Error((e && e.message) || 'the city worker failed')); w.terminate(); };

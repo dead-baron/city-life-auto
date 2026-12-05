@@ -10,7 +10,7 @@ export function perfPayload(c, stage) {
   const { S, LOAD, W, H, DPR, GOV, gfx, getDevice, framePct } = c, d = getDevice();
   const base = {
     kind: d.kind, gpu: (d.gpu || '').slice(0, 80), ua: navigator.userAgent.slice(0, 160), cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0,
-    preset: gfx.preset, w: W, h: H, dpr: +DPR.toFixed(2), scale: +GOV.scale.toFixed(2), steps: GOV.steps, halfLight: GOV.light || 0,
+    preset: gfx.preset, w: W, h: H, dpr: +DPR.toFixed(2), scale: +GOV.scale.toFixed(2), steps: GOV.steps, halfLight: GOV.light ? 1 : S.art2 && S.art2.E && S.art2.E.light && (S.art2.E.light.halfX || (S.art2.E.light.T && S.art2.E.light.T.half)) ? 2 : 0,   // (1: the governor's step, 2: this device's from the start)
   };
   if (stage === 'play') {
     const a2 = S.art2.stats(), L = a2.late || {};

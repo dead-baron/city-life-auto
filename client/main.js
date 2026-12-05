@@ -63,7 +63,7 @@ import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShado
 import { registerNewProps } from './render/newprops.js';
 import { LOW_MEM, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
-import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue } from './gfx.js';
+import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue, lightHalf } from './gfx.js';
 initGfx();
 import { registerCountryProps, COUNTRY_TALL, GROW as COUNTRY_GROW, drawWires, drawCountryEmissive, countryLightY } from './render/country.js';
 import { lightOf, GLOW_COLS } from '../shared/lights.js';   // lights to carry (#359): each light's beam, reach and colour
@@ -1438,6 +1438,7 @@ function windowNotServers(m) {
 }
 function swapWorld(m, wid = 0, T = {}) {   // (wid: the bake workers have this window from the city worker already - pool.js linkWindows; T: ms by step)
   let t = performance.now();
+  S.swapAt = t;   // (the frames round a swap say nothing of the picture's cost: govern)
   const mk = (k) => { const n = performance.now(); T[k] = n - t; t = n; };
   const old = S.map;
   old.props.forEach((p, i) => { const q = m.props[i]; if (!q) return; if (p.broken) q.broken = p.broken; if (p.lit0 !== undefined) { q.lit0 = p.lit0; q.lit = p.lit; } });
@@ -1517,7 +1518,7 @@ async function startArt2(map) {
   // (a city read back from this browser's copy is read by the bake workers themselves: no copy sent from here)
   const worldKey = S.mapFrom === 'cache' && window.CLA_WORLD ? window.CLA_WORLD.key : null;
   // (offline practice: no chunks kept or read back - its city is today's world, CLA_ART_KEY the online world's art: World v3's)
-  try { w = await mod.World2.create({ S, map, canvas: worldCv, gfx, lowMem: LOW_MEM, api, onFail: art2Failed, worldKey, cityWorker: () => (S.win && window.CLA_WORLD && window.CLA_WORLD.worker) || null, artKey: (!S.practice && window.CLA_ART_KEY) || null, artCdn: artCdnBase() }); } catch (e) { console.error('[art2]', e); w = null; }
+  try { w = await mod.World2.create({ S, map, canvas: worldCv, gfx, lowMem: LOW_MEM, halfLight: lightHalfDevice(), api, onFail: art2Failed, worldKey, cityWorker: () => (S.win && window.CLA_WORLD && window.CLA_WORLD.worker) || null, artKey: (!S.practice && window.CLA_ART_KEY) || null, artCdn: artCdnBase() }); } catch (e) { console.error('[art2]', e); w = null; }
   if (token !== S.art2Token || S.map !== map) { if (w) w.dispose(); return; }
   if (!w) { art2Failed(mod.World2.lastWhy || 'WebGL2 is not available'); return; }
   S.art2 = w; S.art2At = performance.now();
@@ -2917,8 +2918,8 @@ $('radar').addEventListener('touchstart', (e) => { e.preventDefault(); if (S.pla
 // Rendering
 let W = 0, H = 0, DPR = 1;
 // (the frame record and the sharpness governor: see "smooth first" below - declared here, onResize reads GOV)
-const FR = { t: new Float32Array(240), n: 0 };
-const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, tried: null, rest: 0, steps: 0, fails: 0, light: 0, lightNo: false };
+const FR = { t: new Float32Array(240), at: new Float64Array(240), w: new Float32Array(240), n: 0, cur: -1 };   // (each frame drawn: the time since the one before, when, and the page's own work in it - ms)
+const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, need: 6, tried: null, rest: 0, steps: 0, fails: 0, light: 0, lightNo: false, upAt: 0 };
 // a desktop's screens scale with the window (style.css --zk: zoom on the panels): 1.25 at 768 px tall, 1.6 at 1080
 function uiScale(w, h) { return Math.round(Math.min(1.6, Math.max(1, Math.min(h / 615, w / 1090))) * 20) / 20; }
 function onResize() {
@@ -2969,17 +2970,28 @@ try {
   if (was && Date.now() - was.at < 60000) { sessionStorage.removeItem('cla.gfxLost'); setTimeout(() => S.hud && S.hud.toast(`Graphics were lowered to ${PRESET_NAMES[gfx.preset]} after the screen lost its graphics memory (Settings to change).`, 'info'), 4000); }
 } catch { /* blocked */ }
 
-// ---- smooth first: adaptive sharpness - the render size steps down 15% at a time (never below 60% of the setting, or
-// 0.75) while the frame rate can't hold, and back up when there's room; a step that doesn't help is undone and waits a
-// minute before trying again (two, four... ten). Settings → "Keep it smooth" turns it off.
-function frameRecord(dtMs) { FR.t[FR.n++ % 240] = dtMs; }
-// the lights at half size (art2/game/lightgame.js halfX) or not (gfx.js governStep)
-function govLight(on) { const L = S.art2 && S.art2.E && S.art2.E.light; if (L) L.halfX = !!on; S.govLight = on ? 1 : 0; }
+// ---- smooth first: when the picture is what holds the frames back (gfx.js governStep: slow frames while the page's own
+// work is under half of their time and no art is loading) the lights go to half size, then the render size steps down
+// 15% at a time (never below a pixel a CSS pixel), and back up when there's room; a step that doesn't help is undone and
+// waits a minute before trying again (two, four... ten). Settings → "Keep it smooth" turns it off.
+function frameRecord(dtMs, nowMs) { const i = FR.n++ % 240; FR.t[i] = dtMs; FR.at[i] = nowMs; FR.w[i] = 0; FR.cur = i; }
+// the lights at half size (art2/game/lightgame.js halfX) or not: the governor's step (gfx.js governStep). A phone's or a
+// tablet's are at half size from the start (lightHalfDevice below; the renderer is made that way: engine.js halfLight)
+function lightHalfDevice() { return lightHalf(getDevice().kind, location.search); }
+function govLight(on) { const L = S.art2 && S.art2.E && S.art2.E.light; if (L) L.halfX = !!on || lightHalfDevice(); S.govLight = on ? 1 : 0; }
 function framePct(p, last = 240) {   // the p-th percentile of the last frames (ms)
   const n = Math.min(FR.n, 240, last), a = [];
   for (let i = 0; i < n; i++) a.push(FR.t[(FR.n - 1 - i) % 240]);
   a.sort((x, y) => x - y);
   return n ? a[Math.min(n - 1, Math.floor(n * p))] : 0;
+}
+// the frames drawn since sinceMs (the last 240 at most): how many, the p-th percentile of the time between them and of
+// the page's own work in each (ms)
+function framesSince(p, sinceMs) {
+  const N = Math.min(FR.n, 240), a = [], w = [];
+  for (let i = 0; i < N; i++) { const j = (FR.n - 1 - i) % 240; if (FR.at[j] < sinceMs) break; a.push(FR.t[j]); w.push(FR.w[j]); }
+  const n = a.length, at = (v) => (n ? v.sort((x, y) => x - y)[Math.min(n - 1, Math.floor(n * p))] : 0);
+  return { n, p75: at(a), work: at(w) };
 }
 function govern(nowMs) {
   if (nowMs < GOV.next) return;
@@ -2987,7 +2999,9 @@ function govern(nowMs) {
   if (!S.playing || !S.art2 || !S.art2.ready || document.hidden || settings.smooth === false || LOAD.at.screen === undefined || nowMs - LOAD.at.screen < 6000) { GOV.slow = GOV.fast = 0; return; }
   const L = S.art2.E && S.art2.E.light;
   if (GOV.light && !(L && L.halfX)) GOV.light = S.govLight = 0;   // (a new renderer: full lights)
-  const r = governStep(GOV, framePct(0.75, 120), nowMs, !!L && !(L.T && L.T.half));   // (the last two seconds or so: gfx.js)
+  const now2 = framesSince(0.75, nowMs - 2000), tr = GOV.tried;
+  const r = governStep(GOV, { now: nowMs, p75: now2.p75, work: now2.work, canLight: !!L && !(L.T && L.T.half) && !L.halfX,
+    loading: !!(S.art2.late && S.art2.late.miss) || nowMs - (S.swapAt || -1e9) < 4000, after: tr ? framesSince(0.75, tr.at + 400) : null });
   if (r.light !== undefined) govLight(r.light);
   if (r.scale !== undefined) onResize();
 }
@@ -3275,7 +3289,14 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, pingAt = 0;
 const FPS = { base: -1, cap: 0, last: 0 };
 function frame(nowMs) {
   if (FPS.base < 0) FPS.base = FPS.cap = fpsCap(getDevice().kind, location.search);
-  if (frameDue(FPS.cap, nowMs, FPS.last)) { FPS.last = S.drawnAt = nowMs; S.fpsCap = FPS.cap; try { frameBody(nowMs); } catch (e) { reportError('frame', e); } }
+  if (frameDue(FPS.cap, nowMs, FPS.last)) {
+    FPS.last = S.drawnAt = nowMs; S.fpsCap = FPS.cap; FR.cur = -1;
+    const t0 = performance.now();
+    try { frameBody(nowMs); } catch (e) { reportError('frame', e); }
+    const wk = performance.now() - t0;
+    if (FR.cur >= 0) FR.w[FR.cur] = wk;
+    if (!S.probing) S.frameWork = (S.frameWork || wk) * 0.95 + wk * 0.05;   // (the page's own work in a frame, all of it: the readout's "page"; S.probing: the readout's frames with a wait in them - perfhud.js - are not the game's)
+  }
   if (!CAP) requestAnimationFrame(frame);
 }
 // The capture (tools/capture.mjs; ?capture in the address): no frames of its own - the driver steps them, each at its
@@ -3289,7 +3310,7 @@ if (CAP) {
 let shopSol = null, shopSolP = null;   // (client/shopsolids.js, loaded on the first frame in the world)
 function frameBody(nowMs) {
   diagFrame(nowMs - last);
-  if (nowMs - last < 250) frameRecord(nowMs - last);   // (not the gap after the tab was hidden)
+  if (nowMs - last < 250 && !S.probing) frameRecord(nowMs - last, nowMs);   // (not the gap after the tab was hidden, nor the readout's measuring frames)
   govern(nowMs); perfReport(nowMs);
   const dt = Math.min(0.1, (nowMs - last) / 1000);
   last = nowMs;
