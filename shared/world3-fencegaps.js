@@ -188,6 +188,32 @@ export function fenceGaps3(m, log = false) {
       if (cutAt(id, s.x0 + ux * mid, s.y0 + uy * mid)) { out.paths++; if (out.at) out.at.push(['path', t, Math.round(s.x0 + ux * mid), Math.round(s.y0 + uy * mid), s.src]); break; }
     }
   }
+  // ---- the drives a fence runs across ---------------------------------------------------------------------------
+  // (the owner, 12-04: Greenfield Park's railings ran on across Park West Motors' drive - "We dont need a fence like this
+  // blocking the road to this area do we?" - the used lot was laid after this pass; it runs again at the end now)
+  // A stretch of fence over a car park's or a road's ground 1-6 tiles long, other ground either side of it along the
+  // fence, the way going on across it on both sides (the street's pavement one side, the drive the other): the whole
+  // stretch opened, and a little more.
+  const WAYS = new Set([T.ROAD, T.LOT]), ON_WAY = new Set([T.ROAD, T.LOT, T.SIDEWALK]);
+  for (let id = 0; id < segs.length; id++) {
+    const s = segs[id];
+    if (s.dead) continue;
+    const L = Math.sqrt((s.x1 - s.x0) * (s.x1 - s.x0) + (s.y1 - s.y0) * (s.y1 - s.y0));
+    if (L < 16) continue;
+    const ux = (s.x1 - s.x0) / L, uy = (s.y1 - s.y0) / L, nx = -uy, ny = ux;
+    const way = (w) => { const x = s.x0 + ux * w, y = s.y0 + uy * w, a = tileAt(x + nx * 40, y + ny * 40), b = tileAt(x - nx * 40, y - ny * 40); return WAYS.has(tileAt(x, y)) && ON_WAY.has(a) && ON_WAY.has(b) && (WAYS.has(a) || WAYS.has(b)); };
+    let w0 = -1;
+    for (let w = 0; w <= L + 8; w += 8) {
+      const on = w <= L && way(w);
+      if (on && w0 < 0) w0 = w;
+      if (on || w0 < 0) continue;
+      const run = w - w0, mid = w0 + run / 2;
+      w0 = -1;
+      if (run < 24 || run > DRIVE_MAX || w - run <= 0 || w > L) continue;
+      if (cutAt(id, s.x0 + ux * mid, s.y0 + uy * mid, run + 24)) { out.drives = (out.drives || 0) + 1; if (out.at) out.at.push(['drive', run, Math.round(s.x0 + ux * mid), Math.round(s.y0 + uy * mid), s.src]); break; }
+    }
+  }
   if (!out.at) delete out.at;
   return out;
 }
+const DRIVE_MAX = 6 * TILE;

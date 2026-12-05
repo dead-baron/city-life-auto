@@ -74,6 +74,19 @@ const PAD_OK = new Set([T.PLAZA, T.LOT, T.GRASS, T.SIDEWALK, T.DIRT, T.SAND, T.F
 // a hospital's yard pad: never on the pavement (the audit's heliOffPad: "clear of the pavement"), looked for a little
 // further out (HOSP_PAD_R)
 const PAD_YARD = new Set([T.PLAZA, T.LOT, T.GRASS, T.DIRT, T.SAND, T.FIELD]), PAD_GREEN = new Set([T.PLAZA, T.GRASS, T.DIRT, T.FIELD]), HOSP_PAD_R = 900;
+export const POST_PAD_R = 12 * TILE;   // (a post out in the wild: its pad beside it, or none)
+// a place you wake up at (m.hospitals' h): its map point and its building
+export function hospitalAt(m, h) {
+  const poi = (m.pois || [])[h.id];
+  return { poi, b: poi && poi.b !== undefined && poi.b >= 0 ? m.buildings[poi.b] : m.buildingAtPx ? m.buildingAtPx(h.x, h.y - 60) : null };
+}
+// whether it has a helipad of its own on the ground: 'big' a hospital's own building (kind 'hospital', whatever it's
+// called), 'wild' a post out in the wild with a building of its own (a ranger or first-aid station: poi.own), else null
+// (a clinic in a town's storefront: its roof pad only; a post that's only a lifeguard tower - 12-04)
+export function padKind(m, h) {
+  const { poi, b } = hospitalAt(m, h);
+  return !b ? null : b.kind === 'hospital' ? 'big' : poi && poi.own ? 'wild' : null;
+}
 function clearPad(m, x, y, r, avoid, ok = PAD_OK) {
   if (avoid) for (const a of avoid) if (x + r > a.x && x - r < a.x + a.w && y + r > a.y && y - r < a.y + a.h) return false;   // (never on a runway)
   const t0x = Math.floor((x - r) / TILE), t1x = Math.floor((x + r) / TILE), t0y = Math.floor((y - r) / TILE), t1y = Math.floor((y + r) / TILE);
@@ -137,15 +150,22 @@ export function airPads(m) {
   if (pd) { const sp = findPadSpot(m, pd.x, pd.y + 120, PAD_R, 700); if (sp) pads.push({ x: sp.x, y: sp.y, kind: 'police', name: `${pd.label || 'Police HQ'} helipad`, roof: false, alt: 0 }); }
   // the hospitals: a pad on the roof (the next wave lands rescues there) and one in the yard
   for (const h of m.hospitals || []) {
-    const poi = (m.pois || [])[h.id], b = poi && poi.b !== undefined && poi.b >= 0 ? m.buildings[poi.b] : m.buildingAtPx(h.x, h.y - 60);
+    const { b } = hospitalAt(m, h);
     if (b) pads.push({ x: (b.tx + b.tw / 2) * TILE, y: (b.ty + b.th / 2) * TILE, kind: 'hospital', name: `${h.name} roof pad`, roof: true, alt: 0, b: b.id });
     // (its own ground: a lawn or paving clear of the car park's bays and the cars parked there - the owner, 12-02: "this
     // helicopter should not be parked in the parking lot outside this hospital like this. it should be on its own landing
     // pad"; the art paints the pad where it is - client/art2/game/statics.js addPads. A car park only if nothing else is near)
-    const near = (q, R) => Math.abs(q.x - h.x) < HOSP_PAD_R + R && Math.abs(q.y - h.y) < HOSP_PAD_R + R;
+    // Only a hospital's own building (kind 'hospital', whatever it's called) has grounds for one, and a post out in the
+    // wild (a ranger or first-aid station of its own: poi.own) one beside it; a clinic in a town's storefront keeps its
+    // roof pad, a post that's only a lifeguard tower none (the owner, 12-04: a painted pad on the lawn by Tiki Point, next
+    // to a first-aid post - "What happened here?"; 31 painted -> 18)
+    const pk = padKind(m, h);
+    if (!pk) continue;
+    const R = pk === 'big' ? HOSP_PAD_R : POST_PAD_R;
+    const near = (q, r) => Math.abs(q.x - h.x) < R + r && Math.abs(q.y - h.y) < R + r;
     const keepOff = [...(m.stalls || []).filter((q) => q && near(q, 200)).map((q) => ({ x: q.x - 24, y: q.y - 24, w: q.w + 48, h: q.h + 48 })),
       ...(m.parking || []).filter((q) => q && near(q, 200)).map((q) => ({ x: q.x - 90, y: q.y - 90, w: 180, h: 180 }))];
-    const sp = findPadSpot(m, h.x, h.y + 80, PAD_R, HOSP_PAD_R, keepOff, PAD_GREEN) || findPadSpot(m, h.x, h.y + 80, PAD_R, HOSP_PAD_R, keepOff, PAD_YARD) || findPadSpot(m, h.x, h.y + 80, PAD_R, HOSP_PAD_R, null, PAD_YARD);
+    const sp = findPadSpot(m, h.x, h.y + 80, PAD_R, R, keepOff, PAD_GREEN) || findPadSpot(m, h.x, h.y + 80, PAD_R, R, keepOff, PAD_YARD) || findPadSpot(m, h.x, h.y + 80, PAD_R, R, null, PAD_YARD);
     if (sp) pads.push({ x: sp.x, y: sp.y, kind: 'hospital', name: `${h.name} helipad`, roof: false, alt: 0 });
   }
   return { pads, strips, aprons };

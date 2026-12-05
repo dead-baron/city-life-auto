@@ -49,8 +49,8 @@ export function buildLevels(m) {
       });
     }
   }
-  // (World v3's El: its stations' platforms, stair flights and landings - people only: a vehicle never climbs them, nor
-  // a passer-by who didn't mean to (levelStep); m.el.foot: shared/world3-rail.js elFurniture)
+  // (the El's and the stations' footbridges' platforms, flights, landings and spans - people only, never a passer-by
+  // who didn't mean to: levelStep; m.el.foot: world3-rail.js)
   for (const f of (m.el && m.el.foot) || []) {
     const len = Math.hypot(f.bx - f.ax, f.by - f.ay);
     if (len < 0.5) continue;
@@ -126,9 +126,12 @@ export function levelStep(m, s, r, breaker = false) {
     let nz = 0;
     for (const i of near) {
       const sg = L.segs[i];
-      if (!sg || !sg.ramp || (sg.foot && (breaker || (s.npc && !s.npc.climb)))) continue;   // (the El's stairs: people on foot - not the NPCs milling past)
+      if (!sg || !sg.ramp) continue;
       const p = probe(sg, s.x, s.y);
-      if (p.d <= sg.hw - 2 && p.z <= GROUND_Z + 0.08 && p.z > nz && (z > 0.02 || p.z < 0.2)) nz = p.z;
+      // (a flight is solid from the side off the ground: up it from its foot - 12-04)
+      if (sg.foot && !breaker && z <= 0.02 && p.z > GROUND_Z + 0.08 && p.d < sg.hw + r && p.d > 1e-6) { const k = (sg.hw + r) / p.d; s.x = p.qx + p.dx * k; s.y = p.qy + p.dy * k; continue; }
+      if (sg.foot && (breaker || (s.npc && !s.npc.climb))) continue;   // (the El's stairs: people on foot - not the NPCs milling past)
+      if (p.d <= sg.hw - 2 && (p.z <= GROUND_Z + 0.08 || (sg.foot && z > 0.02 && p.z - z < 0.2)) && p.z > nz && (z > 0.02 || p.z < 0.2)) nz = p.z;
     }
     s.lz = nz;
     return 0;

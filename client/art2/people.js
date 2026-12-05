@@ -14,24 +14,7 @@
 //   opt: { held: items.js kind (overrides app.held), tight: crop to the figure (otherwise the classic 36 x 50
 //          box with the feet on row 47, grown when a pose needs more), lineLen: fishing line length (px; default:
 //          down to the anchor's level), debug: colour each primitive flat (a development aid) }
-// app: { skin 0-5, build 0 slim | 1 average | 2 heavy | 3 tall, body {h, w, limb, belly, muscle} (overrides build),
-//   fem, hair {style, color}, beard 'short'|'full'|'stubble', top {kind, color, color2, pattern, tie}, bottom {kind, color},
-//   shoes (colour), shoeKind, hat {kind, color}, glasses 'sun'|'round', mask, bandana (colour), chain, carry, held,
-//   back 'backpack', backColor, gloves (colour), tattoo, seed }
-// The look system (shared/look.js lookArt) adds: skin 0-15, age 0-5 (posture), face {shape, eyes, eyeColor, brows, nose,
-//   lips, freckles, mole, dimples}, makeup {kind, color}, tattoo (bits: 1 arms 2 legs 4 neck 8 chest 16 face), piercings
-//   (bits: 1 ears 2 nose 4 brow 8 lip), scar 1-5, top {inner, trim, sleeve, len, pattern: stripes check camo floral tiedye},
-//   bottom {len, trim}, shoeTrim, bootTall, hiTop, hat.plain, glasses 'goggles'|'patch'|'domino' (+ lens, glassColor, glassForm avi wrap half),
-//   mask (+ maskTrim: a ski mask; a mask hides the hair), medmask, jewel {chain, choker, ear, watch, bangles, color}, chain
-//   (colour), bagColor, bagSmall, beltBag; more hair (undercut fade mullet topknot pixie twinbuns pigtails braid curlylong
-//   shag cornrows curtains halfup) and beards (long goatee moustache handlebar chinstrap chops soul vandyke).
-//   hair: spiky short buzz bald afro long wavy pony bun braids dreads mohawk slick curly bob
-//   tops: tee tank polo shirt hoodie jacket suit leather puffer flannel hawaiian vest hivis uniform tactical scrubs
-//         apron overalls tracksuit jersey coat cardigan dress fur none bikini swimsuit towel
-//   bottoms: jeans pants cargo shorts skirt track leggings trunks bikini towel none
-//   shoeKind: sneaker shoe boot heel sandal barefoot (else from the colour)
-//   hats: cap trucker police beanie bucket sunhat cowboy fedora hard helmet bandana headband hood
-//   carry: briefcase bag purse toolbag shopping coffee phone cane board, or any items.js kind (held)
+// app: the look's fields (skin, build, hair, top, bottom, hat ... - and what shared/look.js lookArt adds), every kind by name: docs/characters/APP.md
 // Undressed bodies (a 'none' bottom, or a 'none' top on a woman) get a pixelated mosaic, the Sims' way, over the
 // private areas only, for everyone. Adults only.
 // Dither and texture patterns are anchored to the feet, so they hold still from frame to frame.
@@ -1809,45 +1792,12 @@ const GLS = { founder: '11G21L12L22L01F02F31F32F10F20F13F23F', sun: '11G01F21F12
   frames: '00F20F01F21F02F22F11E', 'frames+': '10F12F', browline: '00F10F20F21T12T11E', rimless: '11E21W01W', roundsun: '10F01F21F12F11G',
   goggles: '00F10F20F01L11G21L31F02F12F22F', swim: '01F11G21F', safety: '00F10F20F01C11E21C', monocle: '10F01F21F12F11G22F23F', patch: '10F11F21F12F', domino: '01F21F31F10F20F12F11K' };
 export const CLOSE = { SA, CA, NOSE, WHITE, LASH, hexRgb, lum };   // (for client/art2/peopleclose.js)
-function render(fig, P, S, X, D, A, opt) {
-  const prims = fig.prims;
-  // extent: every primitive's bounding circle on screen, the held item, the classic box
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  const grow = (sx, sy, r) => { x0 = Math.min(x0, sx - r); y0 = Math.min(y0, sy - r); x1 = Math.max(x1, sx + r); y1 = Math.max(y1, sy + r); };
-  for (const p of prims) grow(p.bc[0], p.bc[1] * SA - p.bc[2] * CA, p.br + 2);
-  let IT = null;
-  if (P.item && ITEMS[P.item.kind]) {
-    const it = P.item, grip = X.pt(it.hand === 'L' ? S.haL : S.haR), ID = ITEMS[it.kind];
-    IT = { kind: it.kind, grip, axis: X.dir(it.axis), vdir: X.dir(it.vdir), ID };
-    // the item's own extent along its axis, its profile at most hs * vk / CA px either side (see heldItem)
-    const [u0, u1, va] = itemSpan(it.kind), hs = ID.hs * (ITEM_SCALE[ICLS[it.kind]] || 1.04) * (PL && PL.itemK || 1), vk = ID.vk || 1, gy = grip[1] * SA - grip[2] * CA;
-    const ux = ID.bill ? hs : IT.axis[0] * hs, uy = ID.bill ? 0 : (IT.axis[1] * SA - IT.axis[2] * CA) * hs, r = va * hs * vk / (ID.bill ? 1 : CA) + 2;
-    grow(grip[0] + ux * u0, gy + uy * u0, r); grow(grip[0] + ux * u1, gy + uy * u1, r);
-    if (ID.tip && P.line) {   // the fishing line down from the tip
-      const tx = grip[0] + ux * ID.tip[0], ty = gy + uy * ID.tip[0], tz = grip[2] + (ID.bill ? 0 : IT.axis[2] * ID.tip[0] * hs);
-      grow(tx, ty + (P.line > 0 ? P.line : Math.max(6, tz * CA + 1)) + 4, 4);   // (the float hangs 6 px below)
-    }
-  }
-  if (P.water) grow(0, 0, 16);
-  if (!opt.tight && !opt.region) { x0 = Math.min(x0, -18); x1 = Math.max(x1, 18); y0 = Math.min(y0, -47); y1 = Math.max(y1, 3); }
-  // the creator's close-ups (opt.region 'head': the head and shoulders only - a thumbnail costs a fraction of a figure)
-  // ('face': just the face, for the feature thumbnails; or a box [x0, y0, x1, y1] in world px round the head's centre)
-  const RB = opt.region === 'head' ? [-17, -23, 17, 17] : opt.region === 'face' ? [-11, -2, 11, 13] : Array.isArray(opt.region) ? opt.region : null;   // (the third pass's bigger heads: 1.36x)
-  if (RB && fig.head >= 0) {
-    const hc = prims[fig.head].c, hx = hc[0], hy = hc[1] * SA - hc[2] * CA;
-    x0 = Math.max(x0, hx + RB[0]); x1 = Math.min(x1, hx + RB[2]); y0 = Math.max(y0, hy + RB[1]); y1 = Math.min(y1, hy + RB[3]);
-  }
-  if (PL && PL.ol) { x0 -= 2; y0 -= 2; x1 += 2; y1 += 2; }   // (room for the outline on the art grid, below)
-  x0 = Math.floor(x0); y0 = Math.floor(y0); x1 = Math.ceil(x1); y1 = Math.ceil(y1);
-  // R: pixels per world px. 1 in the game (and the creator, which shows the game's own sprite); a close render (tools,
-  // tests) casts R x R rays per world px - the same shapes, light and materials, finer - and, given opt.closeFace
-  // (client/art2/peopleclose.js), draws the face with real eyes, brows, a nose and lips
-  const R = opt.res > 1 ? Math.min(8, opt.res | 0) : 1, iR = 1 / R;
-  const w = Math.min(200 * R, (x1 - x0) * R), h = Math.min(200 * R, (y1 - y0) * R), AX = -x0 * R, AY = -y0 * R, n = w * h;
-  scratch(n);
-  NEAR.fill(-1e9, 0, n); PID.fill(-1, 0, n); NOO.fill(0, 0, n); LN.fill(0, 0, n); AO.fill(0, 0, n); FL.fill(0, 0, n); EM.fill(null, 0, n); MTL.fill(0, 0, n); LG.fill(0, 0, n);
-  const RMP = [], SPAIR = new Map(); let SV = null, SRI = null;   // (the ramps by number; where a stripe could be: how far along its part, and the stripe's ramp)
-  const MID = new Map();   // (each material's ramp, numbered: what a pixel is made of - the outline pass's tidy-up reads it)
+// render() draws a figure in stages, each a function of its own (12-05; the DEVLOG): one function of 530 lines was
+// compiled again, whole, each time a look took a new path through it - the browser's compile threads cost a phone more
+// than the drawing. What a stage makes for the stages after it comes back through the O_ slots; a stage that grows gets
+// cut again (test/peoplestages.test.js).
+let O_SV = null, O_SRI = null, O_OL = null, O_BS = null, O_BC = null, O_BN = null;
+function castPrims(prims, R, iR, w, h, AX, AY) {
   // 1. ray-cast every primitive into the depth buffer
   const smaxOf = (p) => p.bc[1] * CA + p.bc[2] * SA + p.br;          // the nearest any of a primitive's points can be
   const order = prims.map((p, k) => k).sort((a, b) => smaxOf(prims[b]) - smaxOf(prims[a]) || a - b);   // front to back
@@ -1869,9 +1819,8 @@ function render(fig, P, S, X, D, A, opt) {
       }
     }
   }
-  // (the polish pass: a ball of which only a pixel or a sliver shows from behind the body - a speck of orange at the hip - isn't
-  // drawn: the figure is cast again without it)
-  if (PL && !fig.ballOff) { const bi = prims.findIndex((p) => p.ball); if (bi >= 0) { let c = 0; for (let i = 0; i < n; i++) if (PID[i] === bi) c++; if (c > 0 && c < 32 * R * R) { prims[bi].clip = () => false; fig.ballOff = 1; return render(fig, P, S, X, D, A, opt); } } }
+}
+function blurHead(fig, R, w, h, n) {
   // 1b. close up, the head and the jaw are one smooth surface: their normals are blurred together (a box R px wide,
   // across then down) so the jaw's edge doesn't show as a ring round the face
   if (R > 1 && fig.head >= 0) {
@@ -1895,6 +1844,8 @@ function render(fig, P, S, X, D, A, opt) {
       }
     }
   }
+}
+function creases(w, h) {
   // 2. creases: pixels with something much nearer right beside them
   const nearer = (i, j) => (PID[j] >= 0 && PID[j] !== PID[i] && NEAR[j] - NEAR[i] > 2.2 ? 1 : 0);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -1902,6 +1853,8 @@ function render(fig, P, S, X, D, A, opt) {
     const c = nearer(i, i - 1) + nearer(i, i + 1) + nearer(i, i - w) + nearer(i, i + w) + nearer(i, i - w - 1) + nearer(i, i - w + 1);
     AO[i] = c > 4 ? 0.3 : c * 0.07;
   }
+}
+function shadePx(fig, opt, prims, R, iR, w, h, AX, AY, n, RMP, SPAIR, SV, SRI, MID) {
   // 3. shade
   const OCW = Math.ceil(w / R) + 1, OCK = R > 1 ? new Int16Array(OCW * (Math.ceil(h / R) + 1)) : null, OCV = R > 1 ? new Uint8Array(OCK.length) : null;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -1934,14 +1887,9 @@ function render(fig, P, S, X, D, A, opt) {
     CR[i] = c[0]; CG[i] = c[1]; CB[i] = c[2]; ZW[i] = Q.Z; EM[i] = Q.e;
     if (opt.debug) { const hh = hash(k, 1, 77), part = p.part; CR[i] = 60 + hash(k, 2, 5) * 195; CG[i] = 60 + hh * 195; CB[i] = part === 'head' ? 255 : 60 + hash(k, 3, 9) * 120; }
   }
-  // 4. the held item, depth-tested against the body
-  if (IT && R === 1) heldItem(IT, P, w, h, AX, AY, opt);   // (the creator's close renders show no held item)
-  // 5. the face, stamped through the head's frame
-  if (fig.head >= 0) { if (R === 1) face(fig, P, A, D, w, h, AX, AY); else if (opt.closeFace) opt.closeFace({ PID, CR, CG, CB }, fig, P, A, D, w, h, AX, AY, R); }   // (close up: client/art2/peopleclose.js, for those that load it)
-  // 6. water: the body under the surface fades out, foam where it breaks the surface
-  if (P.water) water(w, h, AX, AY, X, S, P, R);
-  // 7. censor blocks over private areas on an undressed body
-  if (fig.W.bare) censor(fig, S, X, D, w, h, AX, AY, R);
+  O_SV = SV; O_SRI = SRI;
+}
+function partLines(prims, R, w, h) {
   // 8. lines between overlapping parts (on the farther pixel), then the outline round the figure
   const grp = (k) => (k === ITEMID ? GR.ITEM : prims[k].g);
   const LNC = (PL && R === 1 && PL.lnC) || 0;
@@ -1966,16 +1914,8 @@ function render(fig, P, S, X, D, A, opt) {
     }
     LN[i] = ln; LG[i] = lg;
   }
-  // (the polish pass, PL.clean - the owner, 11-20: "dark shades", and a body that looked dirty at the game's size. A body is a
-  // dozen small round shapes, each lit on its own, and the bake shows one of an art pixel's four world pixels - where they
-  // differ, the one that differs most: a speck. So before the lines are coloured, on the art grid: every art pixel of the
-  // body takes one tone, the one most of it has; and one alone in its tone among its own part - no neighbour of its tone
-  // above, below or beside it - takes its neighbours'. Shade stays in runs and patches, as a pixel artist would lay it.)
-  if (PL && PL.clean && R === 1) {
-    const ox = AX & 1, oy = AY & 1, bw = (w + ox + 1) >> 1, bh = (h + oy + 1) >> 1, BK = new Int32Array(bw * bh).fill(-1), BT = new Int32Array(bw * bh).fill(-1);
-    const bodyG = (g) => g === GR.TORSO || g === GR.ARML || g === GR.ARMR || g === GR.LEGL || g === GR.LEGR || g === GR.SKIRT;
-    const cells = (bx, by, f) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const x = 2 * bx - ox + dx, y = 2 * by - oy + dy, i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && PID[i] >= 0 && PID[i] < prims.length && !NOO[i] && !EM[i] && AO[i] >= 0 && MTL[i] && bodyG(prims[PID[i]].g)) f(i); } };
-    const col = (i) => (CR[i] << 16) | (CG[i] << 8) | CB[i], lumC = (c) => (c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+}
+function cleanTones(prims, bw, bh, BK, BT, cells, col, lumC) {
     for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
       const T = []; cells(bx, by, (i) => T.push(i));
       if (T.length < 2) continue;
@@ -1995,9 +1935,8 @@ function render(fig, P, S, X, D, A, opt) {
         set.push(q, best);
       }
       for (let k = 0; k < set.length; k += 2) { const q = set[k], c = set[k + 1], bx = q % bw, by = (q / bw) | 0; BT[q] = c; cells(bx, by, (i) => { if (MTL[i] * 16 + prims[PID[i]].g === BK[q]) { CR[i] = c >> 16; CG[i] = (c >> 8) & 255; CB[i] = c & 255; } }); } }
-    // (a line one art pixel long, on the body: no line - the top of an arm's line at the armpit, a scrap of one under a hand.
-    // On its own it is a dark speck on the skin or the shirt. A line is two art pixels or more; peoplepolish.js lone)
-    { const lone = PL.lone(LN, w, h, ox, oy); for (let i = 0; i < n; i++) if (lone[i] && PID[i] >= 0 && PID[i] < prims.length && bodyG(prims[PID[i]].g)) LN[i] = 0; }
+}
+function cleanStripes(prims, w, h, RMP, SV, SRI, ox, oy, bw, bh) {
     // (stripes, on the art grid - the owner, 11-20 19:06: "thicker in places and thinner and not complete in others ... make
     // the full stripe connect all the way around". Each part - the trunk, each sleeve, each leg - has its art pixels'
     // places along it (SV); down each column of the part a stripe is every PL.stripeN-th art pixel, exactly one thick, and
@@ -2034,7 +1973,26 @@ function render(fig, P, S, X, D, A, opt) {
             const c = RS[Math.min(RS.length - 1, j)]; CR[i] = c[0]; CG[i] = c[1]; CB[i] = c[2]; MTL[i] = SRI[i]; } }
       }
     }
+}
+function cleanArt(prims, R, w, h, AX, AY, n, RMP, SV, SRI) {
+  // (the polish pass, PL.clean - the owner, 11-20: "dark shades", and a body that looked dirty at the game's size. A body is a
+  // dozen small round shapes, each lit on its own, and the bake shows one of an art pixel's four world pixels - where they
+  // differ, the one that differs most: a speck. So before the lines are coloured, on the art grid: every art pixel of the
+  // body takes one tone, the one most of it has; and one alone in its tone among its own part - no neighbour of its tone
+  // above, below or beside it - takes its neighbours'. Shade stays in runs and patches, as a pixel artist would lay it.)
+  if (PL && PL.clean && R === 1) {
+    const ox = AX & 1, oy = AY & 1, bw = (w + ox + 1) >> 1, bh = (h + oy + 1) >> 1, BK = new Int32Array(bw * bh).fill(-1), BT = new Int32Array(bw * bh).fill(-1);
+    const bodyG = (g) => g === GR.TORSO || g === GR.ARML || g === GR.ARMR || g === GR.LEGL || g === GR.LEGR || g === GR.SKIRT;
+    const cells = (bx, by, f) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const x = 2 * bx - ox + dx, y = 2 * by - oy + dy, i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && PID[i] >= 0 && PID[i] < prims.length && !NOO[i] && !EM[i] && AO[i] >= 0 && MTL[i] && bodyG(prims[PID[i]].g)) f(i); } };
+    const col = (i) => (CR[i] << 16) | (CG[i] << 8) | CB[i], lumC = (c) => (c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+    cleanTones(prims, bw, bh, BK, BT, cells, col, lumC);
+    // (a line one art pixel long, on the body: no line - the top of an arm's line at the armpit, a scrap of one under a hand.
+    // On its own it is a dark speck on the skin or the shirt. A line is two art pixels or more; peoplepolish.js lone)
+    { const lone = PL.lone(LN, w, h, ox, oy); for (let i = 0; i < n; i++) if (lone[i] && PID[i] >= 0 && PID[i] < prims.length && bodyG(prims[PID[i]].g)) LN[i] = 0; }
+    cleanStripes(prims, w, h, RMP, SV, SRI, ox, oy, bw, bh);
   }
+}
+function toneLines(fig, prims, R, n, MID) {
   // (at the game's scale an inner line is a whole art pixel after the bake: a step darker, as SPEC asks, not the
   // outline's near-black, which made a busy figure of every overlap)
   if (R === 1) {
@@ -2060,22 +2018,8 @@ function render(fig, P, S, X, D, A, opt) {
     }
   }
   else for (let i = 0; i < n; i++) if (LN[i]) { CR[i] = CR[i] * 0.3 + 12; CG[i] = CG[i] * 0.26 + 8; CB[i] = CB[i] * 0.34 + 18; }
-  if (PL && PL.post && R === 1) PL.post({ PID, NEAR, LN, NOO, CR, CG, CB, prims, w, h, AX, AY, GR, fig, A, D, P });
-  // pack: colour, a soft normal (half the shape's own, half facing the camera and up), height, glow, flags; then the
-  // outline into the empty pixels round the figure
-  const G = new GBuf(w, h), gc = G.col, gn = G.nrm, gz = G.z, ge = G.emi, gf = G.flag;
-  G.ax = AX; G.ay = AY;
-  const cand = (q, j) => (PID[q] >= 0 && !NOO[q] && PID[q] !== FOAMID && (j < 0 || NEAR[q] > NEAR[j]) ? q : j);
-  // The polish pass's outline (PL.ol, 11-20): drawn on the art grid, not at this buffer's - the game shows a figure at 2 x 2
-  // of these pixels (gbuf.js downsample2, blocks counted from the anchor), and a one-pixel line here came out there as a
-  // whole art pixel in one place, half a one mixed into the body in the next and nothing in a third. So: the art pixels
-  // the figure fills (2 of a block's 4 or more) stay as they are; each empty one beside them (not across a corner) is
-  // filled whole with a darker tone of the art pixel it borders - an outline one art pixel wide all the way round, in
-  // the colour of what it outlines (the concepts' edges), lighter on the lit side (left and above) than in the shade.
-  let OL = null, BS = null, BC = null, BN = null;
-  if (PL && PL.ol && R === 1) {
-    const ox = AX & 1, oy = AY & 1, bw = (w + ox + 1) >> 1, bh = (h + oy + 1) >> 1, BA = new Uint8Array(bw * bh), BL = new Uint8Array(bw * bh), DM = new Uint8Array(bw * bh);
-    BN = new Uint8Array(bw * bh); BS = new Int32Array(bw * bh).fill(-1); BC = new Float32Array(bw * bh * 3); OL = new Int32Array(n);
+}
+function olMerge(prims, w, h, SPAIR, BS, BC, BN, ox, oy, bw, bh, BA, BL) {
     // First, where two materials meet inside one art pixel (a shirt's hem over shorts, a sock over a shoe, a sleeve over
     // an arm): the art pixel goes to the one with more of it (a tie: the one in front). The bake's own rule there keeps the
     // texel that differs most - right for a button, but along a hem it threw single pixels of one garment into the other.
@@ -2114,7 +2058,8 @@ function render(fig, P, S, X, D, A, opt) {
       BN[q]++; BL[q] += LG[i]; BC[q * 3] += CR[i]; BC[q * 3 + 1] += CG[i]; BC[q * 3 + 2] += CB[i];
       if (BS[q] < 0 || NEAR[i] > NEAR[BS[q]]) BS[q] = i;
     }
-    const bg = (q) => (BS[q] < 0 || PID[BS[q]] >= prims.length ? 0 : prims[PID[BS[q]]].g);
+}
+function olSlivers(fig, A, prims, w, h, BC, BN, ox, oy, bw, bh, BA, BL, DM, bg) {
     // (a sliver: an art pixel at the figure's edge that's all inner line - the far arm or shoulder a pixel out from behind
     // the body at an angle, which with an outline round it was a dark strap down the figure's side: it is the outline there)
     for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
@@ -2172,6 +2117,8 @@ function render(fig, P, S, X, D, A, opt) {
         if (n.length === 0 || (n.length === 1 && same(n[0], g).length <= 1)) hit.push(q, ...n);
       }
       for (const q of hit) DM[q] = 1; }
+}
+function olPoints(fig, prims, IT, w, h, MID, BS, BC, BN, ox, oy, bw, bh, BA, DM, bg) {
     // (a point on the trunk: one art pixel of it out to the side with nothing over or under it - the tip of a curve, a bust's
     // or a seat's. The outline there: a curve at this size is a step two pixels tall or none - the owner, 11-20)
     const PT = (g) => g === GR.TORSO || g === GR.LEGL || g === GR.LEGR || ((g === GR.ARML || g === GR.ARMR) && !IT);   // (...a thigh's or a shin's too; a shoe's toe stays)
@@ -2231,6 +2178,8 @@ function render(fig, P, S, X, D, A, opt) {
         for (let k = 0; k < hit.length; k += 2) { let j = -1; cnt(hit[k + 1], (i) => { if (j < 0 && prims[PID[i]].g === GR.TORSO && MTL[i] !== SKM && !LN[i]) j = i; return 0; }); if (j >= 0) paint(hit[k], [CR[j], CG[j], CB[j]], MTL[j], true); } }
     }
     points(true);   // (...and again, counting only what is still body: what the two rules above took off can leave a point where a step was)
+}
+function olInseam(fig, D, prims, w, h, AX, MID, BS, BC, BN, ox, oy, bw, bh, BA, DM, bg) {
     // (the inseam: facing the camera or away from it, the line between the legs runs on up from where they stand apart to the
     // crotch - or to the underwear, on bare skin. The thighs meet at one depth there, and the renderer's own lines want a
     // step in depth: without it the legs were one shape from the knees up - the owner, 11-20)
@@ -2286,6 +2235,8 @@ function render(fig, P, S, X, D, A, opt) {
           px(q, (i) => { if (MTL[i] === m0 && prims[PID[i]].g === GR.TORSO) { CR[i] = CR[j]; CG[i] = CG[j]; CB[i] = CB[j]; MTL[i] = MTL[j]; LN[i] = 0; } }); }
       }
     } }
+}
+function olFill(prims, w, h, OL, BS, BN, ox, oy, bw, bh, BA, DM) {
     // (a sole's last pixel out beyond the shoe - the far foot's at an angle, a toe's under the near one: on its own it's a
     // white pixel beside the foot, not a sole)
     for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
@@ -2306,7 +2257,21 @@ function render(fig, P, S, X, D, A, opt) {
       const v = v0 || (sb === q + 1 || sb === q + bw ? sb + 1 : -(sb + 1));   // (+: the lit side - this pixel is left of or above what it outlines)
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const x = 2 * bx - ox + dx, y = 2 * by - oy + dy; if (x >= 0 && y >= 0 && x < w && y < h) OL[y * w + x] = v; }
     }
+}
+function outlineArt(fig, D, A, prims, IT, R, w, h, AX, AY, n, SPAIR, MID, OL, BS, BC, BN) {
+  if (PL && PL.ol && R === 1) {
+    const ox = AX & 1, oy = AY & 1, bw = (w + ox + 1) >> 1, bh = (h + oy + 1) >> 1, BA = new Uint8Array(bw * bh), BL = new Uint8Array(bw * bh), DM = new Uint8Array(bw * bh);
+    BN = new Uint8Array(bw * bh); BS = new Int32Array(bw * bh).fill(-1); BC = new Float32Array(bw * bh * 3); OL = new Int32Array(n);
+    olMerge(prims, w, h, SPAIR, BS, BC, BN, ox, oy, bw, bh, BA, BL);
+    const bg = (q) => (BS[q] < 0 || PID[BS[q]] >= prims.length ? 0 : prims[PID[BS[q]]].g);
+    olSlivers(fig, A, prims, w, h, BC, BN, ox, oy, bw, bh, BA, BL, DM, bg);
+    olPoints(fig, prims, IT, w, h, MID, BS, BC, BN, ox, oy, bw, bh, BA, DM, bg);
+    olInseam(fig, D, prims, w, h, AX, MID, BS, BC, BN, ox, oy, bw, bh, BA, DM, bg);
+    olFill(prims, w, h, OL, BS, BN, ox, oy, bw, bh, BA, DM);
   }
+  O_OL = OL; O_BS = BS; O_BC = BC; O_BN = BN;
+}
+function packPx(w, h, gc, gn, gz, ge, gf, cand, OL, BS, BC, BN) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, o = i * 4;
     let j = i, ob = -1;
@@ -2337,6 +2302,79 @@ function render(fig, P, S, X, D, A, opt) {
       gc[o] = r; gc[o + 1] = g; gc[o + 2] = b; gf[i] = F_CHAR | FL[j];
     } else { gc[o] = 24 + CR[j] * 0.12; gc[o + 1] = 16 + CG[j] * 0.09; gc[o + 2] = 26 + CB[j] * 0.13; gf[i] = F_CHAR | FL[j]; }
   }
+}
+function render(fig, P, S, X, D, A, opt) {
+  const prims = fig.prims;
+  // extent: every primitive's bounding circle on screen, the held item, the classic box
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const grow = (sx, sy, r) => { x0 = Math.min(x0, sx - r); y0 = Math.min(y0, sy - r); x1 = Math.max(x1, sx + r); y1 = Math.max(y1, sy + r); };
+  for (const p of prims) grow(p.bc[0], p.bc[1] * SA - p.bc[2] * CA, p.br + 2);
+  let IT = null;
+  if (P.item && ITEMS[P.item.kind]) {
+    const it = P.item, grip = X.pt(it.hand === 'L' ? S.haL : S.haR), ID = ITEMS[it.kind];
+    IT = { kind: it.kind, grip, axis: X.dir(it.axis), vdir: X.dir(it.vdir), ID };
+    // the item's own extent along its axis, its profile at most hs * vk / CA px either side (see heldItem)
+    const [u0, u1, va] = itemSpan(it.kind), hs = ID.hs * (ITEM_SCALE[ICLS[it.kind]] || 1.04) * (PL && PL.itemK || 1), vk = ID.vk || 1, gy = grip[1] * SA - grip[2] * CA;
+    const ux = ID.bill ? hs : IT.axis[0] * hs, uy = ID.bill ? 0 : (IT.axis[1] * SA - IT.axis[2] * CA) * hs, r = va * hs * vk / (ID.bill ? 1 : CA) + 2;
+    grow(grip[0] + ux * u0, gy + uy * u0, r); grow(grip[0] + ux * u1, gy + uy * u1, r);
+    if (ID.tip && P.line) {   // the fishing line down from the tip
+      const tx = grip[0] + ux * ID.tip[0], ty = gy + uy * ID.tip[0], tz = grip[2] + (ID.bill ? 0 : IT.axis[2] * ID.tip[0] * hs);
+      grow(tx, ty + (P.line > 0 ? P.line : Math.max(6, tz * CA + 1)) + 4, 4);   // (the float hangs 6 px below)
+    }
+  }
+  if (P.water) grow(0, 0, 16);
+  if (!opt.tight && !opt.region) { x0 = Math.min(x0, -18); x1 = Math.max(x1, 18); y0 = Math.min(y0, -47); y1 = Math.max(y1, 3); }
+  // the creator's close-ups (opt.region 'head': the head and shoulders only - a thumbnail costs a fraction of a figure)
+  // ('face': just the face, for the feature thumbnails; or a box [x0, y0, x1, y1] in world px round the head's centre)
+  const RB = opt.region === 'head' ? [-17, -23, 17, 17] : opt.region === 'face' ? [-11, -2, 11, 13] : Array.isArray(opt.region) ? opt.region : null;   // (the third pass's bigger heads: 1.36x)
+  if (RB && fig.head >= 0) {
+    const hc = prims[fig.head].c, hx = hc[0], hy = hc[1] * SA - hc[2] * CA;
+    x0 = Math.max(x0, hx + RB[0]); x1 = Math.min(x1, hx + RB[2]); y0 = Math.max(y0, hy + RB[1]); y1 = Math.min(y1, hy + RB[3]);
+  }
+  if (PL && PL.ol) { x0 -= 2; y0 -= 2; x1 += 2; y1 += 2; }   // (room for the outline on the art grid, below)
+  x0 = Math.floor(x0); y0 = Math.floor(y0); x1 = Math.ceil(x1); y1 = Math.ceil(y1);
+  // R: pixels per world px. 1 in the game (and the creator, which shows the game's own sprite); a close render (tools,
+  // tests) casts R x R rays per world px - the same shapes, light and materials, finer - and, given opt.closeFace
+  // (client/art2/peopleclose.js), draws the face with real eyes, brows, a nose and lips
+  const R = opt.res > 1 ? Math.min(8, opt.res | 0) : 1, iR = 1 / R;
+  const w = Math.min(200 * R, (x1 - x0) * R), h = Math.min(200 * R, (y1 - y0) * R), AX = -x0 * R, AY = -y0 * R, n = w * h;
+  scratch(n);
+  NEAR.fill(-1e9, 0, n); PID.fill(-1, 0, n); NOO.fill(0, 0, n); LN.fill(0, 0, n); AO.fill(0, 0, n); FL.fill(0, 0, n); EM.fill(null, 0, n); MTL.fill(0, 0, n); LG.fill(0, 0, n);
+  const RMP = [], SPAIR = new Map(); let SV = null, SRI = null;   // (the ramps by number; where a stripe could be: how far along its part, and the stripe's ramp)
+  const MID = new Map();   // (each material's ramp, numbered: what a pixel is made of - the outline pass's tidy-up reads it)
+  castPrims(prims, R, iR, w, h, AX, AY);
+  // (the polish pass: a ball of which only a pixel or a sliver shows from behind the body - a speck of orange at the hip - isn't
+  // drawn: the figure is cast again without it)
+  if (PL && !fig.ballOff) { const bi = prims.findIndex((p) => p.ball); if (bi >= 0) { let c = 0; for (let i = 0; i < n; i++) if (PID[i] === bi) c++; if (c > 0 && c < 32 * R * R) { prims[bi].clip = () => false; fig.ballOff = 1; return render(fig, P, S, X, D, A, opt); } } }
+  blurHead(fig, R, w, h, n);
+  creases(w, h);
+  shadePx(fig, opt, prims, R, iR, w, h, AX, AY, n, RMP, SPAIR, SV, SRI, MID); SV = O_SV; O_SV = null; SRI = O_SRI; O_SRI = null;
+  // 4. the held item, depth-tested against the body
+  if (IT && R === 1) heldItem(IT, P, w, h, AX, AY, opt);   // (the creator's close renders show no held item)
+  // 5. the face, stamped through the head's frame
+  if (fig.head >= 0) { if (R === 1) face(fig, P, A, D, w, h, AX, AY); else if (opt.closeFace) opt.closeFace({ PID, CR, CG, CB }, fig, P, A, D, w, h, AX, AY, R); }   // (close up: client/art2/peopleclose.js, for those that load it)
+  // 6. water: the body under the surface fades out, foam where it breaks the surface
+  if (P.water) water(w, h, AX, AY, X, S, P, R);
+  // 7. censor blocks over private areas on an undressed body
+  if (fig.W.bare) censor(fig, S, X, D, w, h, AX, AY, R);
+  partLines(prims, R, w, h);
+  cleanArt(prims, R, w, h, AX, AY, n, RMP, SV, SRI);
+  toneLines(fig, prims, R, n, MID);
+  if (PL && PL.post && R === 1) PL.post({ PID, NEAR, LN, NOO, CR, CG, CB, prims, w, h, AX, AY, GR, fig, A, D, P });
+  // pack: colour, a soft normal (half the shape's own, half facing the camera and up), height, glow, flags; then the
+  // outline into the empty pixels round the figure
+  const G = new GBuf(w, h), gc = G.col, gn = G.nrm, gz = G.z, ge = G.emi, gf = G.flag;
+  G.ax = AX; G.ay = AY;
+  const cand = (q, j) => (PID[q] >= 0 && !NOO[q] && PID[q] !== FOAMID && (j < 0 || NEAR[q] > NEAR[j]) ? q : j);
+  // The polish pass's outline (PL.ol, 11-20): drawn on the art grid, not at this buffer's - the game shows a figure at 2 x 2
+  // of these pixels (gbuf.js downsample2, blocks counted from the anchor), and a one-pixel line here came out there as a
+  // whole art pixel in one place, half a one mixed into the body in the next and nothing in a third. So: the art pixels
+  // the figure fills (2 of a block's 4 or more) stay as they are; each empty one beside them (not across a corner) is
+  // filled whole with a darker tone of the art pixel it borders - an outline one art pixel wide all the way round, in
+  // the colour of what it outlines (the concepts' edges), lighter on the lit side (left and above) than in the shade.
+  let OL = null, BS = null, BC = null, BN = null;
+  outlineArt(fig, D, A, prims, IT, R, w, h, AX, AY, n, SPAIR, MID, OL, BS, BC, BN); OL = O_OL; O_OL = null; BS = O_BS; O_BS = null; BC = O_BC; O_BC = null; BN = O_BN; O_BN = null;
+  packPx(w, h, gc, gn, gz, ge, gf, cand, OL, BS, BC, BN);
   // (opt.info, for the tools and the layering test: what each pixel is - its material's number, its part's group, 1 where it's outline)
   if (opt.info) { const mtl = MTL.slice(0, n), grp = new Uint8Array(n), ol = new Uint8Array(n), ln = new Uint8Array(n), part = new Array(n).fill(''); for (let i = 0; i < n; i++) { if (OL && OL[i]) { ol[i] = 1; mtl[i] = 0; } else if (PID[i] < 0) mtl[i] = 0; else { grp[i] = PID[i] >= prims.length ? GR.ITEM : prims[PID[i]].g; part[i] = PID[i] >= prims.length ? 'item' : prims[PID[i]].seat ? 'seat' : prims[PID[i]].part; ln[i] = LN[i]; } } G.info = { mtl, grp, ol, part, ln, D, face: fig.faceProbe || null }; }
   return opt.tight ? crop(G) : G;

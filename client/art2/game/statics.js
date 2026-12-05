@@ -2178,7 +2178,7 @@ function voxModel(m, a) {
     case 'cabana': return D.cabana(a[0] || 0); case 'skySpan': return D.skySpan(a[0] || 150); case 'skyTower': return D.skyTower(a[0] || 144); case 'porte': return D.porte(a[0] || 300, a[1] || 96, a[2] || 58, a[3] || 0);
     case 'timberPergola': return D.timberPergola(a[0] || 380, a[1] || 96, a[2] || 60); case 'bannerPole': return D.bannerPole(a[0] || 0);
     case 'dome': return obsDome(a[0] || 90); case 'marquee': return marquee(); case 'arcRib': return arcRib(a[0], a[1]); case 'roofPool': return roofPool(); case 'cportal': return casinoPortal(a[0] || 0, a[1] || PORTAL.w);
-    case 'restBlock': return U.restBlock(); case 'bearBox': return U.bearBox(); case 'logBench': return U.logBench(a[0] || 46); case 'transformer': return U.transformer(); case 'busGantry': return U.busGantry(a[0] || 96); case 'headframe': return U.headframe(a[0] || 112); case 'kayakRack': return U.kayakRack(a[0] || 0); case 'carousel': return U.carousel(); case 'duneFence': return U.duneFence(a[0] || 64, a[1] || 1); case 'speaker': return speakerPost(); case 'portal': return portal(a[0] || 100); case 'boreMound': return boreMound(a[0] || 160, a[1] || 1, a[2] ?? 1, a[3] || 0); case 'wheelStop': return wheelStop();
+    case 'restBlock': return U.restBlock(); case 'bearBox': return U.bearBox(); case 'logBench': return U.logBench(a[0] || 46); case 'transformer': return U.transformer(); case 'busGantry': return U.busGantry(a[0] || 96); case 'headframe': return U.headframe(a[0] || 112); case 'kayakRack': return U.kayakRack(a[0] || 0); case 'carousel': return U.carousel(); case 'duneFence': return U.duneFence(a[0] || 64, a[1] || 1); case 'speaker': return speakerPost(); case 'portal': return portal(a[0] || 100); case 'boreMound': return boreMound(a[0] || 160, a[1] || 1, a[2] ?? 1, a[3] || 0, a[4] || 0); case 'wheelStop': return wheelStop();
     case 'gravel': return gravelPile(a[0] || 1); case 'rubble': return rubblePile(a[0] || 1); case 'trashPile': return trashPile(a[0] || 1); case 'pipes': return pipeStack(a[0] || 1); case 'lumber': return lumberStack(a[0] || 1, a[1] || 0);
     case 'crates': return crateStack(a[0] || 1); case 'signal': return signalModel(a[0], a[1] || []); case 'spanPole': return spanPole(); case 'silo': return silo(a[0] || 90); case 'craneTower': return towerCrane(a[0] || 200, a[1] || 120);
     case 'bbframe': return TW.billboardFrame(a[0] || 132, a[1] || 54, a[2] || 36); case 'cctv': return P.cctvPole(a[0] || 64);
@@ -2250,12 +2250,12 @@ function vdim(m, a) {
     case 'flagpole': return [46, 8, (a[0] || 110) + 4]; case 'jersey': return [a[0] || 48, 14, 18]; case 'forklift': return [46, 26, 50]; case 'container': return [a[1] || 130, 54, 58]; case 'boxcar': return [230, 58, 74]; case 'tankcar': return [210, 58, 74]; case 'clockPost': return [16, 10, 64];
     case 'stopPole': return [14, 8, 60]; case 'gazebo': return [74, 74, 86]; case 'archBridge': return [a[0] || 120, a[1] || 26, (a[2] || 16) + 22]; case 'parkSign': return [26, 6, 30]; case 'beachChair': return [26, 14, 16]; case 'lifeguard': return [34, 30, 46]; case 'cafeTable': return [14, 14, 12]; case 'chalkboard': return [12, 8, 18];
     case 'hayWagon': return [50, 24, 24];
-    case 'topiary': return [16, 16, 30]; case 'trough': return [36, 16, 12]; case 'stocktank': return [(a[0] || 26) * 2 + 6, (a[0] || 26) * 2 + 6, 19]; case 'cattleGrid': return [a[0] || 64, a[1] || 28, 3]; case 'woodpile': return [30, 12, 16]; case 'propane': return [60, 24, 30]; case 'barrierArm': return [a[0] || 70, 10, 30];
+    case 'topiary': return [16, 16, a[0] === 'cone' || a[0] === 'spiral' ? 46 : 30]; case 'trough': return [36, 16, 12]; case 'stocktank': return [(a[0] || 26) * 2 + 6, (a[0] || 26) * 2 + 6, 19]; case 'cattleGrid': return [a[0] || 64, a[1] || 28, 3]; case 'woodpile': return [30, 12, 16]; case 'propane': return [60, 24, 30]; case 'barrierArm': return [a[0] || 70, 10, 30];
     case 'cabana': return [44, 40, 50]; case 'skySpan': return [64, a[0] || 150, 46]; case 'skyTower': return [60, 60, (a[0] || 144) + 4]; case 'porte': return [a[0] || 300, a[1] || 96, (a[2] || 58) + 16];
     case 'timberPergola': return [a[0] || 380, a[1] || 96, (a[2] || 60) + 14]; case 'bannerPole': return [32, 8, 100];
     case 'gantryCrane': return [70, a[0] || 170, (a[1] || 200) + 6]; case 'dome': return [(a[0] || 90) + 10, (a[0] || 90) + 10, (a[0] || 90) * 0.8 + 30]; case 'marquee': return [84, 10, 80]; case 'arcRib': return [a[0] || 160, 8, 106]; case 'roofPool': return [96, 60, 10]; case 'cportal': return [a[1] || PORTAL.w, PORTAL.d, a[0] === 4 ? 132 : 100];
     case 'restBlock': return [104, 60, 54]; case 'bearBox': return [26, 16, 18]; case 'logBench': return [a[0] || 46, 12, 12]; case 'transformer': return [40, 30, 50]; case 'busGantry': return [a[0] || 96, 14, 86]; case 'headframe': return [70, 56, (a[0] || 112) + 18]; case 'kayakRack': return [64, 22, 34]; case 'carousel': return [100, 100, 78]; case 'duneFence': return [a[0] || 64, 8, 26]; case 'speaker': return [10, 10, 22];
-    case 'portal': return [74, Math.min(a[0] || 100, 84) + 4, 48]; case 'boreMound': return [Math.max(96, a[0] || 160) + MOUND_ART.back + MOUND_ART.skew * Math.abs(a[2] ?? 1) + 3, MOUND_ART.w, MOUND_ART.h + 12]; case 'wheelStop': return [26, 6, 4]; case 'gravel': case 'rubble': return [40, 32, 14]; case 'trashPile': return [38, 28, 16]; case 'pipes': return [48, 24, 16];
+    case 'portal': return [74, Math.min(a[0] || 100, 84) + 4, 48]; case 'boreMound': return [Math.max(96, a[0] || 160) + MOUND_ART.back + MOUND_ART.skew * Math.abs(a[2] ?? 1) + 3, MOUND_ART.w + (a[4] || 0), MOUND_ART.h + 12]; case 'wheelStop': return [26, 6, 4]; case 'gravel': case 'rubble': return [40, 32, 14]; case 'trashPile': return [38, 28, 16]; case 'pipes': return [48, 24, 16];
     case 'fallenLog': return [(a[0] || 110) + 4, (a[1] || 11) * 2 + 6, (a[1] || 11) * 2 + 10];
     case 'creekRail': return [a[0] || 200, 10, 26]; case 'footbridge': return [a[0] || 140, a[1] || 26, (a[2] || 8) + 22];
     case 'roadSign': return a[0] === 'curve' ? [18, 4, 44] : [50, 4, 52]; case 'fingerPost': return [30, 6, 44]; case 'stand': return [44, 18, 24];
@@ -2755,10 +2755,11 @@ function portal(w = 100) {
 // round arch in it with a ring of paler stones and a keystone, the bore itself hollow and black behind it, a lamp on
 // the wall either side.
 export const MOUND_ART = { w: 208, h: 50, back: 24, wall: 6, mouth: 27, arch: 38, skew: 76, slant: 46, deep: 64, lampY: 38, lampZ: 30 };
-export const moundFace = (y, side, L) => L - MOUND_ART.skew * Math.abs(side) * Math.max(0, Math.min(1, (side * (y - MOUND_ART.w / 2) + MOUND_ART.slant) / (2 * MOUND_ART.slant)));   // (the headwall's line across the model: square to the line either side, on the slant across the mouth)
-function boreMound(len = 160, seed = 1, side = 1, style = 0) {
-  const A = MOUND_ART, W = A.w, cy = W / 2, H = A.h, L = Math.max(96, len) + A.back + A.skew * Math.abs(side), xb = Math.min(cy * 0.7, L * 0.4);
-  const m = new Vox(L + 3, W, H + 12), R = (h) => ramp(h, 6, 3), xf = (y) => moundFace(y, side, L);
+export const moundFace = (y, side, L, tw = 0) => L - MOUND_ART.skew * Math.abs(side) * Math.max(0, Math.min(1, (side * (y - (MOUND_ART.w + tw) / 2) + MOUND_ART.slant + tw / 2) / (2 * MOUND_ART.slant + tw)));   // (the headwall's line across the model: square to the line either side, on the slant across the mouth)
+// tw: a double line's two bores side by side, tw apart (the main line's hills - shared/world3-stations.js mouthHills)
+function boreMound(len = 160, seed = 1, side = 1, style = 0, tw = 0) {
+  const A = MOUND_ART, W = A.w + tw, cy = W / 2, H = A.h, L = Math.max(96, len) + A.back + A.skew * Math.abs(side), xb = Math.min(cy * 0.7, L * 0.4);
+  const m = new Vox(L + 3, W, H + 12), R = (h) => ramp(h, 6, 3), xf = (y) => moundFace(y, side, L, tw), bc = (y) => (tw ? cy + (y < cy ? -tw / 2 : tw / 2) : cy);
   // (its skin is the country it stands in - statics.js mounds: turf; the desert's sand, wind-rippled, over red rock with
   // sage on it; a beach's pale sand with dune grass)
   const turf = style
@@ -2781,18 +2782,18 @@ function boreMound(len = 160, seed = 1, side = 1, style = 0) {
     return H * Math.sqrt(1 - u * u) * (1 - 0.1 * u) + (vnoise(x / 6, y / 6, seed + 15) - 0.5) * 2.2;
   };
   // the bore: hollow behind the face, a round arch across
-  const archZ = (y) => { const u = Math.abs(y - cy) / A.mouth; return u >= 1 ? -1 : A.arch - 12 + 12 * Math.sqrt(1 - u * u); };
-  const x0v = xf(cy) - A.deep, inBore = (x, y, z, g = 0) => x >= x0v - g && Math.abs(y - cy) < A.mouth + g && z < (archZ(cy + (y - cy) * A.mouth / (A.mouth + g)) + g);
+  const archZ = (y) => { const u = Math.abs(y - bc(y)) / A.mouth; return u >= 1 ? -1 : A.arch - 12 + 12 * Math.sqrt(1 - u * u); };
+  const inBore = (x, y, z, g = 0) => { const c = bc(y); return x >= xf(c) - A.deep - g && Math.abs(y - c) < A.mouth + g && z < (archZ(c + (y - c) * A.mouth / (A.mouth + g)) + g); };
   const wallTop = (y) => Math.min(H + 4, Math.max(12, Math.ceil((top(xf(y) - A.wall - 2, y) + 4) / 7) * 7));
   m.fill((x, y, z) => {
     const f = xf(y);
     if (x >= f) return -1;
-    if (inBore(x, y, z)) return z < 1.5 || x < x0v + 2 ? dark : -1;        // (its floor and its far end: black)
+    if (inBore(x, y, z)) return z < 1.5 || x < xf(bc(y)) - A.deep + 2 ? dark : -1;        // (its floor and its far end: black)
     if (x >= f - A.wall) {                                                 // the headwall
       const wt = wallTop(y);
       if (z >= wt + 2) return -1;
       if (z >= wt) return cap;
-      if (inBore(x, y, z, 5)) return Math.abs(y - cy) < 3.5 && z > A.arch - 2 ? cap : pale;   // (the arch's ring, its keystone)
+      if (inBore(x, y, z, 5)) return Math.abs(y - bc(y)) < 3.5 && z > A.arch - 2 ? cap : pale;   // (the arch's ring, its keystone)
       return stone;
     }
     const t = top(x, y);
@@ -2809,7 +2810,7 @@ function boreMound(len = 160, seed = 1, side = 1, style = 0) {
     if (k % 4 === 0) m.ell(x, y, z + r * 0.3, r * 1.2, r, r * 0.8, rock); else m.ell(x, y, z + r * 0.6, r * 1.3, r * 1.1, r * 0.9, leaf);
   }
   // a lamp on the wall either side of the mouth
-  for (const sd of [-1, 1]) { const y = cy + sd * A.lampY, f = Math.round(xf(y)); m.box(f, y - 2, A.lampZ, f + 2, y + 2, A.lampZ + 5, glow); m.box(f, y - 2.5, A.lampZ + 5, f + 3, y + 2.5, A.lampZ + 6, iron); }
+  for (const sd of [-1, 1]) { const y = cy + sd * (A.lampY + tw / 2), f = Math.round(xf(y)); m.box(f, y - 2, A.lampZ, f + 2, y + 2, A.lampZ + 5, glow); m.box(f, y - 2.5, A.lampZ + 5, f + 3, y + 2.5, A.lampZ + 6, iron); }
   m.smooth = 1;
   return m;
 }
@@ -3464,6 +3465,16 @@ function propItems(c, p, pi, I) {
     case 'lguard': V(`lgt:${qa(p.a || 0, 4).toFixed(2)}`, 'lifeguard', [], qa(p.a || 0, 4)); return;
     case 'hammock': V(`ham:${p.len || 60}:${qa(p.a || 0, 4).toFixed(2)}`, 'hammock', [p.len || 60], qa(p.a || 0, 4)); return;   // (slung between two palms: World v3's Coral Cay)
     case 'cafetable': V('ctab', 'cafeTable', []); return;
+    // (kinds placed in the world that had no case here and were drawn as the fallback crate - the placement lint's
+    // crateProp, 12-04: a bar's chalkboard on the pavement, Midtown's news boxes, a vending machine, a formal garden's
+    // topiaries, a ghost town's junk, a ferry pier's bollards, a plaza's bin)
+    case 'chalkboard': V('chalk', 'chalkboard', []); return;
+    case 'newsBox': { const col = ['#2f5aa8', '#c8342e', '#e0b030', '#2f8a5a'][seed % 4]; V(`nbox:${col}`, 'newsBox', [col]); return; }
+    case 'vending': { const col = ['#c8242a', '#2f6ab0', '#2f8a5a'][(p.c ?? seed) % 3]; V(`vmac:${col}`, 'vending', [col, 1]); lightAt(I, x, y + 6, 30, 60, [0.9, 0.95, 1], 0.8, 'sign'); return; }
+    case 'topiary': { const k = ['ball', 'cone', 'spiral'][seed % 3]; V(`topi:${k}`, 'topiary', [k]); return; }
+    case 'debris': V(`trash:${seed % 3 + 1}`, 'trashPile', [seed % 3 + 1]); return;
+    case 'mooring': V('bollard', 'mooring', []); return;
+    case 'bin': V('bin:1', 'bin', [true]); return;
     case 'chainfence': fenceLine(I, 'chain', x, y, x + (p.tx || 0), y + (p.ty || 0), p.barbed ? { barbed: true } : {}, '', pi); return;   // (p.barbed: an airside's fence)
     case 'fenceline': fenceLine(I, p.kind || 'iron', x, y, x + (p.tx || 0), y + (p.ty || 0), {}, '', pi); return;   // (a hand plan's fence: picket, wood, chain, iron, stone)
     case 'hedgerun': fenceLine(I, 'hedge', x, y, x + (p.tx || 0), y + (p.ty || 0), { h: p.h || 16 }, '', pi); return;
@@ -3603,6 +3614,13 @@ function propItemsIn(c, I, k) {
   const J = { cells: new Map(), lights: new Map(), byB: new Map(), n: 0 }, M = c.M;
   for (const pi of pis) { const p = M.props[pi]; if (p) propItems(c, p, pi, J); }
   return J.cells.get(k) || null;
+}
+// the art keys a prop is drawn with (tools/placementlint.mjs crateProp: never the fallback crate, `misc:` - 12-04)
+export function propKeys(M, pi) {
+  const I = staticIndex(M), p = M.props[pi], J = { cells: new Map(), lights: new Map(), byB: new Map(), n: 0 }, out = [];
+  if (p) propItems(I.c, p, pi, J);
+  for (const l of J.cells.values()) for (const it of l) if (it.pi === pi) out.push(it.key);
+  return out;
 }
 // a prop as it stood, whatever's happened to it since (the page's falling tree: render/carryfx.js)
 export function propSprite(M, pi) {
@@ -4149,16 +4167,17 @@ function addRail(c, I) {
     // (the model's +x out of the mouth; its headwall on the skew so it faces south - MOUND_ART: which of its sides is
     // the world's south, none when the mouth itself looks south or north)
     const hd = qa(Math.atan2(mo.oy, mo.ox), 32), len = Math.round(t.len / 8) * 8, A = MOUND_ART, ch = Math.cos(hd), sh = Math.sin(hd), side = Math.abs(ch) < 0.35 ? 0 : ch > 0 ? 1 : -1;
+    const tw = t.twin || 0, W = A.w + tw;   // (a double line's two bores in one hill: the main line's - world3-stations.js mouthHills)
     const L = Math.max(96, len) + A.back + A.skew * Math.abs(side), px = L - A.skew * Math.abs(side);
     // (the pivot: the headwall's far corner, on the bore's own mouth line - the hill stands out past it on its north
     // side, so the bore's rock, laid square to the line, is all under it)
-    const at = (xm, ym) => [mo.x + ch * (xm - px) - sh * (ym - A.w / 2), mo.y + sh * (xm - px) + ch * (ym - A.w / 2)];
+    const at = (xm, ym) => [mo.x + ch * (xm - px) - sh * (ym - W / 2), mo.y + sh * (xm - px) + ch * (ym - W / 2)];
     // (its skin: the ground it stands in - sand beside it: the desert's, or a beach's)
     let sand = 0, all = 0;
-    for (const sd of [-1, 1]) for (let u = -40; u >= -(len + 24); u -= 32) { const tl = c.at(mo.x + ch * u - sh * sd * (A.w / 2 + 24), mo.y + sh * u + ch * sd * (A.w / 2 + 24)); all++; if (tl === T.SAND) sand++; }
+    for (const sd of [-1, 1]) for (let u = -40; u >= -(len + 24); u -= 32) { const tl = c.at(mo.x + ch * u - sh * sd * (W / 2 + 24), mo.y + sh * u + ch * sd * (W / 2 + 24)); all++; if (tl === T.SAND) sand++; }
     const style = sand * 2 > all ? (c.dist(mo.x, mo.y).style === 'desert' ? 1 : 2) : 0;
-    put(I, vitem(`bmound:${len}:${t.id % 4}:${side}:${style}:${hd.toFixed(3)}`, 'boreMound', [len, 1 + t.id % 4, side, style], mo.x, mo.y, hd, [px, A.w / 2]));
-    for (const sd of [-1, 1]) { const y = A.w / 2 + sd * A.lampY, [lx, ly] = at(moundFace(y, side, L) + 6, y); lightAt(I, lx, ly, A.lampZ, 110, [1, 0.84, 0.55], 1.6, 'lamp'); }
+    put(I, vitem(`bmound:${len}:${t.id % 4}:${side}:${style}:${tw}:${hd.toFixed(3)}`, 'boreMound', [len, 1 + t.id % 4, side, style, tw], mo.x, mo.y, hd, [px, W / 2]));
+    for (const sd of [-1, 1]) { const y = W / 2 + sd * (A.lampY + tw / 2), [lx, ly] = at(moundFace(y, side, L, tw) + 6, y); lightAt(I, lx, ly, A.lampZ, 110, [1, 0.84, 0.55], 1.6, 'lamp'); }
   }
   if (c.M.railXings) crossingSignals(I, c.M.railXings);   // (every loop's crossings, once each)
   if (c.M.railHubs) railHubs(I, c.M.railHubs);
@@ -4249,12 +4268,13 @@ function addRailLoop(c, I, R, once, arrival = false) {
     const mid = at(0, 100), bz = Math.cos(mid.a) * sd > 0 ? 26 : 64;
     if (ok(mid) && Math.abs(Math.cos(mid.a)) > 0.6) put(I, { key: `stb:${st.name}:${bz}`, recipe: { t: 'sign', text: st.name.replace(/ Station$/, ''), sx: 1, bg: '#1c2a44', lit: true, z: bz, posts: true }, x: mid.x, y: mid.y, ext: [80, bz + 34, 80, 12] });
   }
-  // tunnel mouths where the line goes under
+  // tunnel mouths where the line goes under (not where a hill over the mouth brings its own portal: mouthHills)
   if (arrival) return;
-  const pts = R.pts, n = pts.length;
+  const pts = R.pts, n = pts.length, hills = (c.M.tunnels || []).filter((t) => t && t.main && t.baked).map((t) => [t.mouths[0], (t.hw || 40) + 24]);
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[(i + 1) % n];
     if (!!p.under === !!q.under || p.elevated || q.elevated || Math.hypot(q.x - p.x, q.y - p.y) > RAIL_GAP || !once(p.x, p.y, 'p')) continue;   // (the El's top: no mouth; nor across a window's edge)
+    if (hills.some(([mo, r]) => Math.hypot(mo.x - p.x, mo.y - p.y) < r)) continue;
     // (turned to the track's own heading - 32 steps left it up to 5.6 degrees off - and its mouth on the track's line: the
     // model is 88 across, its middle 44 - 52 was the middle of the 104 it was once - 12-04, the owner's 11-25 note)
     const a = Math.atan2(q.y - p.y, q.x - p.x) + (p.under ? PI : 0), hd = qa(a, 256);

@@ -31,6 +31,7 @@ import { DISTRICTS } from './mapcore.js';
 import { STATIONS } from './world3-skeleton.js';
 import { mainLineLoops } from './world3-rail.js';
 import { CITY3 } from './world3-city.js';
+import { MOUND } from './world3-arrivals.js';
 
 export const SQUARE = 80;        // degrees: a crossing at less than this is squared (the aim: >= 75 everywhere)
 const FRONT_C = 13;              // tiles from the line's centre to the station road's (house: 5 - 8.5, its forecourt)
@@ -729,4 +730,141 @@ export function openRamps(m, removeProps) {
     if (gone.size) { out.props = gone.size; removeProps(m, (x, y) => gone.has(x + ',' + y)); }
   }
   return out;
+}
+
+// ---- the hills over the main line's mouths in open ground ---------------------------------------------------------
+// Where the line goes under a district from open ground - a meadow, a park, a bridge's landing on a beach - its mouth
+// stood flat in the grass, a portal with nothing over it (the owner, 11-25; his word 12-04 08:07, "Yes go with the hill
+// for the tunnels" - DECISIONS, World): the first stretch of the bore is a hill now, as the arrival lines' bores are
+// (shared/world3-arrivals.js boreOf). openMouths(m) finds them - a run under ground (not an underpass's dip under a
+// road) whose ground over its first HILL.min px or more, across the bore and its rock, is open (grass, dirt, a field,
+// sand) and flat (the placement audit's rise under 1: a mountain's own tunnel has its hill already); a double line's
+// two mouths side by side are one hill (`twin`: the tracks' spacing). mouthHills(m) lays each: up to HILL.len px of the
+// stretch, the bore's cover and its rock (T.WALL, nothing walks over it - the decision: it closes that bit of park), the
+// relief raised (MOUND's shape), what stood on it taken away, and a tunnel record (m.tunnels, baked: the art's own hill
+// and portal - client/art2/game/statics.js boreMound - in place of the flat portal the line had there).
+export const HILL = { len: 6 * TILE, min: 3 * TILE, hw: 40, wall: 40, twin: 4 * TILE, step: 16 };
+const HILL_ON = new Set([T.GRASS, T.DIRT, T.FIELD, T.SAND]);
+// -> [{ x, y (the mouth's middle), ux, uy (into the ground), L (the open stretch, px), twin (px between the tracks, 0 for
+// one), loops: [[loop, index of the mouth's last point under, the way out]] }], and the ones passed over: skipped [[x, y, why]]
+export function openMouths(m) {
+  const tileAt = (x, y) => m.tileAtPx(x, y);
+  const rel = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return m.relief && m.inside(tx, ty) ? m.relief[m.idx(tx, ty)] : 0; };
+  const loops = mainLoops(m), ends = [];
+  loops.forEach((R, ri) => {
+    const P = R.pts, n = P.length;
+    for (const [i, dir] of runEnds(R, (p) => !p.underpass)) {
+      const a = P[i], b = P[(i + dir + n) % n];
+      if (a.elevated || b.elevated) continue;
+      const L = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      ends.push({ ri, i, dir, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, ux: (a.x - b.x) / L, uy: (a.y - b.y) / L });
+    }
+  });
+  // (a double line's two mouths, side by side and facing the same way: one hill)
+  const used = new Set(), groups = [];
+  ends.forEach((e, k) => {
+    if (used.has(k)) return;
+    used.add(k);
+    const g = [e];
+    ends.forEach((f, j) => {
+      if (used.has(j) || f.ri === e.ri || e.ux * f.ux + e.uy * f.uy < 0.95) return;
+      const dx = f.x - e.x, dy = f.y - e.y, along = Math.abs(dx * e.ux + dy * e.uy), across = Math.abs(dx * -e.uy + dy * e.ux);
+      if (along < TILE && across < HILL.twin) { used.add(j); g.push(f); }
+    });
+    groups.push(g);
+  });
+  const out = [], skipped = [];
+  for (const g of groups) {
+    let ux = 0, uy = 0, x = 0, y = 0;
+    for (const e of g) { ux += e.ux; uy += e.uy; x += e.x; y += e.y; }
+    const ul = Math.hypot(ux, uy) || 1;
+    ux /= ul; uy /= ul; x /= g.length; y /= g.length;
+    const nx = -uy, ny = ux;
+    const offs = g.map((e) => (e.x - x) * nx + (e.y - y) * ny), twin = g.length > 1 ? Math.round(Math.max(...offs) - Math.min(...offs)) : 0;
+    const half = HILL.hw + twin / 2 + 16;
+    // (the open stretch: along the line from the mouth, the ground over the bore open - from a step in: a bridge may land
+    // right at the portal - and every track of it still under ground and inside the bore; its rock either side is laid
+    // where the ground is open, the shore or a bridge's end beside it left as it is)
+    let L = 0, why = '';
+    for (let d = HILL.step * 2; d <= HILL.len; d += HILL.step) {
+      let ok = true;
+      for (let o = -half; o <= half && ok; o += 16) if (!HILL_ON.has(tileAt(x + ux * d + nx * o, y + uy * d + ny * o))) ok = false;
+      if (!ok) { why = `open ground over it ${L} px`; break; }
+      L = d;
+    }
+    for (const e of g) {
+      const P = loops[e.ri].pts, n = P.length, o0 = (e.x - x) * nx + (e.y - y) * ny;
+      for (let k = 0; k < 64; k++) {
+        const q = P[(e.i - e.dir * k + 2 * n) % n], d = (q.x - x) * ux + (q.y - y) * uy;
+        if (d > L) break;
+        if (!q.under || Math.abs((q.x - x) * nx + (q.y - y) * ny - o0) > 20) { if (d - HILL.step < L) { L = Math.max(0, d - HILL.step); why = q.under ? `the line bends out of a straight bore at ${Math.round(d)} px` : `the line comes up again at ${Math.round(d)} px`; } break; }
+      }
+    }
+    const at = [Math.round(x / TILE), Math.round(y / TILE)];
+    if (L < HILL.min) { skipped.push([...at, why || 'no open ground over it']); continue; }
+    // (flat over it: the audit's rise - 2 to 6 tiles in against 2 to 6 out)
+    let inn = 0, outr = 0;
+    for (let d = 2; d <= 6; d++) { inn += rel(x + ux * d * TILE, y + uy * d * TILE); outr += rel(x - ux * d * TILE, y - uy * d * TILE); }
+    if ((inn - outr) / 5 >= 1) { skipped.push([...at, 'a hill over it already']); continue; }
+    out.push({ x, y, ux, uy, L, twin, loops: g.map((e) => [e.ri, e.i, e.dir]) });
+  }
+  return { mouths: out, skipped };
+}
+export function mouthHills(m, removeProps) {
+  const res = { hills: 0, twin: 0, wall: 0, props: 0, skipped: [] };
+  if (!m.tunnels) return res;
+  const { mouths, skipped } = openMouths(m);
+  res.skipped = skipped;
+  if (!m.cover) m.cover = new Uint8Array(m.w * m.h);
+  const gone = [];
+  for (const h of mouths) {
+    if (m.tunnels.length >= 255) break;
+    const { x, y, ux, uy, L, twin } = h, nx = -uy, ny = ux, hw = HILL.hw + twin / 2, reach = hw + HILL.wall, id = m.tunnels.length, mark = id + 1;
+    const a = { x: Math.round(x), y: Math.round(y) }, b = { x: Math.round(x + ux * L), y: Math.round(y + uy * L) };
+    const tx0 = Math.floor((Math.min(a.x, b.x) - reach) / TILE), tx1 = Math.floor((Math.max(a.x, b.x) + reach) / TILE);
+    const ty0 = Math.floor((Math.min(a.y, b.y) - reach) / TILE), ty1 = Math.floor((Math.max(a.y, b.y) + reach) / TILE);
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      if (!m.inside(tx, ty)) continue;
+      const dx = (tx + 0.5) * TILE - x, dy = (ty + 0.5) * TILE - y, u = dx * ux + dy * uy, o = Math.abs(dx * nx + dy * ny);
+      if (u < 0 || u > L || o > reach) continue;
+      const i = m.idx(tx, ty);
+      if (!HILL_ON.has(m.tiles[i]) || m.bld[i] >= 0) continue;
+      if (o <= hw) m.cover[i] = mark;
+      m.tiles[i] = T.WALL; res.wall++;
+    }
+    // (the relief: MOUND.h over it, falling away steeply at the portal, gently behind its far end and to its sides)
+    if (m.relief) {
+      const far = (Math.max(MOUND.back, MOUND.side, MOUND.portal) + 1) * TILE + reach;
+      for (let ty = Math.floor((Math.min(a.y, b.y) - far) / TILE); ty <= Math.floor((Math.max(a.y, b.y) + far) / TILE); ty++) for (let tx = Math.floor((Math.min(a.x, b.x) - far) / TILE); tx <= Math.floor((Math.max(a.x, b.x) + far) / TILE); tx++) {
+        if (!m.inside(tx, ty)) continue;
+        const i = m.idx(tx, ty);
+        if (!HILL_ON.has(m.tiles[i]) && !(m.cover[i] === mark) && m.tiles[i] !== T.WALL) continue;
+        const dx = (tx + 0.5) * TILE - x, dy = (ty + 0.5) * TILE - y, u = dx * ux + dy * uy, o = Math.abs(dx * nx + dy * ny);
+        const su = u < 0 ? -u / (MOUND.portal * TILE) : u > L ? (u - L) / (MOUND.back * TILE) : 0, so = Math.max(0, o - reach) / (MOUND.side * TILE);
+        const d = Math.sqrt(su * su + so * so);
+        if (d >= 1) continue;
+        const sm = d * d * (3 - 2 * d), add = Math.round(MOUND.h * (1 - sm));
+        if (add > 0) m.relief[i] = Math.min(255, m.relief[i] + add);
+      }
+    }
+    // (what stood on it: off; the art's hill stands a little past its rock either side and behind its far end)
+    // (and past the mouth's line on one side: the headwall is cut on the skew where the portal faces east or west -
+    // statics.js MOUND_ART.skew)
+    const pad = 16, back = 28, front = Math.abs(ux) > 0.35 ? 84 : pad;
+    gone.push((px, py) => { const dx = px - x, dy = py - y, u = dx * ux + dy * uy; return u >= -front && u <= L + back && Math.abs(dx * nx + dy * ny) <= reach + pad + 24; });
+    const line = [];
+    for (let u = 0; ; u += 32) { const d = Math.min(u, L); line.push(Math.round(x + ux * d), Math.round(y + uy * d)); if (u >= L) break; }
+    m.tunnels.push({
+      id, kind: 'rail', edge: 'rail', rail: -1, main: 1, baked: 1, s0: 0, s1: L, len: L, hw, twin, line,
+      mouths: [{ x: a.x, y: a.y, ox: -ux, oy: -uy, closed: false, blind: false }, { x: b.x, y: b.y, ox: ux, oy: uy, closed: false, blind: true }],
+      box: [Math.floor(Math.min(a.x, b.x) - reach - TILE), Math.floor(Math.min(a.y, b.y) - reach - TILE), Math.ceil(Math.max(a.x, b.x) + reach + TILE), Math.ceil(Math.max(a.y, b.y) + reach + TILE)],
+    });
+    res.hills++; if (twin) res.twin++;
+  }
+  if (removeProps && gone.length) {
+    const before = m.props.length;
+    removeProps(m, (px, py) => gone.some((f) => f(px, py)));
+    res.props = before - m.props.length;
+  }
+  return res;
 }

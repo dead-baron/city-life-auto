@@ -517,20 +517,42 @@ export function shops3(m, H) {
     row(b, S.units.map(([k, name]) => [k, name, name]), true, distAt(at[0], at[1]), { counter: true });
     out.wild++;
   }
-  // open ground for a lifeguard tower within 40 tiles of (tx, ty): 3 x 4 tiles of sand, grass or paving, nothing built,
-  // reserved, kept or solid on it, nothing's map point near
-  const towerSpot = (tx, ty) => {
+  // a lifeguard tower's spot within 40 tiles of (tx, ty): 3 x 4 tiles with nothing built, reserved, kept or solid on it
+  // and nothing's map point near - on the beach first: all sand, the water within SEA_IN tiles straight out one way (the
+  // tower faces it), no beach furniture to move (the owner, 12-04: Coral Cay's stood on the lawn beside Tiki Point's
+  // tables); else sand, grass or paving, facing south. -> [x, y, fx, fy, beach] (fx, fy: the way it faces)
+  const SEA_IN = 14, WET = (i) => m.tiles[i] === T.WATER || m.tiles[i] === T.DEEP;
+  const bldIn = (x0, y0, x1, y1) => { for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (m.inside(xx, yy) && (m.bld[m.idx(xx, yy)] >= 0 || m.tiles[m.idx(xx, yy)] === T.BUILDING)) return true; return false; };
+  const GREEN_T = /^(bush|shrub|palm|tree|fern|flower|reed|grass|weed|scrub|dune)/;
+  const seaward = (x, y) => {
+    let best = null;
+    for (const [fx, fy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let d = 2; d <= SEA_IN; d++) {
+      const xx = x + fx * d, yy = y + fy * d;
+      if (!m.inside(xx, yy)) break;
+      const i = m.idx(xx, yy);
+      if (WET(i)) { if (!best || d < best[2]) best = [fx, fy, d]; break; }
+      if (m.tiles[i] !== T.SAND) break;   // (straight out over the sand to the water: not across a road or a lawn)
+    }
+    return best;
+  };
+  const towerSpot = (tx, ty, beach) => {
     for (let k = 2; k <= 40; k++) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx += (Math.abs(dy) === k ? 1 : 2 * k)) {
       const x = tx + dx, y = ty + dy;
       let ok = true;
       for (let yy = y - 1; yy <= y + 2 && ok; yy++) for (let xx = x - 1; xx <= x + 1 && ok; xx++) {
         if (!m.inside(xx, yy)) { ok = false; break; }
         const i = m.idx(xx, yy);
-        if (!(m.tiles[i] === T.SAND || m.tiles[i] === T.GRASS || m.tiles[i] === T.PLAZA) || m.bld[i] >= 0 || m.reserve[i] & 3 || m.deck[i] || m.solidProps.has(i)) ok = false;
+        if (!(m.tiles[i] === T.SAND || (!beach && (m.tiles[i] === T.GRASS || m.tiles[i] === T.PLAZA))) || m.bld[i] >= 0 || m.reserve[i] & 3 || m.deck[i] || m.solidProps.has(i)) ok = false;
       }
       if (!ok || solidNear((x + 0.5) * TILE, (y + 0.5) * TILE, 40) || m.pois.some((p) => Math.abs(p.x - (x + 0.5) * TILE) < 96 && Math.abs(p.y - (y + 1) * TILE) < 96)) continue;
-      if (propsIn((x - 1) * TILE, (y - 1) * TILE, (x + 2) * TILE, (y + 3) * TILE).some((pr) => KEEP.has(pr.t))) continue;
-      return [x, y];
+      const on = propsIn((x - 1) * TILE, (y - 1) * TILE, (x + 2) * TILE, (y + 3) * TILE);
+      if (on.some((pr) => KEEP.has(pr.t)) || (beach && on.some((pr) => !GREEN_T.test(pr.t)))) continue;
+      // (on the beach, out from behind a building: one south of it draws its roof up over what stands close behind it - the
+      // first try, 12-04, stood the tower and its counter three tiles behind Tiki Point, under its roof)
+      if (beach && bldIn(x - 2, y + 3, x + 2, y + 7)) continue;
+      const sea = beach ? seaward(x, y) : [0, 1];
+      if (!sea) continue;
+      return [x, y, sea[0], sea[1], beach];
     }
     return null;
   };
@@ -545,11 +567,16 @@ export function shops3(m, H) {
     if (!at) {
       // (no room for a building - a handcrafted key built up to its beaches: a lifeguard tower with the first-aid post at
       // its foot, on open ground near the road)
-      const q = a && towerSpot(a[0], a[1]);
+      const q = a && (towerSpot(a[0], a[1], true) || towerSpot(a[0], a[1], false));
       if (!q) { out.stuck[name] = 1; continue; }
       for (const pr of propsIn((q[0] - 1) * TILE, (q[1] - 1) * TILE, (q[0] + 2) * TILE, (q[1] + 3) * TILE)) gone.add(pr);   // (the greenery off its spot)
-      H.addProp(m, 'lifeguard', (q[0] + 0.5) * TILE, (q[1] + 0.5) * TILE, 16);
-      m.pois.push({ id: m.pois.length, kind: 'hospital', label: name, x: (q[0] + 0.5) * TILE, y: (q[1] + 1.8) * TILE, r: 44, counter: true, own: 1 });
+      // the tower every beach has (`lguard`: its front - the window and the ramp down - turned to the water; a `lifeguard`
+      // prop was drawn as the page's fallback crate, 12-04), the counter at its foot: on the beach its land side, where
+      // you come from; off it, in front
+      const [fx, fy, beach] = [q[2], q[3], q[4]], cx = beach ? -fx : 0, cy = beach ? -fy : 1;
+      H.addProp(m, 'lguard', (q[0] + 0.5) * TILE, (q[1] + 0.5) * TILE, 16, { a: Math.atan2(-fx, fy) });
+      if (m.addSolidProp) m.addSolidProp((q[0] + 0.5) * TILE, (q[1] + 0.5) * TILE, 16);
+      m.pois.push({ id: m.pois.length, kind: 'hospital', label: name, x: (q[0] + 0.5 + cx * 1.3) * TILE, y: (q[1] + 0.5 + cy * 1.3) * TILE, r: 44, counter: true, own: 1 });
       out.posts.push([name, q[0], q[1], 'tower']);
       continue;
     }
