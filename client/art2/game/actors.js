@@ -6,7 +6,7 @@
 import { GBuf, F_NOCAST, F_GLASS, hash, bayer, norm, cutGBuf } from '../gbuf.js';
 import { Vox } from '../voxel.js';
 import { ramp, MAT } from '../palette.js';
-import { vehicleModel, vehicleAnchors, carPaint, patchHidden, paintSheen, VEHICLE_DIMS, PEDAL, MOTO, CIVIL_X } from '../vehicles.js';
+import { vehicleModel, vehicleAnchors, carPaint, patchHidden, prepareVox, paintSheen, VEHICLE_DIMS, PEDAL, MOTO, CIVIL_X } from '../vehicles.js';
 import { animalModel, renderUpright, ANIMALS } from '../animals.js';
 import { birdModel, BIRDS } from '../birds.js';
 import { FX, fxFrames, memo, muzzleFlash, tracer, wakeFrames } from '../fx.js';
@@ -70,7 +70,7 @@ class LRU {
 // heading-dependent sky sheen (vehicles.js paintSheen) is added at render time.
 const clampi = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function compactVox(m) {
-  m.prepare(m.smooth ?? 1);
+  prepareVox(m, m.smooth ?? 1);
   const { w, d, h } = m, n = w * d * h, wd = w * d, v = m.v.slice(), N = new Int8Array(n * 3), AO = new Uint8Array(n), SH = new Int8Array(n);
   const vs = m.vs || 1;   // (world px a voxel: 2 for a model kept at half resolution, halveVox; its materials shade by world px)
   for (let i = 0; i < n; i++) {
@@ -83,9 +83,9 @@ export function compactVox(m) {
     const M = m.mats[mt], fn = M.shade && (M.shade.base || M.shade);
     if (fn) SH[i] = clampi(Math.round(fn(((i % w) + 0.5) * vs, ((((i / w) | 0) % d) + 0.5) * vs, ((i / wd) | 0) * vs, i) * 16), -127, 127);
   }
-  const mats = m.mats.map((M) => M && { ramp: M.ramp, k: M.k, emi: M.emi, flag: M.flag, paint: !!(M.shade && M.shade.base) });
-  return { w, d, h, vs, v, N, AO, SH, mats, sheen: (m.look && m.look.sheen) ?? 1, bytes: n * 6 + 256 };
+  return { w, d, h, vs, v, N, AO, SH, mats: compactMats(m), sheen: (m.look && m.look.sheen) ?? 1, bytes: n * 6 + 256 };
 }
+const compactMats = (m) => m.mats.map((M) => M && { ramp: M.ramp, k: M.k, emi: M.emi, flag: M.flag, paint: !!(M.shade && M.shade.base) });
 // A model at half resolution: each k x k x k block of m one voxel, k world px a voxel (out.vs). A block is solid when
 // at least two of its voxels are (thin rails and masts stay, a stray voxel goes) and takes the material most of its
 // voxels on the surface have (the inside never shows). m is built without its normals (vehicleModel dry); the result
@@ -111,7 +111,7 @@ export function halveVox(m, k = 2) {
     if (n >= 2) { let best = 0, bn = 0; for (const mt of seen) if (cnt[mt] > bn) { bn = cnt[mt]; best = mt; } out.v[(Z * D + Y) * W + X] = best; }
     for (const mt of seen) cnt[mt] = 0;
   }
-  out.prepare(2);
+  prepareVox(out, 2);
   patchHidden(out);
   // (the paint's shader reads its model's normals by voxel index: the full-size model's, which it was made for - so
   // that model takes these; its own coordinates are world px, which is what compactVox gives it)
@@ -247,15 +247,29 @@ export function vehicleKey(d, st, hi = 0, N = 32) {
 // (ART_PX 2). The car ferry at full size is 470 x 150 x 123 voxels: 52 MB packed (a phone worker keeps 20 MB of models)
 // and ~150 MB while its normals are worked out, a second to build; halved, 6.5 MB.
 const COARSE = { ferry: 2, waterbus: 2 };
+// A vehicle with other lamps lit - its lights, its brakes, its reversing lamps, a siren's phase - is the same model with
+// other glows: the lamps are materials, and only their glow changes. So a model wanted in a lamp state while another of
+// its lamp states is kept takes that one's voxels, normals and baked shade as they are, and only its materials are made
+// (vehicles.js vehicleModel matsOnly): a few ms, not the 50-200 of a build (12-05: 31 of the 70 models a drive through
+// the city built were another lamp state of one it had - every car that braked). test/vehiclelamps.test.js: every model.
+const SHAPES = new Map();   // a model's key without its lamps -> the key of the latest one kept with them
+const noLamps = (s) => ({ ...s, lights: false, siren: 0, brake: false, rev: false });
+const q0 = (t) => (ART_PX > 1 ? COARSE[t] : 0);
 function vehModel(d, s) {
-  const k = vehLook(d), vr = (((d.vr ?? 0) % VARIANTS) + VARIANTS) % VARIANTS, key = `${k.t}${k.worn ? '~' : ''}${k.num ? '#' + k.num : ''}|${k.paint || k.cab || k.band || 'L'}|${vr}|${stKey(s)}`;
+  const k = vehLook(d), vr = (((d.vr ?? 0) % VARIANTS) + VARIANTS) % VARIANTS, pre = `${k.t}${k.worn ? '~' : ''}${k.num ? '#' + k.num : ''}|${k.paint || k.cab || k.band || 'L'}|${vr}|`, key = pre + stKey(s);
   return MODELS.get(key, () => {
     const o = { paint: k.paint, cab: k.cab, band: k.band, worn: k.worn, num: k.num, variant: vr, lights: s.lights ? 1 : 0, brake: s.brake, reverse: s.rev, siren: s.siren || false, bloody: s.bloody, state: modelState(k.t, s), reel: s.reel,
       damage: s.dmg || s.holes ? { stage: s.dmg, zones: s.zones, holes: s.holes * 2, off: s.off } : null, half: s.half || null, cut: s.cut, cool: s.wreck };
-    const q = ART_PX > 1 ? COARSE[k.t] : 0;
+    // (only an undamaged vehicle's: damage, fire and blood make their materials from the voxels they find)
+    const plain = !q0(k.t) && !s.dmg && !s.holes && !s.wreck && !s.burn && !s.bloody && !s.half && !s.tip;
+    const q = q0(k.t), shape = pre + stKey(noLamps(s)), sib = plain && SHAPES.get(shape), C0 = sib && sib !== key ? MODELS.m.get(sib) : null;
+    if (plain) { if (SHAPES.size > 600) SHAPES.clear(); SHAPES.set(shape, key); }
+    if (C0) { try { const mats = compactMats(vehicleModel(k.t, { ...o, matsOnly: true })); if (mats.length === C0.mats.length) return { ...C0, mats }; } catch { /* built in full, below */ } }
     return compactVox(q ? halveVox(vehicleModel(k.t, { ...o, dry: true }), q) : vehicleModel(k.t, o));
   });
 }
+// (for the test: a vehicle's packed model, by its state)
+export const vehModelOf = (d, st) => vehModel(d, normSt(st, vehType(d)));
 // the vehicle sprite at heading index hi of N (angle hi * 2pi / N, 0 east, + toward south); anchor = the
 // vehicle's centre on the ground
 export function vehicleSprite(d, st, hi = 0, N = 32) {
@@ -1078,7 +1092,7 @@ export function rideSprite(kind, v = 0) {
 export const forageKey = (art, v = 0) => `F|${art}|${(v | 0) & 3}`;
 export function forageSprite(art, v = 0) { return art === 'star' ? ART.starfish('#f0c040', 6, 1 + ((v | 0) & 3), 1) : forageGround(art, (v | 0) & 3); }
 
-export function clearActorCaches() { for (const c of [MODELS, ANIMAL_MODELS, OBJ_MODELS, TRAIN_MODELS]) c.clear(); LIGHTS.clear(); }
+export function clearActorCaches() { for (const c of [MODELS, ANIMAL_MODELS, OBJ_MODELS, TRAIN_MODELS]) c.clear(); LIGHTS.clear(); SHAPES.clear(); }
 
 // ---- one table for the workers: sprite(kind, args) and its cache key --------------------------------------------
 export const SPRITES = { vehicle: vehicleSprite, animal: animalSprite, crate: crateSprite, bag: bagSprite, ball: ballSprite, proj: projSprite, train: trainCarSprite, fx: fxSprite, muzzle: muzzleSprite, tracer: tracerSprite, wake: wakeSprite, critter: critterSprite, ride: rideSprite, forage: forageSprite };

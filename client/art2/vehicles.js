@@ -856,11 +856,17 @@ export const CIVIL_X = new Set();
 export function addModels(o) { Object.assign(VEHICLE_DIMS, o.dims); Object.assign(VEHICLE_TALL, o.tall); Object.assign(DEFAULT_PAINT, o.paint); for (const t of o.civil) CIVIL_X.add(t); EXTRA.build = o.build; }
 export const KIT = { R, sm, mats, paintSet, deco, shell, glassy, wheel, wheels, lamps, lightbar, crateOn, carBody, thirdBrake, cutBed, truckCab, chassis, truckRear, boxBody, roofKit, rescueBoat, CAR };
 const ROOF_DIGITS = { 0: '####.##.##.####', 1: '.#.##..#..#.###', 2: '###..#####..###', 3: '###..####..####', 4: '#.##.####..#..#', 5: '####..###..####', 6: '####..####.####', 7: '###..#..#..#..#', 8: '####.#####.####', 9: '####.####..####' };
+// A model that keeps no voxels (vehicleModel's o.matsOnly): built for the materials it would be painted with, nothing
+// else - a vehicle in another lamp state is the same voxels with other glows (game/actors.js vehModel).
+class NoVox extends Vox {
+  constructor(w, d, h) { super(0, 0, 0); this.w = w | 0; this.d = d | 0; this.h = h | 0; }
+  set() {} box() {} fill() {}
+}
 export function vehicleModel(type, o = {}) {
   const [L, W] = VEHICLE_DIMS[type] || VEHICLE_DIMS.sedan;
   if (!VEHICLE_DIMS[type]) return vehicleModel('sedan', o);
   const tall = VEHICLE_TALL[type] || 36;
-  let m = new Vox(L, W, tall + (type === 'policeboat' ? 16 : 11));   // (let: a door hanging open widens it - hangDoors)
+  let m = new (o.matsOnly ? NoVox : Vox)(L, W, tall + (type === 'policeboat' ? 16 : 11));   // (let: a door hanging open widens it - hangDoors)
   m.anchors = { head: [], tail: [], rev: [], brake: [], siren: [], fire: [], seat: null, exhaust: null, wake: null, bed: null };
   // variant bits: rack (roof rails / ladder rack / basket), box (roof box on a rack), rusty, twoTone, sunroof
   const v = (o.variant | 0) & 7, V = { rack: !!(v & 1), box: (v & 3) === 3, rusty: v >= 6, twoTone: v === 4 || v === 5, sunroof: v === 2 };
@@ -1531,8 +1537,8 @@ export function vehicleModel(type, o = {}) {
   if (o.state && o.state !== 'clean' && !(type === 'cart' && (o.state === 'wrecked' || o.state === 'tipped'))) applyState(m, M, o.state, type);   // (the cart's own: shoppingCart)
   if (o.half) cutHalf(m, o.half, o.cut | 0, !!o.cool);
   m.smooth = 2;
-  if (o.dry) return m;                                   // anchors only: no normals
-  m.prepare(2);
+  if (o.dry || o.matsOnly) return m;                     // anchors only: no normals
+  prepareVox(m, 2);
   if (m.fixNormals) m.fixNormals();
   patchHidden(m);
   return m;
@@ -1811,30 +1817,58 @@ function cutHalf(m, half, cut, cool) {
 // often lands on the voxel just under the surface, which prepare() leaves as interior (no normal, no
 // occlusion): those pixels come out a step darker and dither into stripes. Give every near-surface
 // interior voxel the average normal and occlusion of its surface neighbours. Call after prepare().
-const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+// (In place, in the model's own order, the six neighbours as +x -x +y -y +z -z: a voxel patched a moment ago counts for
+// the next. 12-05: no dividing to find each voxel's row, no list a neighbour - the same numbers.)
 export function patchHidden(m) {
-  if (!m.prepared) m.prepare(m.smooth ?? 1);
-  const { w, d, h, v } = m, n = w * d * h, wd = w * d;
+  if (!m.prepared) prepareVox(m, m.smooth ?? 1);
+  const w = m.w, d = m.d, h = m.h, v = m.v, wd = w * d, n = wd * h, nx = m.nx, ny = m.ny, nz = m.nz, mao = m.ao;
   // near the surface = within one voxel (26-neighbourhood) of an empty cell: dilate the empty mask on x, y, z
   const a = new Uint8Array(n), b = new Uint8Array(n);
   for (let i = 0; i < n; i++) a[i] = v[i] ? 0 : 1;
-  for (let i = 0; i < n; i++) { const x = i % w; b[i] = a[i] | (x > 0 ? a[i - 1] : 1) | (x < w - 1 ? a[i + 1] : 1); }
-  for (let i = 0; i < n; i++) { const y = ((i / w) | 0) % d; a[i] = b[i] | (y > 0 ? b[i - w] : 1) | (y < d - 1 ? b[i + w] : 1); }
-  for (let i = 0; i < n; i++) { const z = (i / wd) | 0; b[i] = a[i] | (z > 0 ? a[i - wd] : 1) | (z < h - 1 ? a[i + wd] : 1); }
-  for (let i = 0; i < n; i++) {
-    if (!v[i] || !b[i] || m.nx[i] || m.ny[i] || m.nz[i]) continue;
-    const x = i % w, y = ((i / w) | 0) % d, z = (i / wd) | 0;
-    let ax = 0, ay = 0, az = 0, ao = 0, c = 0;
-    for (const [dx, dy, dz] of N6) {
-      const xx = x + dx, yy = y + dy, zz = z + dz;
-      if (xx < 0 || yy < 0 || zz < 0 || xx >= w || yy >= d || zz >= h) continue;
-      const j = i + dx + dy * w + dz * wd;
-      if (!v[j] || (!m.nx[j] && !m.ny[j] && !m.nz[j])) continue;
-      ax += m.nx[j]; ay += m.ny[j]; az += m.nz[j]; ao += m.ao[j]; c++;
-    }
-    if (c) { const l = Math.hypot(ax, ay, az) || 1; m.nx[i] = ax / l; m.ny[i] = ay / l; m.nz[i] = az / l; m.ao[i] = ao / c; }
-    else { m.nz[i] = 1; m.ao[i] = 0.8; }
+  for (let i = 0, x = 0; i < n; i++) { b[i] = a[i] | (x > 0 ? a[i - 1] : 1) | (x < w - 1 ? a[i + 1] : 1); if (++x === w) x = 0; }
+  for (let i = 0, x = 0, y = 0; i < n; i++) { a[i] = b[i] | (y > 0 ? b[i - w] : 1) | (y < d - 1 ? b[i + w] : 1); if (++x === w) { x = 0; if (++y === d) y = 0; } }
+  for (let i = 0; i < n; i++) b[i] = a[i] | (i >= wd ? a[i - wd] : 1) | (i < n - wd ? a[i + wd] : 1);
+  let i = 0;
+  for (let z = 0; z < h; z++) for (let y = 0; y < d; y++) for (let x = 0; x < w; x++, i++) {
+    if (!v[i] || !b[i] || nx[i] || ny[i] || nz[i]) continue;
+    let ax = 0, ay = 0, az = 0, ao = 0, c = 0, j;
+    if (x + 1 < w) { j = i + 1; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (x > 0) { j = i - 1; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (y + 1 < d) { j = i + w; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (y > 0) { j = i - w; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (z + 1 < h) { j = i + wd; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (z > 0) { j = i - wd; if (v[j] && (nx[j] || ny[j] || nz[j])) { ax += nx[j]; ay += ny[j]; az += nz[j]; ao += mao[j]; c++; } }
+    if (c) { const l = Math.hypot(ax, ay, az) || 1; nx[i] = ax / l; ny[i] = ay / l; nz[i] = az / l; mao[i] = ao / c; }
+    else { nz[i] = 1; mao[i] = 0.8; }
   }
+}
+// A vehicle's normals and occlusion: Vox.prepare's numbers (voxel.js) to the last bit, in half the time (12-05: it was a
+// quarter of a vehicle sprite's cost, and a model is built for every paint and state of every vehicle in sight). It reads
+// the model's array itself - no function call a voxel, no lists a surface voxel; the sums are whole numbers, the same
+// in any order. (voxel.js is part of a baked chunk's key: this is the vehicles' own; test/vehiclenormals.test.js.)
+const AO_LOOKS = [0, 0, 2, 2, 0, 1, -2, 0, 1, 0, 2, 1, 0, -2, 1, 0, 0, 4, 3, 3, 2, -3, 3, 2, 3, -3, 2, -3, -3, 2];
+export function prepareVox(m, smooth = 1) {
+  if (m.prepared) return;
+  if (smooth !== (smooth | 0) || smooth < 0) { m.prepare(smooth); return; }   // (a whole number of voxels: all the game uses)
+  const w = m.w, d = m.d, h = m.h, wd = w * d, n = wd * h, v = m.v, s = smooth;
+  const nx = m.nx = new Float32Array(n), ny = m.ny = new Float32Array(n), nz = m.nz = new Float32Array(n), ao = m.ao = new Float32Array(n);
+  let i = 0;
+  for (let z = 0; z < h; z++) for (let y = 0; y < d; y++) for (let x = 0; x < w; x++, i++) {
+    if (!v[i]) continue;
+    // only surface voxels matter
+    if (x + 1 < w && v[i + 1] && x > 0 && v[i - 1] && y + 1 < d && v[i + w] && y > 0 && v[i - w] && z + 1 < h && v[i + wd] && z > 0 && v[i - wd]) continue;
+    let gx = 0, gy = 0, gz = 0;
+    const z0 = z - s < 0 ? 0 : z - s, z1 = z + s >= h ? h - 1 : z + s, y0 = y - s < 0 ? 0 : y - s, y1 = y + s >= d ? d - 1 : y + s, x0 = x - s < 0 ? 0 : x - s, x1 = x + s >= w ? w - 1 : x + s;
+    for (let zz = z0; zz <= z1; zz++) for (let yy = y0; yy <= y1; yy++) for (let xx = x0, j = (zz * d + yy) * w + x0; xx <= x1; xx++, j++) if (v[j]) { gx -= xx - x; gy -= yy - y; gz -= zz - z; }
+    let l = Math.hypot(gx, gy, gz);
+    if (l < 1e-4) { gx = 0; gy = 0; gz = 1; l = 1; }
+    nx[i] = gx / l; ny[i] = gy / l; nz[i] = gz / l;
+    // ambient occlusion from a wider look upward and around
+    let open = 0;
+    for (let k = 0; k < 30; k += 3) { const xx = x + AO_LOOKS[k], yy = y + AO_LOOKS[k + 1], zz = z + AO_LOOKS[k + 2]; if (xx < 0 || yy < 0 || zz < 0 || xx >= w || yy >= d || zz >= h || !v[(zz * d + yy) * w + xx]) open++; }
+    ao[i] = open / 10;
+  }
+  m.prepared = true;
 }
 
 // cheap 3D value noise for rust patches and scorch
