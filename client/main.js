@@ -228,7 +228,7 @@ function inLine(m) {
   st.append(' ', b);
 }
 function refusedAtDoor(code) {
-  clearTimeout(S.reconnectT);
+  clearTimeout(S.reconnectT); resumeMark(0);
   S.ws = null; S.welcomed = false; S.refused = code;
   reconnecting(false);
   if (code === 4014) { S.token = null; try { localStorage.removeItem(TOKEN_KEY); } catch { /* blocked */ } }
@@ -319,7 +319,7 @@ const RECONNECT_IN_GAME_MS = 60000;
 // session's summary, PLAY connects again (playGo: S.refused)
 function loggedOff(sum) {
   if (S.refused === 4016) return;
-  stopLogoff(); closeHub();
+  stopLogoff(); closeHub(); resumeMark(0);
   S.ws = null; S.welcomed = false; S.playing = false; S.refused = 4016; S.offSummary = null;
   clearTimeout(S.reconnectT);
   reconnecting(false);
@@ -332,7 +332,7 @@ function loggedOff(sum) {
   $('play').disabled = false;
 }
 function idleOut() {
-  S.idledOut = true;
+  S.idledOut = true; resumeMark(0);
   S.welcomed = false; S.ws = null; S.playing = false;
   clearTimeout(S.reconnectT);
   reconnecting(false);
@@ -342,13 +342,13 @@ function idleOut() {
   $('t-status').textContent = 'You were idle for 10 minutes, so you were disconnected. Your progress is saved.';
   const b = $('play');
   b.disabled = false; b.textContent = 'RECONNECT';
-  b.onclick = () => location.reload();
+  b.onclick = () => { resumeMark(1); location.reload(); };
 }
 // Another tab or device took this character over (server players.js: the newest connection wins, the old one closes with
 // 4000). This page stops here - no retrying, which took the character back every few seconds while the other was played
 // (the owner, 11-15) - and PLAY HERE takes it over in turn. connectFailed off: coming back into view doesn't either.
 function takenOver() {
-  clearTimeout(S.reconnectT);
+  clearTimeout(S.reconnectT); resumeMark(0);
   S.ws = null; S.welcomed = false; S.connectFailed = false; S.refusedWhy = null; S.lostAt = 0;
   reconnecting(false);
   $('title').classList.remove('hidden');
@@ -396,14 +396,18 @@ function reconnecting(on, updating = false) {
 // connection lost meanwhile is made again at once rather than when the retry timer says. A page the phone threw away in
 // the background and reloads comes back into the game, not to the title (resumeWanted, onText welcome).
 const RESUME_KEY = 'cla.resume', RESUME_MS = 10 * 60000;
+// (k 1: put away or its picture lost, good for RESUME_MS; -1: seen in the game just now - frameBody, every 2 s once 20 s
+// in, so a page that keeps dying on the way in stays at the title - good for a minute: any reload comes back into the
+// game, 12-07; 0: left on purpose)
+const resumeMark = (k) => { try { if (k) sessionStorage.setItem(RESUME_KEY, String(k * Date.now())); else sessionStorage.removeItem(RESUME_KEY); } catch { /* storage blocked */ } };
 document.addEventListener('visibilitychange', () => {
   if (S.practice) return;
   if (document.hidden) {
-    if (S.playing) { try { sessionStorage.setItem(RESUME_KEY, String(Date.now())); } catch { /* storage blocked */ } }
+    if (S.playing) resumeMark(1);
     send({ t: 'away', on: true });
     return;
   }
-  try { sessionStorage.removeItem(RESUME_KEY); } catch { /* storage blocked */ }
+  resumeMark(0);
   S.visibleAt = performance.now();
   send({ t: 'away', on: false });
   const act = onVisible(S);
@@ -418,7 +422,7 @@ addEventListener('pagehide', () => { if (!S.practice) send({ t: 'away', on: true
 function resumeWanted() {
   let t = 0;
   try { t = Number(sessionStorage.getItem(RESUME_KEY)) || 0; sessionStorage.removeItem(RESUME_KEY); } catch { /* storage blocked */ }
-  return t > 0 && Date.now() - t < RESUME_MS;
+  return t > 0 ? Date.now() - t < RESUME_MS : t < 0 && Date.now() + t < 60000;
 }
 
 function send(obj) { if (S.ws && S.ws.readyState === 1) S.ws.send(typeof obj === 'string' || obj instanceof ArrayBuffer ? obj : JSON.stringify(obj)); }
@@ -2346,7 +2350,7 @@ function surrender(b) {
   if (b.dataset.armed && performance.now() - Number(b.dataset.armed) < 4000) { delete b.dataset.armed; t.textContent = 'Surrender'; closeHub(); send({ t: 'surrender' }); }
   else { b.dataset.armed = String(performance.now()); t.textContent = S.me && S.me.wanted > 0 ? 'Press again: turn yourself in (a fine)' : 'Press again: give up and respawn'; }
 }
-function exitToTitle() { stopLogoff(); closeHub(); S.playing = false; send({ t: 'intro', a: 'away' }); $('title').classList.remove('hidden'); $('hud').classList.add('hidden'); if (S.welcomed && !S.practice) $('play').disabled = false; $('t-resume').classList.toggle('hidden', !S.welcomed); titleFocus = 0; }
+function exitToTitle() { stopLogoff(); closeHub(); S.playing = false; send({ t: 'intro', a: 'away' }); resumeMark(0); $('title').classList.remove('hidden'); $('hud').classList.add('hidden'); if (S.welcomed && !S.practice) $('play').disabled = false; $('t-resume').classList.toggle('hidden', !S.welcomed); titleFocus = 0; }
 // the job card at a job's place (client/jobcard.js, with the first card)
 let JC = null, jcP = null;
 const loadJobCard = () => (jcP ||= import('./jobcard.js').then((m) => (JC = m)).catch((e) => { jcP = null; throw e; }));
@@ -2953,21 +2957,29 @@ addEventListener('resize', onResize);
 // canvases: everything we drew and cached goes blank. Rather than limp on with a blank or
 // half-drawn screen, step the graphics setting down one notch and reload (the server keeps your
 // place; you're straight back in).
+// (12-07, the owner's sister's iPhone "keeps kicking her out": a phone takes a page's graphics away in the background,
+// which is no shortage of memory - no lighter graphics for that, and either way the reload comes back into the game
+// (RESUME_KEY), not to the title; three in two minutes and it stops reloading)
 function graphicsLost(why) {
   if (S.gfxLost) return;
   S.gfxLost = true;
   diag.lost++;
-  const q = gfx.preset;
-  stepDown();
-  try { sessionStorage.setItem('cla.gfxLost', JSON.stringify({ why, q, at: Date.now() })); } catch { /* blocked */ }
-  if (S.hud) S.hud.toast('Graphics memory ran out - reloading with lighter graphics...', 'warn');
-  setTimeout(() => location.reload(), 1200);
+  const q = gfx.preset, away = document.hidden || performance.now() - (S.visibleAt ?? -1e9) < 5000, now = Date.now();
+  let n = 1;
+  try { const w = JSON.parse(sessionStorage.getItem('cla.gfxLost') || 'null'); if (w && now - w.at < 120000) n += w.n || 1; } catch { /* blocked */ }
+  reportError('gfxlost', `${why}${away ? ' away' : ''} ${q} ${n}`);   // (the console's list says whose and how often)
+  if (n > 3) { if (S.hud) S.hud.toast('The graphics keep being lost - close other apps and reload the page.', 'warn'); return; }
+  if (!away) stepDown();
+  try { sessionStorage.setItem('cla.gfxLost', JSON.stringify({ why, q, at: now, n, away })); } catch { /* blocked */ }
+  if (S.playing) resumeMark(1);
+  if (S.hud) S.hud.toast(away ? 'Getting the picture back...' : 'Graphics memory ran out - reloading with lighter graphics...', 'warn');
+  setTimeout(() => location.reload(), away ? 300 : 1200);
 }
 canvas.addEventListener('contextlost', (e) => { e.preventDefault(); graphicsLost('contextlost'); });
 setInterval(() => { if (typeof g.isContextLost === 'function' && g.isContextLost()) graphicsLost('watchdog'); }, 2000);
 try {
   const was = JSON.parse(sessionStorage.getItem('cla.gfxLost') || 'null');
-  if (was && Date.now() - was.at < 60000) { sessionStorage.removeItem('cla.gfxLost'); setTimeout(() => S.hud && S.hud.toast(`Graphics were lowered to ${PRESET_NAMES[gfx.preset]} after the screen lost its graphics memory (Settings to change).`, 'info'), 4000); }
+  if (was && !was.away && !was.told && Date.now() - was.at < 60000) { was.told = 1; sessionStorage.setItem('cla.gfxLost', JSON.stringify(was)); setTimeout(() => S.hud && S.hud.toast(`Graphics were lowered to ${PRESET_NAMES[gfx.preset]} after the screen lost its graphics memory (Settings to change).`, 'info'), 4000); }
 } catch { /* blocked */ }
 
 // ---- smooth first: when the picture is what holds the frames back (gfx.js governStep: slow frames while the page's own
@@ -3281,7 +3293,7 @@ function pedPose(e) {
   return 'idle';
 }
 
-let last = performance.now(), fpsAcc = 0, fpsN = 0, pingAt = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, pingAt = 0, liveN = 0;
 // A frame that throws doesn't end the game (DEVLOG 10-15): the next frame is always asked for; the error goes to the
 // server (reportError).
 // (a phone's or a tablet's frames: 60 a second at most - gfx.js fpsCap. Not 30 when it can't hold 60: that read as choppy
@@ -3330,7 +3342,7 @@ function frameBody(nowMs) {
     // corrections decay over ~150 ms in a car (smoother), ~100 ms on foot (snappier)
     const k = Math.exp(-(S.pred && S.pred.kind === 'veh' ? 7 : 10) * dt);
     S.smooth.x *= k; S.smooth.y *= k; S.smooth.a = (S.smooth.a || 0) * k;
-    if (nowMs - pingAt > 2000) { pingAt = nowMs; send({ t: 'ping', ts: performance.now() }); }
+    if (nowMs - pingAt > 2000) { pingAt = nowMs; send({ t: 'ping', ts: performance.now() }); if (S.playing && !S.practice && ++liveN > 9) resumeMark(-1); }
     if (shopSol) shopSol.shopSolidsTick(S, nowMs); else shopSolP ||= import('./shopsolids.js').then((m) => { shopSol = m; }).catch(() => {});   // (the shops' fittings solid round you)
     render(dt);
     tickInterior();

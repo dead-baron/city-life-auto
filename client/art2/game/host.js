@@ -111,6 +111,16 @@ const TIERS = [
 // (perf 10-26) WARM_MS: the budgets behind the loading screen; OWN_MS: your figure made here (else by the workers first
 // in line, unless you have none yet); GEN_MS: generated sprites a frame. A person here: ~7 ms desktop, 15-40 phone
 const WARM_MS = 40, OWN_MS = 8, GEN_MS = 4;
+// A phone's lighter crowd (this.lite; 12-07 - the owner's Pixel 7 Pro made 36-50 sprites a second standing on a pavement,
+// both sprite workers flat out, a hundred sprites a person in a minute and a half): someone else's heading is drawn
+// once held 0.15 s (a turn's in-between headings ask for nothing), standing still they neither breathe nor blink, a
+// figure with empty hands facing west is the mirror image of one facing east (MIRROR: the heading whose sprite is
+// drawn, flipped when it isn't the heading itself), a car asks ahead only for the next heading the way it turns and has no sprites of its own with the brake or reversing lamps lit, and
+// what's off screen is readied over LITE_RING px round the view, not 520 (the way you go still stretched). ?crowd=full: all of it.
+const MIRROR = [0, 1, 2, 3, 4, 3, 2, 1], LITE_RING = 140;   // (a figure's headings: 0 facing you, round by the west to 4 its back, 5-7 the east side)
+// ...and of a stride's six frames four are drawn (a foot down, legs passing, the other foot down, passing), two while
+// the view moves at a car's pace (LITE_FAST px/s: nobody watches a stride from a moving car)
+const STRIDE4 = [0, 1, 1, 3, 4, 4], STRIDE2 = [0, 0, 0, 3, 3, 3], LITE_FAST = 240;
 export const upBudget = (spent, est, budget, first) => first || spent + est <= budget;
 const LOWMEM_CHUNKS = 10;
 const MARGIN = 420;        // world px baked round the view (shadows fall in from beyond its edge)
@@ -549,6 +559,7 @@ export class World2 {
     this.convBudget = 0; this.genBudget = 0; this.sprOut = 0; this.sprPrio = -1; this.syncLeft = 0;
     this.warming = false; this.missN = 0; this.miss = 0; this.est = { chunk: 3, spr: 0.3, ped: 4 };   // (warmth(); upBudget's averages, ms)
     this.bigMem = !this.lowMem && ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8;
+    this.lite = isPhone() && !(typeof location !== 'undefined' && /[?&]crowd=full\b/.test(location.search));
     this.fades = new Map();                        // building index -> 0..1 (eased round the player)
     this.phs = new Map();                          // placeholder canvases (chunk key -> canvas)
     this.cycles = new Map();                       // walk cycles asked for lately (key -> time)
@@ -1364,6 +1375,7 @@ export class World2 {
     if (Math.abs(dx) + Math.abs(dy) > 900) { v.x = 0; v.y = 0; this.jump = { t0: performance.now(), frames: 0, landed: 0, drawn: 0 }; } else { const k = 1 - Math.exp(-5 * dt); v.x += (dx / dt - v.x) * k; v.y += (dy / dt - v.y) * k; }
     const o = v.out, p = S.pred && S.pred.kind === 'veh' && S.pred.s;
     o.x = p ? p.vx : v.x; o.y = p ? p.vy : v.y;
+    this.fastV = this.lite && Math.hypot(o.x, o.y) > LITE_FAST;
     return o;
   }
   _fallback(cx, cy) { return this.E.hasFallback ? this.E.hasFallback(cx, cy) : this.fallbacks.has(cy * 1000 + cx); }
@@ -2015,6 +2027,8 @@ export class World2 {
     for (const c of this._tcOn) if (p.rx > c[0] - TENNIS_RUN && p.rx < c[2] + TENNIS_RUN && p.ry > c[1] - TENNIS_RUN && p.ry < c[3] + TENNIS_RUN) return true;
     return false;
   }
+  // (a phone's lighter crowd) the frame of its pose someone else's figure is drawn at
+  _lf(ppose, pf) { return ppose === 'idle' ? 0 : ppose.startsWith('walk') ? (this.fastV ? STRIDE2 : STRIDE4)[pf] ?? pf : pf; }
   _ped(p, now, me, F, extraZ = 0, car = null) {
     const E = this.E, Pd = this.Pd;
     if (p.flags & PF.INVEH) return;
@@ -2022,6 +2036,8 @@ export class World2 {
     if (p.blink === 3 || !Pd || !Pd.pedKey) return;
     const api = this.api, L = api.pedLook(p, now), f = p.flags, pose = L.pose;
     let d8 = dir8(p.ra + (L.turn || 0));   // (spun round as they go down; a dancer's spin: below)
+    const lite = this.lite && !me;
+    if (lite) { if (d8 !== p._tc) { p._tc = d8; p._tt = now; } if (p._td === undefined || now - p._tt > 0.15) p._td = d8; d8 = p._td; }
     const lying = !L.upright && LYING.has(pose) && !L.flying && !L.swimming;
     let ppose = L.surf ? pose : L.swimming ? 'swim' : L.upright ? (pose === 'move' ? 'walk' + L.lvl : pose) : lying ? pose : pose === 'roll' ? 'roll' : 'down';   // (L.surf: on a surfboard - surf poses, people.js)
     let lift = L.lift || 0;   // (an ollie on a skateboard: client pedLook)
@@ -2057,19 +2073,21 @@ export class World2 {
     const bo = bladeOpt(p, wpn);   // (a plasma blade in its owner's colour)
     this.meNone = me && !(p._v2k && E.hasSprite(p._v2k));
     if (me && this.warming && World2.X) World2.X.warmMe(this, A2, wpn, bo);
-    let sk = this._spr('peds', 'ped', Pd.pedKey(A2, ppose, d8, pf, wpn, bo), [A2, ppose, d8, pf, wpn, bo]);
+    if (lite) pf = this._lf(ppose, pf);
+    const fx = lite && !wpn && !ptk && L.upright && MIRROR[d8] !== d8, dk = fx ? MIRROR[d8] : d8;   // (dk: the heading its sprite is made at)
+    let sk = this._spr('peds', 'ped', Pd.pedKey(A2, ppose, dk, pf, wpn, bo), [A2, ppose, dk, pf, wpn, bo]);
     // (a blink, peds.js blinkAt: the same figure, the eyes shut - asked for a second ahead, shown only once it's made)
-    const bk = sk && Pd.blinkAt && Pd.BLINKS.test(ppose) && !lying ? Pd.blinkAt(p.id, now) : 0;
+    const bk = !lite && sk && Pd.blinkAt && Pd.BLINKS.test(ppose) && !lying ? Pd.blinkAt(p.id, now) : 0;
     if (bk) { const ob = { ...(bo || {}), bl: 1 }, kb = this._spr('peds', 'ped', Pd.pedKey(A2, ppose, d8, pf, wpn, ob), [A2, ppose, d8, pf, wpn, ob]); if (bk === 1 && kb) sk = kb; }
     if (!sk) sk = p._v2k && E.hasSprite(p._v2k) ? p._v2k : null; // (the last one while the new one is made)
-    if (ppose !== p._cp || d8 !== p._cd || wpn !== p._cw || A2 !== p._ca || (this.frameNo + p.id) % 40 === 0) {
-      p._cp = ppose; p._cd = d8; p._cw = wpn; p._ca = A2;
-      this._cycle(A2, ppose, d8, wpn, me ? -2 : 0, bo);
+    if (ppose !== p._cp || dk !== p._cd || wpn !== p._cw || A2 !== p._ca || (this.frameNo + p.id) % 40 === 0) {
+      p._cp = ppose; p._cd = dk; p._cw = wpn; p._ca = A2;
+      if (!lite || ppose !== 'idle') this._cycle(A2, ppose, dk, wpn, me ? -2 : 0, bo, false, lite);
     }
     if (!sk) return;
     p._v2k = sk;
     const o = this.opts;
-    o.alpha = 1; o.flash = L.hitK > 0.4 ? L.hitK - 0.4 : 0; o.xray = !!me && !sky && !p.parent && !L.board && !L.surf; o.flipX = false; o.shadow = !sky; o.tint = null;   // (up in the sky: its shadow on the ground is the overlay's - main.js drawSkyShadows)
+    o.alpha = 1; o.flash = L.hitK > 0.4 ? L.hitK - 0.4 : 0; o.xray = !!me && !sky && !p.parent && !L.board && !L.surf; o.flipX = fx; o.shadow = !sky; o.tint = null;   // (up in the sky: its shadow on the ground is the overlay's - main.js drawSkyShadows)
     // burned to death: blackened (the record's charred bit, server combat.js kill); just put out: singed a while (FI1)
     const sg = now - (p.burnOff ?? -99);
     if (p.char && (f & PF.DEAD)) o.tint = CHAR_PED;
@@ -2086,7 +2104,7 @@ export class World2 {
     const dl = me && !car && !sky && F.insideB && F.insideB.walkIn && !this.insideReady(F.insideB) ? DOOR_LIFT : 0;
     if (dl) { o.xray = false; o.shadow = false; }
     E.drawSprite(sk, (car ? car.rx + snapTo(p.rx - car.rx, ap) : p.rx) + hx, (car ? car.ry + snapTo(p.ry - car.ry, ap) : p.ry) + hy + dl, z0 + dl, o);
-    o.under = 0;
+    o.under = 0; o.flipX = false;
     this.n.drawn++;
     if (boomH && !lying && !car) this._boomHands(p, now, z0, ppose, pf);
     if (sky && p.chute) {   // the canopy over them, its span across the way they're drifting (liveart.js parachuteSprite)
@@ -2145,10 +2163,11 @@ export class World2 {
     return true;
   }
   // every frame of a looping pose (stride, idle, carry...) at this heading, asked for ahead
-  _cycle(A2, ppose, d8, wpn, prio, bo, queue = false) {
+  _cycle(A2, ppose, d8, wpn, prio, bo, queue = false, lite = false) {
     const Pd = this.Pd, n = (Pd.PED_POSES && Pd.PED_POSES[ppose]) || 1;
     if (n < 2 || n > 8) return;
     for (let i = 0; i < n; i++) {
+      if (lite && this._lf(ppose, i) !== i) continue;   // (a phone's crowd: only the frames it draws)
       const key = Pd.pedKey(A2, ppose, d8, i, wpn, bo), a = [A2, ppose, d8, i, wpn, bo];
       if (queue) this.warmQ.unshift(['peds', 'ped', key, a, prio]); else this._ask('peds', 'ped', key, a, prio);   // (queue: through warmQ, as room allows)
     }
@@ -2211,6 +2230,7 @@ export class World2 {
     const E = this.E, api = this.api, f = v.flags, N = this.tier.N;
     const sinking = def.kind !== 'boat' && WATER_T[this.map.tileAtPx(v.rx, v.ry)] === 1 && wadeBand(this.map, v.rx, v.ry, def) === WB.DEEP, sk = Math.min(1, (v.sinkT || 0) / 3);   // (shallower than it can ford: wading, not sinking - shared/physics.js wade)
     const hi = quant(v.ra, N), phase = Math.floor(now * 6) % 2 ? 1 : 2, st = A.vehState(f, phase, v.hp, v.parent);   // (parent: its damage word - task #402)
+    if (this.lite) st.brake = st.rev = false;   // (a phone: no sprite of its own for the brake and reversing lamps - every heading again at each)
     if (st.cut) { this._vehCut(v, now, me, st, hi, N); return; }   // (cut in two by a plasma blade)
     if (v.extra & 3 && A.towOf) st.tow = A.towOf(v.extra);
     if (def.id === 'forklift') st.reel = (v.extra >> 4) & 3;   // (the forks' height: server forklift.js)   // (on a tow truck's hook: drawn tilted, the hooked end up - server tow.js)
@@ -2229,8 +2249,9 @@ export class World2 {
     if (!use) use = this._near((h) => A.vehicleKey(v.d, st, h, N), hi, N);
     const fx = f + ((v.extra | 0) & 7) * 65536;   // (the flags and the tow state)
     if (v._hi !== hi || v._hn !== N || v._hf !== fx) {
+      const tw = this.lite && !me ? (v._hn === N ? ((hi - v._hi + N * 1.5) % N) - N / 2 : 0) : null;   // (a phone: only the next heading the way it turned)
       v._hi = hi; v._hn = N; v._hf = fx;
-      for (let d = -1; d <= 1; d += 2) { const h = (hi + d + N) % N; this._ask('actors', 'vehicle', A.vehicleKey(v.d, st, h, N), [v.d, st, h, N], me ? -2 : 1); }
+      for (let d = -1; d <= 1; d += 2) { if (tw !== null && d * tw <= 0) continue; const h = (hi + d + N) % N; this._ask('actors', 'vehicle', A.vehicleKey(v.d, st, h, N), [v.d, st, h, N], me ? -2 : 1); }
       if (f & (VF.SIREN | VF.BEACON)) { const s2 = A.vehState(f, 3 - phase, v.hp, v.parent); this._ask('actors', 'vehicle', A.vehicleKey(v.d, s2, hi, N), [v.d, s2, hi, N], me ? -2 : 0); }
     }
     // A ferry swings through heading after heading on every trip, and the car ferry's take a while to draw: once one is
@@ -2636,7 +2657,8 @@ export class World2 {
     }
     const S = this.S, now = F.now, A = this.A, Pd = this.Pd, fn = this.frameNo || 0;
     const v = this.camV && this.camV.out, lx = v ? Math.max(-1600, Math.min(1600, v.x * 1.5)) : 0, ly = v ? Math.max(-1600, Math.min(1600, v.y * 1.5)) : 0;
-    const x0 = this.vx0 - 520 + (lx < 0 ? lx : 0), x1 = this.vx1 + 520 + (lx > 0 ? lx : 0), y0 = this.vy0 - 520 + (ly < 0 ? ly : 0), y1 = this.vy1 + 520 + (ly > 0 ? ly : 0);
+    const R = this.lite ? LITE_RING : 520;
+    const x0 = this.vx0 - R + (lx < 0 ? lx : 0), x1 = this.vx1 + R + (lx > 0 ? lx : 0), y0 = this.vy0 - R + (ly < 0 ? ly : 0), y1 = this.vy1 + R + (ly > 0 ? ly : 0);
     const ox0 = this.vx0 - 60, ox1 = this.vx1 + 60, oy0 = this.vy0 - 100, oy1 = this.vy1 + 100;
     let budget = this.warming ? 32 : (lx || ly) ? 12 : 8;
     for (const e of S.ents.values()) {
@@ -2658,10 +2680,11 @@ export class World2 {
         if (e.d.pp && A2 && Pd.withProp) A2 = this._propped(A2, e.d.pp);   // (a street personality: their prop and walk, as _ped draws them)
         if ((e.d.gt || e.d.sb) && Pd.personaPose) ppose = Pd.personaPose(e.d, ppose);
         const wpn = L.board ? 0 : (e.extra | 0) || (e.d.fl ? 'flashlight' : 0), pf = ppose === 'sitx' && Pd.sitFrame ? Pd.sitFrame(e.d, e.id, now) : ppose === 'sit' && e.d && e.d.gt === 'sit' && Pd.actSitFrame ? Pd.actSitFrame(e.d, e.id, now) : ppose === 'idle' && Pd.idleFrame ? Pd.idleFrame(e.id, now) : Pd.pedFrame(ppose, L.fr);
-        const bo = bladeOpt(e, wpn);
-        if (this._ask('peds', 'ped', Pd.pedKey(A2, ppose, d8, pf, wpn, bo), [A2, ppose, d8, pf, wpn, bo], prio)) budget--;
+        const bo = bladeOpt(e, wpn), dk = this.lite && !wpn && L.upright ? MIRROR[d8] : d8, pk = this.lite ? this._lf(ppose, pf) : pf;   // (a phone's crowd: as _ped draws them)
+        if (this._ask('peds', 'ped', Pd.pedKey(A2, ppose, dk, pk, wpn, bo), [A2, ppose, dk, pk, wpn, bo], prio)) budget--;
       } else if (e.kind === K.VEH && A && A.vehicleKey && A.vehState && !(e.d && (VEHICLE_BY_INDEX[e.d.m] || {}).horse)) {   // (a horse: its animal sprites, asked for as it's drawn - _horse)
         const N = this.tier.N, hi = quant(e.ra || 0, N), st = A.vehState(e.flags, 1, e.hp, e.parent);
+        if (this.lite) st.brake = st.rev = false;
         if (this._ask('actors', 'vehicle', A.vehicleKey(e.d, st, hi, N), [e.d, st, hi, N], prio)) budget--;
       } else if (e.kind === K.TRAIN && A && A.trainKey && TRAIN_CARS[e.d.c]) {
         const N = trainSteps(this.tier.N), hi = quant(e.ra || 0, N), mode = `roof${e.flags & 8 ? '-lit' : ''}${e.flags & 16 ? '-empty' : ''}`;

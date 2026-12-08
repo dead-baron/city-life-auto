@@ -951,7 +951,7 @@ export class Art2Engine {
     // the top-left snapped to the art grid (whole art pixels of the world), so a sprite's pixels line up with
     // the ground's
     const k = r.ap, W = r.w * k, H = r.h * k;
-    const dx = Math.round((x - r.ax * k) / k) * k - this.ox, dy = Math.round((y - z0 - r.ay * k) / k) * k - this.oy;
+    const dx = Math.round((x - (o.flipX ? r.w - r.ax : r.ax) * k) / k) * k - this.ox, dy = Math.round((y - z0 - r.ay * k) / k) * k - this.oy;   // (mirrored: about its anchor)
     if (dx >= this.SW || dy >= this.SH || dx + W <= 0 || dy + H <= 0) return true;
     const f = this.frameNo;
     r.used = f; r.shelf.used = f; this.pages[r.layer].used = f;
