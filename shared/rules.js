@@ -763,6 +763,12 @@ export const BOUNCER_FIGHT_S = 30;         // they're after whoever did it this 
 export const BOUNCER_CHASE_PX = 560;       // ...but go no further than this from their door
 
 // Little happenings round the players (server/systems/happenings.js): a street fight, someone collapsing, a dropped wallet
+// Street talk (server/systems/streettalk.js): two passers-by stop and talk near a player about every everyS (max at
+// once, more with more players out); the two within pair px of each other, within nearPx of the player. What they talk
+// of: a player wanted at wantedStars or more within wantedPx, the feed's news of the last newsS, a player with knownSam
+// Samaritan points, a place within placePx. A street personality's word in passing: one about every barkS to a player
+// on foot within barkPx, the same person again after barkAgainS.
+export const TALK = { everyS: 50, max: 3, nearPx: 420, pair: [14, 62], wantedStars: 2, wantedPx: 340, newsS: 300, knownSam: 40, placePx: 800, barkS: 40, barkPx: 150, barkAgainS: 75 };
 export const HAPPEN_EVERY_S = 150;         // roughly how often one happens somewhere near someone in town
 // The calm streets (the owner, 10-22): server events.js roughAt, busyNear
 export const CALM_STREETS = { fightShare: 0.2, snatchShare: 0.5, incidents: 2, incidentPx: 900 };
