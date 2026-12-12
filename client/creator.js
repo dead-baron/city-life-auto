@@ -187,6 +187,7 @@ function sayWhy(t) {
   el.style.cssText = 'padding:var(--s2) var(--s3);margin:0 var(--s3);background:var(--panel-bg);color:var(--gold-hi);border:2px solid var(--gold);text-align:center';
 }
 function close(apply) {
+  let sent = false;   // (a look put on by this close)
   { const w = root && root.querySelector('.cc-why'); if (w) w.remove(); }
   // (the name typed on the starting screen goes with the look; one the server won't have - taken, too short - it says so
   // in a toast and the name you were given stays: Settings changes it)
@@ -220,12 +221,18 @@ function close(apply) {
     }
     const why = problem(look);
     if (!why) {
+      sent = true;
       C.send({ t: 'look', a: 'set', c: code(), title: onTitle() ? 1 : 0 });
       // (Done wears it - nothing else to save; the owner, 11-15: a player could think "Add to Saved" was needed first)
       if (state.cur && code() !== state.cur && C.toast) C.toast('New look on. (The + under the picture keeps a copy to switch back to.)', 'good');
     }
     else if (performance.now() - doneWarnAt > 4000) { doneWarnAt = performance.now(); sayWhy(`${why} Done again: leave as you were.`); if (C.toast && !onTitle()) C.toast(`${why} (Done again: leave as you were.)`, 'warn'); return; }
   }
+  // (left with no look chosen yet - the starting picker's x, Esc, a look it couldn't wear: you play as the look you
+  // were given. A new character waits unseen for its train till its look is chosen - server/systems/ftue.js wait - so
+  // leaving the picker has to choose: with nothing said the page was left looking at an empty platform. Not from the
+  // title: PLAY asks again)
+  if (!sent && !devWear && state && state.picked === false && state.cur && !onTitle()) C.send({ t: 'look', a: 'set', c: state.cur, title: 0 });
   cancelAnimationFrame(raf); raf = 0;
   if (C.topOverlay() === 'creator') C.closeOverlay('creator');
 }

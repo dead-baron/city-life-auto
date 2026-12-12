@@ -80,6 +80,7 @@ export function onMe(me) {
   if (((me.dead && lineSig !== 'tip:down') || me.tips === 0) && lineSig.startsWith('tip:')) { hideLine(); lineSig = ''; }   // (down, or tips turned off in Settings)
   if (held && me.dead) held.down = true;
   const f = me.ftue;
+  if (!A) C.S.hideMe = !!me.hid;   // (before its train a new character is in the world to nobody, its own page too: server/systems/ftue.js wait - me.hid)
   if (!f || f.st !== 'goal') { if (lineSig.startsWith('step:')) hideLine(); lineSig = f || lineSig.startsWith('tip:') ? lineSig : ''; return; }   // (a tip's sig kept: it goes as you go down)
   const sig = `step:${f.step}:${f.line}`;
   if (sig === lineSig) return;
@@ -128,17 +129,27 @@ function pick(m) {
   else C.refocus && C.refocus();
   warm();
 }
-// while the card is up: the train's pictures asked for (each car, the four ways a line can run), far off the screen -
-// so the train is drawn as it comes out of the tunnel, not a moment later (a phone's sprite bakes)
+// while the card is up, and from there till the train rolls: the train's pictures asked for (each car, the four ways a
+// line can run), far off the screen - so the train is drawn as it comes out of the tunnel, not a moment later (a
+// phone's sprite bakes). The scene waits for them: roll, trainIn.
+let W = null;
 function warm() {
   if (C.S.stageCars) return;
-  const S = C.S, W = [];
-  for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) W.push({ id: -9100 - i * 4 - k, kind: K.TRAIN, rx: 0, ry: 0, ra: k * Math.PI / 2, rz: 0, flags: 8, extra: 0, buf: [], d: { c: i, tr: -9, n: 1, l: -1 } });
+  const S = C.S;
+  if (!W) { W = []; for (let i = 0; i < 2; i++) for (let k = 0; k < 4; k++) W.push({ id: -9100 - i * 4 - k, kind: K.TRAIN, rx: 0, ry: 0, ra: k * Math.PI / 2, rz: 0, flags: 8, extra: 0, buf: [], d: { c: i, tr: -9, n: 1, l: -1 } }); }
   S.stageCars = (cars) => {
-    if (!P) { if (S.stageCars && !TR) S.stageCars = null; return; }
+    if (!P && !(A && !A.t0 && A.line)) { if (S.stageCars && !TR) S.stageCars = null; return; }
     const x = (S.cam ? S.cam.x : 0) + 9000, y = S.cam ? S.cam.y : 0;
     for (const c of W) { c.rx = x; c.ry = y; cars.push(c); }
   };
+}
+// the train's pictures are in: each car's for the way this line runs (the art engine notes the picture it drew a car
+// with - host.js _train: _v2k). The old renderer, a line at a slant: nothing to wait for.
+function trainIn(L) {
+  const w = C.S.art2, E = w && w.E;
+  if (!W || !E || !E.hasSprite) return true;
+  const ca = Math.cos(L.a), sa = Math.sin(L.a);
+  return W.every((c) => Math.abs(Math.cos(c.ra) - ca) > 0.01 || Math.abs(Math.sin(c.ra) - sa) > 0.01 || (!!c._v2k && E.hasSprite(c._v2k)));
 }
 // a station picked (null: the default)
 function choose(stn) {
@@ -175,7 +186,7 @@ function arrive(m) {
   document.body.classList.add('arriving');   // (the touch buttons out of the picture: style.css)
   void el.offsetWidth;
   el.classList.add('lit');
-  if (A.line) C.S.hideMe = true;   // (aboard: not standing on the platform while it loads)
+  if (A.line) { C.S.hideMe = true; warm(); }   // (aboard: not standing on the platform while it loads; its train's pictures asked for till it rolls - no card came first where there is one station)
   const [fx, fy] = m.from, [tx, ty] = m.to, L = A.line;
   C.setCam(() => {
     if (!A) return null;
@@ -183,19 +194,25 @@ function arrive(m) {
     const now = clock(), t0 = A.t0 || now, dur = A.dur, k = Math.min(1, (now - t0) / dur);   // (waiting: the first frame's view - by the portal the train comes out of)
     tick(k);
     if (!A) return null;   // (that was its last frame: tick ended the scene - the camera is the player's again)
-    if (!L || (A.t0 && !TR)) { const r = Math.min(1, k / 0.72), e = 1 - (1 - r) * (1 - r) * (1 - r); return [fx + (tx - fx) * e, fy + (ty - fy) * e]; }
-    // on the line: by the first portal, then along with the front car, settling on the doors you step out of; as it
-    // pulls out, a look after it toward the far portal (an upright phone's narrow view), back to you as the scene ends
+    // (where the camera would be without this scene - on you, main.js has just put it there: what the scene settles onto
+    // and then leaves it to, so there is nothing to jump back from when it ends, wherever you have walked. The owner,
+    // 12-11: "once you get off the train the camera should just be on you" - it looked after the train as it pulled out
+    // and came back to you with the scene's end.)
+    const px = C.S.cam ? C.S.cam.x : tx, py = C.S.cam ? C.S.cam.y : ty;
+    if (!L || (A.t0 && !TR)) { const r = Math.min(1, k / 0.72), e = 1 - (1 - r) * (1 - r) * (1 - r); return r >= 1 ? null : [fx + (px - fx) * e, fy + (py - fy) * e]; }
+    // on the line: by the first portal, then along with the front car, settling on the doors you step out of - and
+    // from there the camera is yours
     const t = (now - t0) / 1000, f = TR ? trainFront(t) : L.in - 110, u = Math.max(L.in + 170, Math.min(L.door, f - 150)), ca = Math.cos(L.a), sa = Math.sin(L.a);   // (waiting to roll: where the scene opens, so that is what the page loads)
-    const x = L.x + ca * u - sa * 30, y = L.y + sa * u + ca * 30, s = Math.min(1, Math.max(0, (t - m.stop) / 1.2));
-    let cx = x + (tx - x) * s * s * (3 - 2 * s), cy = y + (ty - y) * s * s * (3 - 2 * s);
-    const t1 = dur / 1000, w = t < m.leave ? 0 : Math.min(1, (t - m.leave - 0.2) / 1) * Math.min(1, Math.max(0, (t1 - 0.2 - t) / 1.2));
-    if (w > 0) { const d = Math.max(0, Math.min(L.out - 140, f - 450) - L.door) * w * w * (3 - 2 * w); cx += ca * d; cy += sa * d; }
-    return [cx, cy];
+    const x = L.x + ca * u - sa * 30, y = L.y + sa * u + ca * 30, s = Math.min(1, Math.max(0, (t - m.stop) / 1.2)), e = s * s * (3 - 2 * s);
+    if (TR && t >= TR.leave) C.S.camPull = null;   // (the train pulling out: the view comes back in on you)
+    if (s >= 1 && A.opened) return null;
+    return [x + (px - x) * e, y + (py - y) * e];
   });
 }
 // the scene starts: the station drawn (its art in and no loading veil for ROLL.clear ms, ROLL.min ms after the word came -
-// the veil takes a frame or two to come up after the move), or m.load seconds gone
+// the veil takes a frame or two to come up after the move) and the train's pictures in (at a busy stop on a page still
+// making everyone's, the train rolled before it had any: it came out of the tunnel late, a car at a time, or was never
+// seen at all - the owner, 12-11: "kind of appears in chunks"), or m.load seconds gone
 const ROLL = { min: 700, clear: 350 };
 function roll() {
   if (!A || A.t0) return;
@@ -203,7 +220,7 @@ function roll() {
   // client/director.js - and no loading veil)
   const now = clock(), w = C.S.art2, wm = w && w.warmth ? w.warmth() : null;
   if (w && (w.warming || (wm ? !(wm.ok && wm.scrHave >= wm.scr) : !!w.warmth && now - A.w0 < 4000))) A.clear = 0; else A.clear ||= now;   // (warmth() is null till its own module is in: a few seconds for that, no more)
-  if (!((now - A.w0 >= ROLL.min && A.clear && now - A.clear >= ROLL.clear) || now - A.w0 >= (A.m.load ?? 45) * 1000)) return;
+  if (!((now - A.w0 >= ROLL.min && A.clear && now - A.clear >= ROLL.clear && (!A.line || trainIn(A.line))) || now - A.w0 >= (A.m.load ?? 45) * 1000)) return;
   A.t0 = now;
   if (A.line) train(A.m, A.t0);
   C.send({ t: 'intro', a: 'rolling' });
@@ -246,6 +263,8 @@ export const playing = () => !!A || !!P;
 const OFF = [];   // (each car's middle behind the front, px)
 { let o = 0; for (const k of CONSIST) { const L = TRAIN_CARS.find((c) => c.kind === k).L; OFF.push(o + L / 2); o += L + CAR_GAP; } }
 const LEN = OFF[OFF.length - 1] + TRAIN_CARS.find((c) => c.kind === CONSIST[CONSIST.length - 1]).L / 2;
+const HALF = CONSIST.map((k) => TRAIN_CARS.find((c) => c.kind === k).L / 2);   // (each car's half length)
+const MOUTH = 24;   // (px of a car out of the portal before it is drawn: its nose clear of the hill's cover, so the cut below has its line)
 function train(m, t0) {
   const L = m.line;
   TR = { L, t0, stop: m.stop || 6, leave: m.leave || 8.4, gone: m.gone || 4.6, f0: L.in - 110, f1: L.stop + LEN / 2, f2: L.len + LEN + 40, door: m.door || 7.2, cars: CONSIST.map((k, i) => ({ id: -9000 - i, kind: K.TRAIN, rx: L.x, ry: L.y, ra: L.a, rz: 0, flags: 8, extra: 0, buf: [], d: { c: TRAIN_CARS.findIndex((c) => c.kind === k), tr: -9, n: i + 1, l: -1 } })) };
@@ -268,7 +287,10 @@ function stage(cars) {
   const doors = t >= TR.door - 0.6 && t < TR.leave ? 2 : 0;
   TR.cars.forEach((c, i) => {
     const s = f - OFF[i];
-    if (s < L.in || s > L.out) return;   // (inside a hill)
+    // (inside a hill: not drawn. Part out of a portal: drawn, and the art engine cuts it at the mouth as it does the
+    // server's trains - client/tunnels.js mouthCut, host.js _train - so a car comes out of the hill nose first. It was
+    // drawn from its middle's passing the portal: half a car at a time, in chunks - the owner, 12-11)
+    if (s + HALF[i] < L.in + MOUTH || s - HALF[i] > L.out - MOUTH) return;
     c.rx = L.x + ca * s; c.ry = L.y + sa * s; c.flags = 8 | doors;
     cars.push(c);
   });

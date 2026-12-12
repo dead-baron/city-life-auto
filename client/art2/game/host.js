@@ -2414,6 +2414,13 @@ export class World2 {
     }
   }
 
+  // a car's sprite asked for, sooner than what is only on screen (_entities: before everyone's)
+  _trainAsk(c, myTrain) {
+    const A = this.A;
+    if (!TRAIN_CARS[c.d.c] || !A || !A.trainKey) return;
+    const N = trainSteps(this.tier.N), mode = `${c.d.tr === myTrain ? 'in' : 'roof'}${c.flags & 8 ? '-lit' : ''}${c.flags & 16 ? '-empty' : ''}`, hi = quant(c.ra, N);
+    this._ask('actors', 'train', A.trainKey(c.d.c, mode, hi, N), [c.d.c, mode, hi, N], -2);
+  }
   _train(c, now, myTrain, sp) {
     const def = TRAIN_CARS[c.d.c], A = this.A;
     if (!def || !A || !A.trainKey) return;
@@ -2549,6 +2556,10 @@ export class World2 {
     this.opts = this.opts || { alpha: 1, flipX: false, flash: 0, xray: false, shadow: true, tint: null };
     this.boomL ||= []; this.nBoomL = 0;   // (the Boom Tester's hands, lit in _lights)
     const meVeh = S.pred && S.pred.kind === 'veh' ? S.ctrlId : -1;
+    // (a train's cars asked for first, ahead of everyone on screen: they were asked for last, and at a busy stop on a
+    // page still making people's sprites those took every free job frame after frame - a new character's train came out
+    // of its tunnel late and a car at a time, or was never drawn at all. The owner, 12-11: "kind of appears in chunks")
+    for (const c of F.cars) this._trainAsk(c, F.myTrain);
     for (const v of F.vehs) { this.sprPrio = v.id === meVeh ? -3 : -1; this._veh(v, now, v.id === meVeh); }
     for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) continue; this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
     for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
