@@ -1435,6 +1435,7 @@ function markings(C, G) {
     }
   }
   stopLines(C, G);
+  rampFeet(C, G);
   crossings(C, G);
   parking(C, G); venues(C, G); runways(C, G); loadBays(C, G);       // (at every quality: they matter for play)
   if (q >= 1) { arrows(C, G); covers(C, G); }
@@ -1518,6 +1519,20 @@ function stopLines(C, G) {
       const v0 = e.oneway || atA ? -e.hw + 6 : 2, v1 = e.oneway || !atA ? e.hw - 6 : -2, vc = (v0 + v1) / 2;
       rect(C, p.x - p.ty * vc, p.y + p.tx * vc, p.tx, p.ty, 2.5, (v1 - v0) / 2, (gi, u, v, gx, gy, i) => { if (roadLike(b.mat[i])) setC(G, gi, sd(WHITE, 0.62, gx, gy, 0)); });
     }
+  }
+}
+// an exit ramp's foot: a stop line across it where it reaches its junction on the ground (the road review of 12-12:
+// the ramps ran into their junctions with nothing across them). One-way, a to b: the foot is its b end.
+function rampFeet(C, G) {
+  const { M, b } = C;
+  for (const e of C.E) {
+    if (e.kind !== 'ramp' || !e.oneway || e.zb) continue;
+    const n = M.nodes[e.b];
+    if (!n || n.lvl !== 0 || n.merge || n.edges.length < 3) continue;
+    const t = n.trim[e.id] || 0, s = e._gb.L - t + 3;   // (just inside the junction's box: the ground there whatever height the ramp's own foot is drawn at)
+    if (t < 8 || s < 0) continue;
+    const p = pointOn(e.pts, s);
+    rect(C, p.x, p.y, p.tx, p.ty, 2.5, e.hw - 9, (gi, u, v, gx, gy, i) => { if (roadLike(b.mat[i])) setC(G, gi, sd(WHITE, 0.62, gx, gy, 0)); });
   }
 }
 // zebra crossings (or herringbone brick crosswalks with white edges in rich districts)

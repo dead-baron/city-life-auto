@@ -254,6 +254,9 @@ Object.assign(ART, { venisonSteak: steak('#7a3a22', SPRIG), elkSteak: steak('#a8
   sawfuel: (p) => { p.R(5, 7, 18, 21, '#d8302a', { r: 2 }).R(7, 3, 11, 6, '#d8302a').R(14, 4, 17, 6, '#f2c42a').ink(); p.L(8, 10, 15, 18, '#8a1a1a').L(15, 10, 8, 18, '#8a1a1a'); },
   pickStone: (p) => pick(p, '#8a8478'), pickIron: (p) => pick(p, '#a8acb8'), pickSteel: (p) => pick(p, '#c8d4e4'), pickDiamond: (p) => { pick(p, '#7ae0f0'); star(p); },
   drill: (p) => { p.R(4, 8, 14, 15, '#e8a01e', { r: 1 }).R(8, 15, 12, 21, '#3a3e4a', { r: 1 }).P([[14, 10], [22, 11.5], [14, 13]], '#c8ccd8').ink(); p.L(15, 11, 20, 11.5, '#ff6a2a').R(6, 10, 9, 12, '#3a3e4a', { f: 1 }); },
+  // (treasure hunting, 12-14: the shovel that digs where a map scrap says; the scrap - torn paper, a dotted way, a red cross)
+  shovel: (p) => { handle(p, 6, 4, 13, 13, '#8a5a2c'); p.R(3, 2, 8, 4, '#6a4420', { r: 1 }).P([[11, 12], [15, 10], [21, 15], [21, 21], [17, 22], [12, 18]], '#aab0c0').ink(); p.L(15, 13, 19, 17, '#f2f4f8'); },
+  mapScrap: (p) => { p.P([[3, 5], [9, 3], [14, 5], [20, 3], [21, 12], [19, 20], [13, 18], [8, 21], [4, 18], [5, 11]], '#e8d8a8', { k: 0.6 }).ink(); for (const [x, y] of [[7, 15], [9, 13], [11, 12], [13, 10]]) p.D(x, y, '#7a5a34'); p.L(14, 6, 17, 9, '#c8302a').L(17, 6, 14, 9, '#c8302a').L(6, 8, 9, 7, '#a89870').D(19, 4, '#fffbe8'); },
   trowel: (p) => { handle(p, 4, 21, 10, 14, '#7a4a26'); p.P([[9, 13], [13, 9], [21, 3], [17, 12], [12, 16]], '#b8bcc8').ink(); p.L(13, 11, 19, 5, '#f2f4f8'); },
   goldPan: (p) => { p.E(11.5, 13, 10, 6.5, '#6a6e78').E(11.5, 12, 7.5, 4.2, '#3a6a8a', { f: 1 }).ink(); p.D(9, 12, '#ffd84a').D(12, 13, '#ffd84a').D(14, 11, '#ffd84a').D(10, 10, '#b8e0f0'); },
   // ore and stone

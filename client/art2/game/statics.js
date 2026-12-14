@@ -4027,6 +4027,7 @@ function ptAt(pts, s) {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: Math.atan2(b.y - a.y, b.x - a.x) };
 }
 const RAMP_GROUND = 3, RAMP_WALL = 10;   // (px: a ramp on the ground is the ground's road; its walls rise from here)
+const FOOT_Z = 44, FOOT_C = [0.58, 0.64, 0.67];   // (a ramp's foot: up to this height its asphalt is the street's, darker by these, easing to the deck's)
 function makeDeck(r) {
   const LIFT = DECK_LIFT, PAR = 8, PH = 8, { x0, y0, w, h } = r, TM = r.T, G = new GBuf(w, h + TM); G.ax = 0; G.ay = TM;
   const BRK = r.brk && r.brk.length ? new Set(r.brk) : null;   // (smashed barrier pieces: '<edge>:<side>:<piece>')
@@ -4055,13 +4056,21 @@ function makeDeck(r) {
       const dx = X - s.ax - s.ux * t, dy = Y - s.ay - s.uy * t, d = Math.sqrt(dx * dx + dy * dy);
       if (d > s.hw) continue;
       const z = zOf(s, tt);
-      if (!bs || z > bz + 0.6 || (Math.abs(z - bz) <= 0.6 && d / s.hw < bd / bs.hw)) { bz = z; bs = s; bd = d; bu = s.ux * dy - s.uy * dx; bt = t; }
+      // (level with each other, the road a ramp joins is the road and the ramp what widens it: a ramp runs in to its
+      // node on the road's own centre line, and nearer its middle it took the road's pixels with it - its edge lines
+      // drawn across the highway's lanes, the lane dashes gone for the width of it, at every merge and every exit.
+      // The road review of 12-12.)
+      const level = bs && Math.abs(z - bz) <= 0.6;
+      if (!bs || z > bz + 0.6 || (level && ((bs.ramp && !s.ramp) || (bs.ramp === s.ramp && d / s.hw < bd / bs.hw)))) { bz = z; bs = s; bd = d; bu = s.ux * dy - s.uy * dx; bt = t; }
     }
     return bs;
   };
   // inside another segment's running surface (a ramp joining, or the next piece of the same road past this one's
   // rounded end): no parapet there
   const open = (X, Y, z, me) => { for (const s of cand) { if (s === me) continue; const tt = (X - s.ax) * s.ux + (Y - s.ay) * s.uy, t = tt < 0 ? 0 : tt > s.len ? s.len : tt; const d = Math.hypot(X - s.ax - s.ux * t, Y - s.ay - s.uy * t), zz = zOf(s, tt); if (d < s.hw - PAR && Math.abs(zz - z) < 7) return true; } return false; };
+  // across a ramp's mouth: just beyond the road's edge on this side is another segment's running surface at its
+  // height - the edge line there is dotted, as across a merge or an exit (lat: the pixel's signed distance off s's line)
+  const mouth = (X, Y, s, lat, z) => { const k = (lat < 0 ? -1 : 1) * (s.hw - Math.abs(lat) + 10); return open(X - s.uy * k, Y + s.ux * k, z, s); };
   // per pixel: top height (-1 none), surface height, what it is (1 road, 2 parapet, 3 median barrier), colour
   const W = w, H2 = h + 1, top = new Float32Array(W * H2).fill(-1), surf = new Float32Array(W * H2), kind = new Uint8Array(W * H2), rampF = new Uint8Array(W * H2);
   const pc = new Uint8Array(W * H2 * 3), pf = new Uint8Array(W * H2);  // (each pixel's colour and flags, for the slope fill)
@@ -4094,12 +4103,15 @@ function makeDeck(r) {
     else if (k === 3) c = step2(CONC, au > s.med / 2 - 1.5 ? 0.4 : 0.74, X, Y);
     else {
       const ai = ((Y & 255) * 256 + (X & 255)) * 3; AC[0] = asph[ai]; AC[1] = asph[ai + 1]; AC[2] = asph[ai + 2]; c = AC; f = F_GROUND | F_WET;
+      // (a ramp comes up off the street in the street's own dark asphalt and pales to the deck's as it rises: where it
+      // left the ground it changed colour at a line across it - the road review of 12-12)
+      if (s.ramp && bz < FOOT_Z) { const q = (bz - RAMP_GROUND) / (FOOT_Z - RAMP_GROUND), e2 = q <= 0 ? 0 : q * q * (3 - 2 * q); for (let j = 0; j < 3; j++) AC[j] *= FOOT_C[j] + (1 - FOOT_C[j]) * e2; }
       const sA = s.s0 + bt, dash = sA % 48 < 26, inner = s.hw - PAR;
       const paint = (R) => { c = step2(R, 0.62, X, Y); };
       if (s.med) {
         const lw = (s.hw - s.med / 2) / Math.max(1, s.nl);
         if (Math.abs(au - s.med / 2 - 5) < 1.4) paint(MAT.paintYellow);
-        else if (Math.abs(au - (inner - 6)) < 1.3) paint(MAT.paintWhite);
+        else if (Math.abs(au - (inner - 6)) < 1.3) { if (sA % 20 < 9 || !mouth(X + 0.5, Y + 0.5, s, bu, bz)) paint(MAT.paintWhite); }
         else for (let q = 1; q < s.nl; q++) if (Math.abs(au - s.med / 2 - q * lw) < 1.3 && dash) paint(MAT.paintWhite);
       } else if (Math.abs(au - (inner - 4)) < 1.2) paint(MAT.paintWhite);
       else if (!s.ow && au < 3 && Math.abs(au - 2) < 1) paint(MAT.paintYellow);

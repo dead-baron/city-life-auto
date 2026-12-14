@@ -102,7 +102,7 @@ export const ITEMS = {
   surfboard: { name: 'Surfboard', tool: true, ride: 'surf', sell: 55 },   // (in the sea, the action button: on it, paddling; at a surf break, the waves - server/systems/surf.js)
   skateboard: { name: 'Skateboard', tool: true, ride: 'skate', sell: 25 },   // (your own board, in the bag: take it in your hand, ride it - server/systems/skate.js)
   rollerblades: { name: 'Rollerblades', tool: true, ride: 'blades', sell: 25 },   // (put on at a bench: worn, not ridden - server/systems/gear.js)
-  parachute: { name: 'Parachute', chute: true, sell: 40 },   // out of an aircraft up in the air, the action button opens it - one jump (server skydive.js)   // ridden anywhere smooth: hop on and off with the vehicle button or from the bag (server skate.js)
+  parachute: { name: 'Parachute', chute: true, sell: 40 },   // out of an aircraft up in the air, the action button opens it - one jump (server skydive.js)
   bandage: { name: 'Field Bandage', heal: 15, stopBleed: true, sell: 8 },
   coffee:  { name: 'Hot Coffee',    stamina: true, buff: 'coffee', sell: 0 },
   energy:  { name: 'Energy Drink',  stamina: true, buff: 'energy', sell: 0 },
@@ -172,6 +172,7 @@ export const ITEMS = {
   antlerShed: { name: 'Shed Antler',    game: true, sell: 30 },
   eagleFeather: { name: 'Eagle Feather', protected: true, sell: 0 },   // (eagles are protected: nobody buys one - it fletches arrows: MATERIALS.feathers)
   trowel:  { name: 'Garden Trowel',     tool: true, sell: 6 },
+  shovel: { name: 'Shovel', tool: true, sell: 18 }, mapScrap: { name: 'Map Scrap', fun: 'map', sell: 90 },
   goldPan: { name: 'Gold Pan',          tool: true, sell: 12 },
   // hunting (server/systems/hunting.js, shared/fauna.js): what a field-dressed animal gives - meat, a hide or a pelt
   // (graded: see GRADED below), the parts the trappers pay for - and the meat cooked over a fire. Cooked game is
@@ -403,7 +404,7 @@ export const SHOPS = {
   hardware: { title: 'Nail & Gear Hardware', buy: [
     { kind: 'weapon', id: 'knife', price: 90 }, { kind: 'weapon', id: 'crowbar', price: 110 },
     { kind: 'weapon', id: 'sledge', price: 260 }, { kind: 'item', id: 'flashlight', price: FLASHLIGHT_PRICE, qty: 1 },
-    ...LIGHT_KIT, { kind: 'item', id: 'hardhat', price: LIGHT_PRICES.hardhat, qty: 1 }, { kind: 'weapon', id: 'heavyflash', price: LIGHT_PRICES.heavyflash }, ...FELL_KIT,   // (lights and felling: #358, #359)
+    ...LIGHT_KIT, { kind: 'item', id: 'hardhat', price: LIGHT_PRICES.hardhat, qty: 1 }, { kind: 'weapon', id: 'heavyflash', price: LIGHT_PRICES.heavyflash }, ...FELL_KIT, { kind: 'item', id: 'shovel', price: 60, qty: 1 },   // (lights and felling: #358, #359)
   ] },
   pharmacy: { title: 'MediMart Pharmacy', buy: [
     { kind: 'item', id: 'medkit', price: 80, qty: 1 }, { kind: 'item', id: 'bandage', price: 25, qty: 1 }, { kind: 'item', id: 'revivekit', price: REVIVE_KIT_PRICE, qty: 1 },
@@ -416,8 +417,8 @@ export const SHOPS = {
   vending: { title: 'Vending Machine', buy: [{ kind: 'item', id: 'energy', price: 8, qty: 1 }] },
   pawn: { title: 'Second Chance Pawn', buy: [
     { kind: 'weapon', id: 'pistol', price: GUN_PRICES.pawnPistol }, { kind: 'weapon', id: 'bat', price: 80 }, { kind: 'weapon', id: 'knife', price: 60 },
-    { kind: 'weapon', id: 'sword', price: 650 },
-  ], sells: ['purse', 'bonds', 'jewelry', 'scrap', 'wallet', 'medkit', 'nugget', 'quartz', 'doubloon', 'goldStar', 'redcap'], sellsWeapons: true },
+    { kind: 'weapon', id: 'sword', price: 650 }, { kind: 'item', id: 'mapScrap', price: 350, qty: 1 },
+  ], sells: ['purse', 'bonds', 'jewelry', 'scrap', 'wallet', 'medkit', 'nugget', 'quartz', 'doubloon', 'goldStar', 'redcap', 'mapScrap'], sellsWeapons: true },
   fence: { title: 'Back-Alley Exchange (Black Market)', buy: [
     { kind: 'weapon', id: 'smg', price: 1300 }, { kind: 'ammo', id: 'smg', price: 50, qty: 30 },
     { kind: 'weapon', id: 'spistol', price: 950 }, { kind: 'ammo', id: 'spistol', price: 40, qty: 10 },

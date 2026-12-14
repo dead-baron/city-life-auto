@@ -92,3 +92,18 @@ export const HOME_CRAFTS = {
 // hotel, a camp wants n[0]..n[1] bundles of firewood for its stove or its fire: per a bundle delivered (better than the
 // mill's price), bonus for the lot, limitS s to do it in; r px from its door to hand them over (carried, or off the bed)
 export const WOODJOB = { n: [3, 6], per: 95, bonus: 160, limitS: 1800, r: 110, minD: 900 };
+// A seat on a bench (server/systems/benches.js): reach - how near (px) a free bench is to sit down on; slip - moved this
+// far (px) off the seat by anything, you are up
+export const BENCH_SIT = { reach: 40, slip: 6 };
+// Treasure hunting (server/systems/treasure.js; the owner's future features, 11-03: "map scraps, riddles, shovel, tiered
+// chests as visible cargo" - a first version, 12-14; the scrap's and the shovel's prices are the shops' - items.js SHOPS).
+// marks: the kinds of place a riddle names; near / far: how far (tiles) from where the scrap is read its landmark may
+// be; paces: the count's range (a pace: a tile); zone: this near the place (tiles) the Dig prompt shows; hit: a dig
+// this near (tiles) finds it; digS: a dig, standing still; tiers: the chest's odds by crate tier (wood, steel, iron,
+// carbon-gold - items.js CRATE_TIERS has what each is worth); wreck / cavern: the chance of a scrap in a search of
+// the wreck on Wreck Island / in one of the caverns' old chests; line: of one tangled in the line with a fish landed; chest: the crate's name; leftS: a chest dug up and
+// never lifted is gone after this long
+export const TREASURE = {
+  near: 120, far: 900, paces: [8, 24], zone: 9, hit: 2.5, digS: 4, tiers: [0, 0.6, 0.28, 0.1, 0.02], wreck: 0.06, cavern: 0.12, line: 0.02, chest: 'Buried Chest', leftS: 1800,
+  marks: ['station', 'hospital', 'police', 'bank', 'marina', 'lodge', 'huntcamp', 'race', 'ride', 'market', 'fishmarket', 'charter', 'fruitstand', 'sar', 'gasstation', 'usedlot', 'rental', 'club', 'assay', 'tackle', 'grocery', 'reception'],
+};

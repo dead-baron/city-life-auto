@@ -49,7 +49,7 @@ const ITEM_GLYPH = [
   [/bass|catfish|salmon|tuna|grouper|swordfish|marlin/, 'fish'], [/lure|worms|crickets|minnows|shrimp|squid|doughballs|chum|dryfly/, 'fishing-hook'], [/Rod$|baitcaster/, 'fishing-rod'],
   [/Pelt|Hide|bearRug/, 'paw-print'], [/ntler|Horns|Tusks|Claws|Fangs/, 'bone'], [/[Ff]eather/, 'feather'],
   [/flashlight|headlamp/, 'flashlight'], [/lantern/, 'lamp'], [/hardhat/, 'hard-hat'], [/flare/, 'flame'], [/glowstick/, 'wand'], [/batteries/, 'battery'], [/sawfuel/, 'fuel'],
-  [/hatchet|axe|chainsaw/, 'axe'], [/^pick[A-Z]/, 'pickaxe'], [/trowel/, 'shovel'], [/goldPan/, 'cooking-pot'], [/drill/, 'drill'], [/parachute/, 'umbrella'],
+  [/hatchet|axe|chainsaw/, 'axe'], [/^pick[A-Z]/, 'pickaxe'], [/trowel|shovel/, 'shovel'], [/goldPan/, 'cooking-pot'], [/drill/, 'drill'], [/parachute/, 'umbrella'],
   [/surfboard/, 'waves-horizontal'], [/skateboard|rollerblades/, 'footprints'],
   [/purse/, 'handbag'], [/wallet/, 'wallet'], [/bonds/, 'scroll-text'], [/jewelry|^gem$|diamond|quartz|[Gg]eode|[Pp]earl|ghostglass/, 'gem'], [/nugget|doubloon|goldFlakes/, 'coins'],
   [/scrap/, 'cog'], [/Ore$|^coal$|^stone$/, 'mountain'], [/arrowhead/, 'triangle'],
