@@ -62,6 +62,7 @@ const CSS = `#dev { position: absolute; right: 10px; top: 200px; z-index: 12; wi
 #dev #dev-give .dev-give-btns button { flex: 1; }
 #dev .dev-qg-go, #dev .dev-give-go { background: var(--gold) !important; color: var(--ink) !important; border-color: var(--gold) !important; }
 #dev #dev-give .dev-give-all { border-color: var(--heat) !important; }
+#dev #dev-give .dev-take-btns { margin-top: 6px; } #dev .dev-take { border-color: var(--heat) !important; } #dev .dev-take.dev-armed { background: var(--danger) !important; color: var(--ink) !important; }
 #dev #dev-give .dev-give-note { margin: var(--s1) 0 0; color: var(--dim); font-size: var(--fs-1); }
 #dev .dv-head { display: flex; align-items: center; gap: var(--s2); flex: 0 0 auto; padding: var(--s2) 10px; background: var(--navy); border-bottom: 2px solid var(--gold); }
 #dev .dv-head .dv-back, #dev .dv-head .dev-x { width: auto; margin: 0; padding: 0 14px; flex: 0 0 auto; font-size: var(--fs-3); border: 2px solid var(--gold); border-radius: var(--r2); }
@@ -346,10 +347,10 @@ function fillSection(body, sec) {
 const pageTitle = (p) => ({ tp: '📍 Teleport', give: '🎁 Give', players: '👥 Players' }[p] || (DEV_SECTIONS.find((s) => s.id === p) || { title: p }).title);
 function fillGive(body) {
   body.innerHTML = '';
-  label(body, 'One weapon or tool');
+  label(body, 'One weapon or tool: give it, or take it');
   const qg = document.createElement('div'); qg.id = 'dev-qg'; body.appendChild(qg);
   S.devQuickGive = buildQuickGive(qg, { send, press: devPress, players: () => (S.plist && S.plist.l) || [] });
-  label(body, 'Anything, to me or a player');
+  label(body, 'Anything, to me or a player - or taken from them');
   const gv = document.createElement('div'); gv.id = 'dev-give'; body.appendChild(gv);
   S.devGive = buildGive(gv, { send, press: devPress, players: () => (S.plist && S.plist.l) || [] });
   requestPlayers(); S.devGive.refreshTargets();

@@ -105,6 +105,9 @@ function card(q, ctx, body, btn) {
   go('rescue', '🧭 Unstick (to the street)', {}, '', `${q.n} is out on the street.`);
   if (q.job) go('endjob', `⏹ End: ${q.job}`, {}, 'warn', `${q.n}'s ${q.job} is over.`);
   btn(A, '🎁 Gift…', '', () => { ST.sheet = ST.sheet === 'gift' ? null : 'gift'; draw(body, ctx); });
+  // (the other way, 12-14: what they carry - pressed twice; one weapon or item: the Give page's Take)
+  harsh(A, btn, ctx, body, q, 'take', '🧹 Take all weapons', { kind: 'weapons' }, 'takew');
+  harsh(A, btn, ctx, body, q, 'take', '🧹 Take everything carried', { kind: 'all' }, 'takea');
   if (!q.me) {
     go(q.muted ? 'unmute' : 'mute', q.muted ? '🔈 Unmute chat' : '🔇 Mute chat (1 h)', { hours: 1 }, 'warn');
     harsh(A, btn, ctx, body, q, 'prison', '⛓ Prison (15 min)', { mins: 15, why: 'by an admin' });
@@ -116,8 +119,8 @@ function card(q, ctx, body, btn) {
   return el;
 }
 // the harsh ones ask again: the first press arms it (red) for a few seconds, the second does it
-function harsh(A, btn, ctx, body, q, a, label, args) {
-  const key = `${q.id}:${a}`, armed = ST.armed === key && performance.now() - ST.armT < 4000;
+function harsh(A, btn, ctx, body, q, a, label, args, k = a) {
+  const key = `${q.id}:${k}`, armed = ST.armed === key && performance.now() - ST.armT < 4000;
   const b = btn(A, armed ? `Sure? ${label.replace(/^\S+ /, '')}` : label, `danger${armed ? ' armed' : ''}`, () => {
     if (ST.armed === key && performance.now() - ST.armT < 4000) { ST.armed = null; act(ctx, body, a, { id: q.id, ...args }, `${label.replace(/^\S+ /, '')}: done.`); return; }
     ST.armed = key; ST.armT = performance.now(); draw(body, ctx);

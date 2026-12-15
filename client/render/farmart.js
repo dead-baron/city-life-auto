@@ -8,6 +8,7 @@
 // three plants at their stage), a row a sprite per stretch of it (its look: stubble, ploughed, sown, growing, ripe);
 // made once each, at the art's pixel (2 world px).
 import { PAINTS, VEHICLE_BY_INDEX } from '../../shared/vehicles.js';
+import { T, TILE } from '../../shared/constants.js';
 
 const P = 2;   // world px per art pixel
 const hsh = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 974711) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -228,8 +229,54 @@ const COMBINE_GREEN = '#3f9a2c';
 // colours (art v2 draws particles of these as actors.js pChaff / pStraw: CHAFF_RGBA, STRAW_HEX)
 const CUT_MAX = 1600, CUT_L = 12, FARM_RW = 64, CROP_Z = 18;
 export const CHAFF = 'rgba(212,190,136,', STRAW = '#e2c97a';
+// The pieces of a row's stretch that lie on the field's own tiles (12-14; the owner, of the County Road through a crop
+// field: "just looks like you're driving through crops now"). The server counts a stretch as the field's when its
+// middle is, and a stretch is a tenth of the field long - so one was drawn whole across a road, a track or a yard that
+// runs through the field, its rows painted over the asphalt. From the map's tiles under the row, tile by tile along
+// the stretch and across the row's width: null when all of it is the field's (nearly every stretch: drawn as one, as
+// before), else the pieces that are - [from, to, lo, hi, ...]: px along from the stretch's start, px across from the
+// row's near edge. A tile the page's window doesn't hold is taken as the field's (nothing cut off by where the window
+// ends), and nothing is to be remembered of a stretch that reached past it (known: false).
+export function stretchRuns(M, f, r, k) {
+  const len = f.v ? f.h : f.w, sl = len / f.segs, a0 = (f.v ? f.y : f.x) + k * sl, a1 = a0 + sl, c0 = (f.v ? f.x : f.y) + r * f.rw;
+  const lanes = Math.max(1, Math.round(f.rw / TILE)), lw = f.rw / lanes, out = [];
+  let whole = true, known = true;
+  const open = new Array(lanes).fill(-1);   // (a lane - a tile's width of the row - and where its piece began)
+  for (let t = Math.floor(a0 / TILE); t * TILE < a1; t++) {
+    const lo = Math.max(a0, t * TILE) - a0;
+    for (let n = 0; n < lanes; n++) {
+      const cc = Math.floor((c0 + n * lw + lw / 2) / TILE), tx = f.v ? cc : t, ty = f.v ? t : cc, inside = M.inside(tx, ty);
+      if (!inside) known = false;
+      if (!inside || M.tiles[M.idx(tx, ty)] === T.FIELD) { if (open[n] < 0) open[n] = lo; }
+      else { whole = false; if (open[n] >= 0) { out.push(open[n], lo, n * lw, (n + 1) * lw); open[n] = -1; } }
+    }
+  }
+  for (let n = 0; n < lanes; n++) if (open[n] >= 0) out.push(open[n], sl, n * lw, (n + 1) * lw);
+  if (whole) return { runs: null, known };
+  // (lanes side by side over the same length: one piece the width of both)
+  const merged = [];
+  for (let i = 0; i < out.length; i += 4) {
+    let j = 0;
+    for (; j < merged.length; j += 4) if (merged[j] === out[i] && merged[j + 1] === out[i + 1] && merged[j + 3] === out[i + 2]) { merged[j + 3] = out[i + 3]; break; }
+    if (j >= merged.length) merged.push(out[i], out[i + 1], out[i + 2], out[i + 3]);
+  }
+  return { runs: merged, known };
+}
 export class FarmArt {
-  constructor(S) { this.S = S; this.cv = new Map(); }
+  constructor(S) { this.S = S; this.cv = new Map(); this.runs = new Map(); this.runsOf = null; }
+  // (a stretch's runs, kept: by the field's rectangle, the row and the stretch - thrown away when the map is another)
+  _runs(M, f, r, k) {
+    if (!M || !M.tiles || !M.inside) return null;
+    if (this.runsOf !== M) { this.runsOf = M; this.runs.clear(); }
+    const key = `${f.x},${f.y},${f.w},${f.h},${f.v ? 1 : 0},${f.rw},${f.segs}`;
+    let A = this.runs.get(key);
+    if (!A) this.runs.set(key, A = new Array((f.r.length >> 2) * f.segs));
+    const i = r * f.segs + k;
+    if (A[i] !== undefined) return A[i];
+    const q = stretchRuns(M, f, r, k);
+    if (q.known) A[i] = q.runs;
+    return q.runs;
+  }
   drawTractor(g, def, p, wreck) { const c = def.id === 'combine'; (c ? drawCombine : drawTractor)(g, def.L, def.W, c && !p ? COMBINE_GREEN : PAINTS[p % PAINTS.length] || '#c8262b', wreck); }   // (the combine green: FA4)
   // ---- the classic view: canvases made once, drawn in the world pass ----
   _canvas(key, w, h, fill) {
@@ -257,9 +304,13 @@ export class FarmArt {
             if (x > view.x1 || y > view.y1 || x + w < view.x0 || y + h < view.y0) continue;
             const look = m & (1 << k) ? (s === 0 ? 1 : s === 1 ? 2 : 0) : rowLook(s, gr);   // (done behind the tractor: the next look)
             const c = this._canvas(`r${look}${f.v}`, 32, 32, (set) => { for (let b = 0; b < 32; b++) for (let a = 0; a < 32; a++) { const rgb = rowPixel(look, a, b); f.v ? set(b, a, rgb) : set(a, b, rgb); } });
-            for (let t = 0; t < (f.v ? h : w); t += 64) {
-              const span = Math.min(64, (f.v ? h : w) - t);
-              if (f.v) g.drawImage(c, 0, 0, 32, span / P, x, y + t, w, span); else g.drawImage(c, 0, 0, span / P, 32, x + t, y, span, h);
+            const runs = this._runs(S.map, f, r, k) || [0, f.v ? h : w, 0, f.rw];   // (only over the field's own tiles: not across a road through it)
+            for (let q = 0; q < runs.length; q += 4) {
+              const lo = runs[q + 2], ac = runs[q + 3] - lo;
+              for (let t = runs[q]; t < runs[q + 1]; t += 64) {
+                const span = Math.min(64, runs[q + 1] - t);
+                if (f.v) g.drawImage(c, lo / P, 0, ac / P, span / P, x + lo, y + t, ac, span); else g.drawImage(c, 0, lo / P, span / P, ac / P, x + t, y + lo, span, ac);
+              }
             }
             if (look === 0 && baleAt(r, k)) g.drawImage(this._canvas('bale', BALE, BALE, balePixels), x + w / 2 - BALE, y + h / 2 - BALE, BALE * P, BALE * P);   // (a round bale on the stubble)
           }
@@ -351,13 +402,20 @@ export class FarmArt {
           const x = f.v ? f.x + r * f.rw : f.x + k * (len / f.segs), y = f.v ? f.y + k * (len / f.segs) : f.y + r * f.rw;
           if (x > x1 || y > y1 || x + (f.v ? f.rw : sl) < x0 || y + (f.v ? sl : f.rw) < y0) continue;
           const done = !!(m & (1 << k)), look = done && !(s === 3 && this._beingCut(f, r, k)) ? (s === 0 ? 1 : s === 1 ? 2 : 0) : rowLook(s, gr);   // (being cut: still the ripe crop - the swath shows how far it's got)
-          const key = host._conv(`farm|r${look}|${f.v}|${sl}|${f.rw}`, () => {
-            const A = Math.ceil(sl / P), B = f.rw / P, w = f.v ? B : A, h = f.v ? A : B, G = gbuf(w, h, 0, 0);
+          // (a stretch's look as a decal `along` px long - the whole stretch, or a piece of one that a road cuts: lo..hi
+          // px of the row's width, the same pattern as the whole row's there)
+          const piece = (along, lo, hi) => host._conv(lo === 0 && hi === f.rw ? `farm|r${look}|${f.v}|${along}|${f.rw}` : `farm|r${look}|${f.v}|${along}|${hi - lo}|${lo}`, () => {
+            const A = Math.ceil(along / P), B = (hi - lo) / P, b0 = lo / P, w = f.v ? B : A, h = f.v ? A : B, G = gbuf(w, h, 0, 0);
             G.ap = P;
-            for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) put(G, f.v ? b : a, f.v ? a : b, rowPixel(look, a, b), 0, N, GROUND);
+            for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) put(G, f.v ? b : a, f.v ? a : b, rowPixel(look, a, b0 + b), 0, N, GROUND);
             return G;
           }, true);
-          if (key) E.drawDecal(key, x, y, 0, 1, 0, look === 6 ? 0 : CROP_Z);
+          const runs = this._runs(host.map, f, r, k);   // (only over the field's own tiles: not across a road through it)
+          if (!runs) { const key = piece(sl, 0, f.rw); if (key) E.drawDecal(key, x, y, 0, 1, 0, look === 6 ? 0 : CROP_Z); }
+          else for (let q = 0; q < runs.length; q += 4) {
+            const from = Math.round(runs[q]), lo = runs[q + 2], key = piece(Math.round(runs[q + 1]) - from, lo, runs[q + 3]);
+            if (key) E.drawDecal(key, f.v ? x + lo : x + from, f.v ? y + from : y + lo, 0, 1, 0, look === 6 ? 0 : CROP_Z);
+          }
           if (look === 0 && baleAt(r, k) && s === 0) {   // (a round bale on the stubble, once the row's done)
             const bk = host._conv('farm|bale', () => { const G = gbuf(BALE, BALE, BALE >> 1, BALE >> 1); G.ap = P; balePixels((px, py, rgb) => put(G, px, py, rgb, 0, N, GROUND)); return G; }, true);
             if (bk) E.drawDecal(bk, x + (f.v ? f.rw : sl) / 2, y + (f.v ? sl : f.rw) / 2, 0, 1, 0, CROP_Z);
