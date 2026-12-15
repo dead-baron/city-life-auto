@@ -311,7 +311,15 @@ body.portrait #hud-tc > #job { align-self: stretch; }
 #hud-tc > * { max-width: 100%; box-sizing: border-box; }
 #hud-msg { display: flex; flex-direction: column; align-items: center; gap: var(--s1); pointer-events: none; }
 #hud-msg:not(:has(> :not(.hidden))) { display: none; }
-#bank { display: none; }   /* (the bank: the phone's; the plate is what you carry) */
+/* the bank under the cash (the owner, 12-14: "it should be easy to see how much money you have because players will want to
+   keep track of it" - it was the phone's and the menus' alone): small and quiet beside what you carry, the bank's mark
+   before it; the stars after it */
+#bank { order: 1; display: flex; align-items: center; gap: 4px; font: 700 var(--fs-1) var(--pixel); line-height: 1; color: var(--pad-mute); text-shadow: 1px 1px 0 var(--pad-ink); --ic: 12px; }
+#stars { order: 2; }
+/* a phone has no room for another line (sideways the BAG switch sits right under the plate; upright the notes under it
+   would reach the middle of the screen): while the stars show they take the bank's place - your cash, a robbery's hot
+   money and the stars are what a chase needs */
+.touch #purse:has(#stars.wanted, #stars.recent) #bank { display: none; }
 
 /* the objective (UI-4's job card, as one line): the job's mark, what to do, the clock and how far - a violet rim; big a
    few seconds when the step changes or on a tap (the job's name over it), then the line (client/hudinfo.js) */
@@ -457,7 +465,7 @@ body.portrait.touch #hud-stat { width: var(--trw); grid-template-columns: 1fr; r
 body.portrait.touch #hud-tr > #hud-stat { order: 0; }   /* (MENU over it in the corner: a centred camera's band along the top stays clear - UI-5) */
 body.portrait.touch #hud-btns > #b-map { display: none; }   /* (upright, Option A: the minimap opens the map) */
 body.portrait.touch #hud-btns > #b-bag { display: grid; }   /* (upright: the phone and the bag beside MENU - the owner, 11-29: "a phone button and inventory button is good to have if it can fit"; the BAG switch has no room in the thumb's cluster upright) */
-body.portrait.touch #purse { flex-direction: row; justify-content: space-between; align-items: center; }
+body.portrait.touch #purse { flex-direction: row; flex-wrap: wrap; row-gap: 3px; justify-content: space-between; align-items: center; }   /* (wrap: the cash and the bank, the stars under them when the three won't fit) */
 
 /* what you have: the cash (a robbery's hot money under it), the stars, the vehicle chip, what you hold */
 #money { position: relative; font: 700 var(--fs-4) var(--pixel); line-height: 1.1; color: var(--pad-cash); text-shadow: 2px 2px 0 var(--pad-ink); }

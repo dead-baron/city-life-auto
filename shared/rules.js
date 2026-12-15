@@ -159,7 +159,10 @@ export const ACCOUNT = { pwMin: 10, pwMax: 200, lockTries: 8, lockMin: 15, reset
 export { BUG_REPORT, PHOTO } from './rules-page.js';   // Report a bug: the text, the screenshot, the rate limits, what's kept
 
 // Getting caught / hurt
-export const BUST_FINE_PER_STAR = 250;
+// (the owner, 12-14: "make paying for crimes cheaper ... so you can have some fun with crimes but not make it not fun
+// because it's so expensive": busted 100 a star (was 250), bail 50 (was 100), a felony's fine 250 (was 750) and never
+// more than FELONY_FINE_MOST of them)
+export const BUST_FINE_PER_STAR = 100;
 export const ARREST_REWARD_PER_STAR = 150;
 // Arrests (server/systems/custody.js; design notes 2026-10-08): cuffed, a wanted player is held face down on the ground
 // a few seconds, walked to a police car that's close by (or one is sent for them), driven to the nearest station and
@@ -179,7 +182,7 @@ export const CUSTODY_SKIP_S = 20;      // the ride getting no nearer this long: 
 export const CUSTODY_FADE_S = 1.5;     // ...the fade (and the same for a ride that can't be driven: an island with no station on its roads)
 export const CUSTODY_REPLAN_S = 6;     // ...and before that: getting no nearer this long, it backs up and plans its way again
 export const JAIL_S = 60;              // in the cell this long...
-export const BAIL_PER_STAR = 100;      // ...or out now for this much a star (from the bank, then cash)
+export const BAIL_PER_STAR = 50;       // ...or out now for this much a star (from the bank, then cash; 100 until 12-14)
 export { CELL_CAP } from './rules-base.js';             // people a cell takes (a prisoner goes to the cell with the fewest in it - shared/cells.js)
 export const CELL_WALK_S = 45;         // the walk from the police car to the cell: stuck longer than this, they're put in it
 export const INMATE_S = 240;           // an NPC crook the police arrest sits this long in the nearest station's cells
@@ -200,13 +203,20 @@ export const DELIVER_BONUS = 0.5;      // an officer who drives the prisoner in 
 // (a punch, a bike lifted) have their own count (SUSPICION_*).
 // (the owner, 11-22: "You get wanted levels too easily still": 24 -> 36 - a car stolen is a warning twice and a star the
 // fourth time in a while (the second in front of an officer), a hit and run the third, a carjacking the second)
-export const LENIENCY = { star: 36, cop: 2, holdS: 45, fade: 0.4 };
+// (the owner, 12-14: "significantly raise amount of crimes committed per wanted level so getting wanted takes more
+// effort": 36 -> 50 - a car stolen is a warning four times and a star the fifth in a while, a hit and run the fourth,
+// someone run down or a carjacking the third; cop 2 -> 2.5, so a car stolen in front of an officer is still a warning
+// once and a star the second time)
+export const LENIENCY = { star: 50, cop: 2.5, holdS: 45, fade: 0.4 };
 // The police by your stars (police.js, struggle.js, custody.js, law.js): sharp at 4-5 as they've always been, worse at
 // 1-3. drive: their top speed in a chase (x 720 px/s after a car, 520 on the roads); react: how stale (s) the spot they
 // steer for is - they turn late and wide; ram: they lean on your car to spin it (a PIT) - only at 4-5; foot / drain:
 // their running pace (x yours - a player sprinting at 1-2 stars pulls away) and how fast they tire (x yours); cuffS:
-// how long they take to get the cuffs on in the struggle (s: more time to fight); lostS / cool: out of their sight this
-// long the heat cools at the faster rate (was 20 s at every level), and cools this many times faster; exitS: you made a
+// how long they take to get the cuffs on in the struggle (s: more time to fight); lostS / coolS: out in the open and out
+// of their sight this long before the heat cools at all, and then a whole star takes coolS to cool (law.js update; the
+// owner, 12-14: "maybe make losing [the] wanted level a little more challenging" - until then it cooled from 3 s out of
+// sight, a fresh star gone in five, five stars in a minute and a half; now about 11 s, and four minutes from the top);
+// exitS: you made a
 // break for it out of the back of their car - the crew take this long to get out after you. Numbers, 1 -> 5 stars:
 // a 1-star car tops out near a fast sedan's cruise (520) rather than a sports car's, 0.6 s behind your turns.
 // (the NPC reaction ladder's skill tiers, part 3 - the owner's go 11-27: how they fight on foot, by stars - rookies at
@@ -214,14 +224,14 @@ export const LENIENCY = { star: 36, cop: 2, holdS: 45, fade: 0.4 };
 // drawS: the weapon up before the first shot; gap: seconds between shots [min, max]; cover: the share of them who get
 // behind a car first when you have a gun - react.js coverFight; police.js)
 export const COP_LEVEL = [null,
-  { drive: 0.72, react: 0.6, ram: false, foot: 0.9, drain: 0.8, cuffS: 5.5, lostS: 8, cool: 1.8, exitS: 2.4, aim: 1.6, drawS: 1.4, gap: [0.4, 0.75], cover: 0 },
-  { drive: 0.78, react: 0.5, ram: false, foot: 0.93, drain: 0.7, cuffS: 5, lostS: 10, cool: 1.6, exitS: 2, aim: 1.4, drawS: 1.2, gap: [0.35, 0.7], cover: 0 },
-  { drive: 0.86, react: 0.35, ram: false, foot: 0.97, drain: 0.5, cuffS: 4.5, lostS: 14, cool: 1.3, exitS: 1.5, aim: 1, drawS: 0.8, gap: [0.25, 0.6], cover: 0.5 },
-  { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, cool: 1, exitS: 0.8, aim: 0.75, drawS: 0.5, gap: [0.22, 0.45], cover: 0.8 },
-  { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, cool: 1, exitS: 0.6, aim: 0.55, drawS: 0.3, gap: [0.18, 0.35], cover: 1 },
+  { drive: 0.72, react: 0.6, ram: false, foot: 0.9, drain: 0.8, cuffS: 5.5, lostS: 10, coolS: 20, exitS: 2.4, aim: 1.6, drawS: 1.4, gap: [0.4, 0.75], cover: 0 },
+  { drive: 0.78, react: 0.5, ram: false, foot: 0.93, drain: 0.7, cuffS: 5, lostS: 12, coolS: 25, exitS: 2, aim: 1.4, drawS: 1.2, gap: [0.35, 0.7], cover: 0 },
+  { drive: 0.86, react: 0.35, ram: false, foot: 0.97, drain: 0.5, cuffS: 4.5, lostS: 15, coolS: 35, exitS: 1.5, aim: 1, drawS: 0.8, gap: [0.25, 0.6], cover: 0.5 },
+  { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, coolS: 45, exitS: 0.8, aim: 0.75, drawS: 0.5, gap: [0.22, 0.45], cover: 0.8 },
+  { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, coolS: 60, exitS: 0.6, aim: 0.55, drawS: 0.3, gap: [0.18, 0.35], cover: 1 },
 ];
 export const GUARD_AIM = { mall: 1.5, armored: 0.75 };   // (a shop's or mall's guard: a rookie's aim; an armored truck's crew: a veteran's)
-export const copLevel = (stars) => COP_LEVEL[Math.max(1, Math.min(5, stars | 0))];
+export const copLevel = (stars) => COP_LEVEL[Math.max(1, Math.min(COP_LEVEL.length - 1, stars | 0))];
 // Escaping custody puts you up a star (ESCAPE_STARS) - not two or three as its heat used to (CRIMES.escape's 25) - and
 // throwing an officer off before the cuffs (struggle.js) is resisting arrest, which does too; but from 1-2 stars neither
 // takes you past ESCAPE_LOW_MAX (the owner, 11-14: "breaking free and running or fighting the police will raise your
@@ -498,7 +508,8 @@ export const BALLOON_S = 100;           // take-off to touch-down
 export const BALLOONS_UP = 3;           // flights in the air at once (the field has three balloons)
 
 // Clearing your record: pay the fines at the courthouse or Police HQ (not while wanted)
-export const FELONY_FINE = 750;
+export const FELONY_FINE = 250;
+export const FELONY_FINE_MOST = 12;    // the fine counts at most this many felonies (a long record: 3,000, not tens of thousands)
 
 // Gangs vs police
 export const GANG_PROVOKE_SPEED = 330;     // a cop driving faster than this right past gang members sets them off
@@ -508,7 +519,16 @@ export const SHOOTOUT_EVERY_S = [180, 300]; // how often a gang-police shootout 
 export const WILD_SIGHT = 0.7;       // the police spot a wanted suspect out there at this share of their town range...
 export const COVER_SIGHT = 0.45;     // ...and on foot in thick trees or rocks, up to this much less again
 // Wanted: heat -> stars (law.js; 4 and 5 were 100, 160 - the owner, 10-22). Not constants.js's old copy: test/wantedladder
-export const STAR_HEAT = [0, 10, 30, 60, 110, 200];
+// (the owner, 12-14: "it shouldn't be as sensitive to build your wanted level and get that big of a police turnout so
+// fast. We should significantly raise amount of crimes committed per wanted level": [0, 10, 30, 60, 110, 200] until then
+// - two murders were 3 stars, four 4, seven 5, and three officers killed 5. Now a murder is one star, two 2, four 3,
+// about a dozen 4 and nearly thirty 5; an officer killed is 3 at once (law.js CRIMES stars), five 4, a dozen 5.)
+export const STAR_HEAT = [0, 20, 70, 160, 400, 900];
+export const WANTED_MAX = STAR_HEAT.length - 1;      // the top star
+// crimes that are at least so many stars at once, whatever a star's heat is (law.js CRIMES stars, firstHeat): striking or
+// shooting at an officer, killing one, a blast in public, a train robbed - as they were while a star's heat was half this
+export const CRIME_STARS = { copPunch: 2, copAssault: 2, copMurder: 3, explosion: 2, trainRobbery: 2 };
+export const HEAT_CAP = STAR_HEAT[WANTED_MAX] + 200; // heat stops here (the top star's own span: it cools like the rest)
 export function starsForHeat(heat) {
   let s = 0;
   for (let i = 1; i < STAR_HEAT.length; i++) if (heat >= STAR_HEAT[i]) s = i;
@@ -516,6 +536,9 @@ export function starsForHeat(heat) {
 }
 // above STAR_HEAT[from] a crime's heat counts `mult` of itself (law.js heatAfter)
 export const HEAT_TOP = { from: 3, mult: 0.6 };
+// the cars after you, by your stars (police.js dispatch, times the district's POLICE_UNITS): one a star (the owner,
+// 12-14: "you get way too many police chasing you over a few crimes" - 1, 2, 4, 5, 6 until then)
+export const UNITS_BY_STARS = [0, 1, 2, 3, 4, 5];
 export const WILD_COOL = 1.8;        // out of sight in the wilds, heat cools this many times faster
 export const WILD_UNITS = 1;         // ...and once they've lost you, no more cars join the search beyond this many
 
@@ -545,7 +568,7 @@ export const SAW_NOTE_S = 600;           // "you saw a crime" pops up at most th
 export const REPORT_SEARCH_S = 45;       // the unit looks round the caller this long
 export const REPORT_SPOT_PX = 360;       // ...and knows the suspect when it has them in sight this close
 // Small crimes seen add up (law.js): this many is a star (one an officer sees: at once); each fades after a quiet while
-export const SUSPICION_STAR = 5;   // (4 -> 5, the owner 11-22: too easily wanted - a fifth punch or bump people see in a while, not a fourth)
+export const SUSPICION_STAR = 6;   // (4 -> 5, the owner 11-22: too easily wanted; 5 -> 6, 12-14: a sixth punch or bump people see in a while)
 export const SUSPICION_HOLD_S = 30;
 export const SUSPICION_FADE_S = 40;
 // That star: an officer for a word (stops.js). A word ends [warn, fine, arrest]; ran first: STOP_RAN of the warning
@@ -620,6 +643,7 @@ export const ROB_TOSS_S = 0.8;            // the clerk throws another wad of cas
 export const ROB_TAKE = { convenience: 25, gasstation: 25, bank: 120, default: 35 }; // per toss (it creeps up the longer you stay)
 export const ROB_ALARM_S = [10, 15, 20];  // the silent alarm trips after one of these (you never know which)
 export const ROB_RESPONSE_S = [10, 15];   // squad cars arrive this long after the alarm
+export const ROB_SQUADS = { bank: 3, default: 2 };   // ...this many of them (3 everywhere until 12-14: "that big of a police turnout so fast")
 export const ROB_ALARM_STARS = 1;         // wanted level the alarm puts you on (then it grows: Robberies v2 below)
 
 // Robberies v2 (server/systems/robbery.js, hotmoney.js, standoff.js; the owner's notes, task #323)
@@ -638,7 +662,7 @@ export const ROB_REFILL_S = 900;
 // (ROB_CALLED_HEAT; stars: STAR_HEAT) - then for as long as it goes on, heat rises ROB_HEAT_S a second
 // and ROB_HEAT_PER_100 for every $100 taken, times the kind of place and the district's wealth. A corner store in a rough
 // part of town stays minor if you're quick; a bank in a rich one is a huge crime in seconds.
-export const ROB_CALLED_HEAT = 12;
+export const ROB_CALLED_HEAT = STAR_HEAT[1] + 2;   // (the first star's heat and a little: 12 while a star was 10)
 export const ROB_HEAT_S = 2;
 export const ROB_HEAT_PER_100 = 1.5;
 export const ROB_HEAT_KIND = { convenience: 0.6, gasstation: 0.6, coffee: 0.6, tackle: 0.7, fishmarket: 0.7, bank: 2, default: 1 };
@@ -1425,7 +1449,7 @@ export const K9_UNIT = { sight: 650, speed: 1.4, reach: 22, holdS: 4, mash: 6, c
 export const COMMERCIAL = { kinds: ['convenience', 'coffee', 'clothing', 'barber', 'gunshop', 'pharmacy', 'delivery'], max: 24, perDistrict: 2, gapPx: 900,
   base: 40000, price: { lux: 80000, neon: 60000, mid: 55000, red: 50000, suburb: 45000, low: 35000, rough: 30000 }, rent: 0.03 };
 export const HEIST = {
-  drillPrice: DRILL_PRICE, drillS: 60, jams: 2, abandonS: 150, heat: 62, heatS: 0.4, responseS: [8, 14], units: 4, wave2S: 25,
+  drillPrice: DRILL_PRICE, drillS: 60, jams: 2, abandonS: 150, heat: STAR_HEAT[3] + 2, heatS: 0.4, responseS: [8, 14], units: 4, wave2S: 25,
   openS: 300, cooldownS: 1800, cash: 3000, reach: 46, xp: 60, seizeSam: 5,   // (seizeSam: Samaritan points for an officer who takes the drill off)
   load: { lux: [4, 4, 3, 3], suburb: [4, 3, 3], mid: [4, 3, 3], neon: [4, 3, 3], rural: [3, 3, 3], industrial: [3, 3, 3], red: [3, 3, 3], low: [3, 3], rough: [3, 3], wild: [3, 3] },
 };
@@ -1483,16 +1507,25 @@ export const DRIVER_SLIPS = {
 //     keepPx step out of your way, gang members within nodPx nod (each every nodS), and now and then (respectP a check, at
 //     most every respectS) a small-time crook pays respect money ($respect[0]-[1]); liked - someone within wavePx waves or
 //     thanks you (waveP a check, at most every waveS); owner - within ownPx of what you own there, someone greets you (every greetS)
+// (the owner, 12-14, on a player's feedback - feared in every district after four crimes in each, every business
+// refusing to sell, every bank's clerk shooting: "make it so that it's harder or a lot more work to be feared in a
+// district and not as immediate" ... "it shouldn't be as sensitive". Until then: fadeBad 15, fadeRobs 0.45,
+// fadeOffenses 0.6, robShop 25, crime 4 x 2.5 for a felony (four murders seen: Feared), markup [1, 1.15, 1.35], no
+// service after 3 robberies - for as many days as you'd robbed past that - a shotgun after 2 from 35% of clerks, known
+// on sight after 3 offenses. Now a murder seen is 4.5 (Feared after fourteen), a shop robbed 10 (after six); shops put
+// their prices up a step a robbery and refuse you after refuse of them - robsMost caps the count, so never for more
+// than about a day; a shotgun after 4, from a quarter of the clerks; known on sight after 10 offenses, at most every
+// twenty minutes.)
 export const REPUTATION = {
   min: -100, max: 100,
-  fadeBad: 15, fadeGood: 8, fadeRobs: 0.45, fadeOffenses: 0.6,
-  robShop: { s: 25 },
-  crime: { s: 4, felony: 2.5 },
+  fadeBad: 20, fadeGood: 8, fadeRobs: 1.5, fadeOffenses: 2,
+  robShop: { s: 10 },
+  crime: { s: 1.5, felony: 2 },
   samaritan: { perPoint: 1.5, maxAct: 15 },
   owner: { bonus: 15 },
   words: { feared: -60, disliked: -20, liked: 20, loved: 60 },
-  shops: { markup: [1, 1.15, 1.35], refuse: 3, shotgun: 2, shotgunShare: 0.35, liked: 0.95, loved: 0.9 },
-  repeat: { offenses: 3, cooldownS: 600 },
+  shops: { markup: [1, 1.1, 1.2, 1.3, 1.4, 1.5], refuse: 6, robsMost: 7, shotgun: 4, shotgunShare: 0.25, liked: 0.95, loved: 0.9 },
+  repeat: { offenses: 10, cooldownS: 1200 },
   vouch: { days: 7 },
   react: { fearExp: 100, keepPx: 120, nodPx: 220, nodS: 60, respectP: 0.04, respectS: 300, respect: [20, 60], wavePx: 150, waveP: 0.12, waveS: 20, ownPx: 700, greetS: 45 },
 };
