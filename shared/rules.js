@@ -229,7 +229,22 @@ export const COP_LEVEL = [null,
   { drive: 0.86, react: 0.35, ram: false, foot: 0.97, drain: 0.5, cuffS: 4.5, lostS: 15, coolS: 35, exitS: 1.5, aim: 1, drawS: 0.8, gap: [0.25, 0.6], cover: 0.5 },
   { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, coolS: 45, exitS: 0.8, aim: 0.75, drawS: 0.5, gap: [0.22, 0.45], cover: 0.8 },
   { drive: 1, react: 0, ram: true, foot: 1, drain: 0.35, cuffS: 4, lostS: 20, coolS: 60, exitS: 0.6, aim: 0.55, drawS: 0.3, gap: [0.18, 0.35], cover: 1 },
+  // (six: the army - ARMY below; sharper again on foot, and the longest to lose)
+  { drive: 1, react: 0, ram: true, foot: 1, drain: 0.3, cuffS: 4, lostS: 30, coolS: 90, exitS: 0.6, aim: 0.5, drawS: 0.25, gap: [0.16, 0.32], cover: 1 },
 ];
+// The sixth star (server/systems/police.js forceFor, runTank; policeair.js; the owner, 12-14): the army. Of the units
+// sent, tankShare are tanks while fewer than `tanks` are after you, the rest army trucks of soldiers (swatShare of them
+// SWAT) - any number at once, where five stars sends one truck at a time. A tank comes on until it's standPx away
+// with you in sight, lays its gun on you, and once it has held it there lockS it fires - a shell at where you are
+// (shared TANK: it wrecks a car, and a blast that near kills) - then reloadS before the next; out of rangePx or out of
+// sight it only drives. warnS: you're told a tank has you at most this often. The gunship (heli): up from
+// headquarters beside the police helicopter, circling; with you in sight lockS, a missile at where you are, the next
+// everyS later; brought down, another againS on; it goes home once you're under six stars.
+export const ARMY = {
+  stars: 6, tanks: 2, tankShare: 0.34, swatShare: 0.25,
+  lockS: 1.6, reloadS: 4.5, rangePx: 760, standPx: 520, onPx: 0.1, warnS: 12,
+  heli: { lockS: 2.2, everyS: 7, againS: 150, speed: 900 },
+};
 export const GUARD_AIM = { mall: 1.5, armored: 0.75 };   // (a shop's or mall's guard: a rookie's aim; an armored truck's crew: a veteran's)
 export const copLevel = (stars) => COP_LEVEL[Math.max(1, Math.min(COP_LEVEL.length - 1, stars | 0))];
 // Escaping custody puts you up a star (ESCAPE_STARS) - not two or three as its heat used to (CRIMES.escape's 25) - and
@@ -523,7 +538,10 @@ export const COVER_SIGHT = 0.45;     // ...and on foot in thick trees or rocks, 
 // fast. We should significantly raise amount of crimes committed per wanted level": [0, 10, 30, 60, 110, 200] until then
 // - two murders were 3 stars, four 4, seven 5, and three officers killed 5. Now a murder is one star, two 2, four 3,
 // about a dozen 4 and nearly thirty 5; an officer killed is 3 at once (law.js CRIMES stars), five 4, a dozen 5.)
-export const STAR_HEAT = [0, 20, 70, 160, 400, 900];
+// (the same day: "maybe we add a 6th star that brings the military after you with tanks and soldiers and the military
+// helicopters but it should be really really hard and a lot of crimes before that happens, like seriously challenging" -
+// the sixth is more than twice the fifth again: some seventy murders called in, or two dozen officers shot dead; ARMY)
+export const STAR_HEAT = [0, 20, 70, 160, 400, 900, 2000];
 export const WANTED_MAX = STAR_HEAT.length - 1;      // the top star
 // crimes that are at least so many stars at once, whatever a star's heat is (law.js CRIMES stars, firstHeat): striking or
 // shooting at an officer, killing one, a blast in public, a train robbed - as they were while a star's heat was half this
@@ -538,7 +556,7 @@ export function starsForHeat(heat) {
 export const HEAT_TOP = { from: 3, mult: 0.6 };
 // the cars after you, by your stars (police.js dispatch, times the district's POLICE_UNITS): one a star (the owner,
 // 12-14: "you get way too many police chasing you over a few crimes" - 1, 2, 4, 5, 6 until then)
-export const UNITS_BY_STARS = [0, 1, 2, 3, 4, 5];
+export const UNITS_BY_STARS = [0, 1, 2, 3, 4, 5, 6];
 export const WILD_COOL = 1.8;        // out of sight in the wilds, heat cools this many times faster
 export const WILD_UNITS = 1;         // ...and once they've lost you, no more cars join the search beyond this many
 
@@ -1349,6 +1367,15 @@ export const WORKOUT = { minGap: 0.75, maxGap: 3.5, set: 10, drain: 8 };
 // the arcades (server/systems/arcade.js, client/arcade.js): a credit ($); a ticket for every perTicket points, at most
 // maxTickets a game; a score no faster than maxRate points a second of play; the prize counter (an item, or a piece for
 // your home - t tickets)
+// The TV at home (server/systems/hometv.js, shared/hometv.js; the owner, 12-14: "home theatres can actually let you watch
+// movies ... have movies out in the world you can buy and bring home and add to your collection of movies, maybe DVDs
+// ... Add some simple video game like a [Pong]-like game to the tv, maybe the same arcade games you can play in your
+// tv"): onTv films are on the air each game day, for anyone; a film you own - a DVD - plays any day. dvd / grand: a new
+// one at the Grand Theatre's counter, that many of its films a day; pawn / used: a pawn shop's shelf has that many
+// second-hand ones a day (the drive-in's features among them), at that price.
+// games: what the console plays, free and for the high score - the arcade's STARFALL and pinball, and VOLLEY, the TV's
+// own (client/volley.js: first to volley.to; minS: the quickest a set can honestly be won).
+export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball'], volley: { to: 7, minS: 20 } };
 export const ARCADE = {
   price: 2, perTicket: 100, maxTickets: 40, maxRate: 60, pool: 1,   // (pool: a frame at the Rusty Spur's table, $)
   // skee-ball (client/skeeball.js): skee.balls rolled for skee.price, a ticket for every skee.perTicket points (a ball's

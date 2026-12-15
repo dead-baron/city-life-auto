@@ -184,15 +184,15 @@ export class HUD {
     const hot = $('hot');
     hot.classList.toggle('hidden', !(me.hot > 0));
     if (me.hot > 0) hot.textContent = `HOT $${me.hot.toLocaleString()}`;
-    // stars (GTA style: outlined when empty, gold and flashing when fresh)
+    // stars: outlined when empty, gold and flashing when fresh
     const flashing = this.flareUntil && performance.now() < this.flareUntil;
     const ss = `${me.wanted}|${flashing}`;
-    if (this.starSig !== ss) {   // (the wanted meter, UIK-00 6E: five pixel stars on a plate, the lit ones gold)
+    if (this.starSig !== ss) {   // (UIK-00 6E: pixel stars, lit gold; a sixth: the army)
       this.starSig = ss;
-      let s = '';
-      for (let i = 1; i <= 5; i++) s += `<span class="${i <= me.wanted ? 'on' + (flashing ? ' flash' : '') : ''}">${icon(i <= me.wanted ? 'star' : 'starx')}</span>`;
+      let s = '', n = Math.max(5, me.wanted);
+      for (let i = 1; i <= n; i++) s += `<span class="${i <= me.wanted ? 'on' + (flashing ? ' flash' : '') : ''}">${icon(i <= me.wanted ? 'star' : 'starx')}</span>`;
       $('stars').innerHTML = s;
-      $('stars').setAttribute('aria-label', `Wanted: ${me.wanted} of 5 stars`);
+      $('stars').setAttribute('aria-label', `Wanted: ${me.wanted} of ${n} stars`);
     }
     $('stars').classList.toggle('wanted', me.wanted > 0);
     if (me.wanted > this.lastStars) this.flareUntil = performance.now() + 3000;

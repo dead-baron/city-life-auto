@@ -85,7 +85,7 @@ export const DEV_SECTIONS = [
     ['🗡 Fence (katanas)', 'near', { k: 'fence' }],
   ] },
   { id: 'law', title: '🚨 Wanted & police', items: [
-    ['★ 1 star (a word)', 'wanted', { soft: 1 }], ['★★ 2 stars', 'wanted', { n: 2 }], ['★★★★ 4 stars', 'wanted', { n: 4 }], ['🧽 Clear wanted', 'clean'],
+    ['★ 1 star (a word)', 'wanted', { soft: 1 }], ['★★ 2 stars', 'wanted', { n: 2 }], ['★★★★ 4 stars', 'wanted', { n: 4 }], ['★★★★★★ 6 stars (the army)', 'wanted', { n: 6 }], ['🧽 Clear wanted', 'clean'],
     ['👮 Join the police', 'cop'], ['⬆ Promote police rank', 'promote'], ['🏛 Police station', 'near', { k: 'police' }],
     ['⏭ Rosa Vance: next chain step', 'contact', { k: 'rosa' }], ['⏭ Sgt. Okafor: next chain step', 'contact', { k: 'okafor' }], ['⏭ Mae Holloway: next chain step', 'contact', { k: 'mae' }], ['⏭ "Deacon" Marsh: next chain step', 'contact', { k: 'deacon' }], ['⏭ Capt. Reyes: next chain step', 'contact', { k: 'reyes' }], ['⏭ Victor Lin: next chain step', 'contact', { k: 'lin' }], ['↺ Reset the contacts\' chains', 'contact', { k: 'reset' }],
     ['⚖ Courthouse', 'near', { k: 'courthouse' }], ['💥 Gang vs police shootout', 'shootout'],

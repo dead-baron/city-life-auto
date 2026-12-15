@@ -11,6 +11,11 @@
 import { fitScreen } from './arcscreen.js';
 const W = 256, H = 224, STEP = 1 / 60;
 let G = null;   // the game running, or null
+// Other screens on this one (12-14: the TV at home - a film on it, client/hometv.js; its own game, client/volley.js).
+// The page's 'arcade' case loads this module for any game it has no name for (main.js), so they come through here:
+// loaded the first time, started, and stopped with the screen - and the page's start code is not a byte longer.
+const OTHER = { tv: () => import('./hometv.js'), volley: () => import('./volley.js') };
+let SUB = null;   // { o, mod } while one of them is up (mod: once it has loaded)
 
 // ---- the pixels ------------------------------------------------------------------------------------------------------
 const SPR = {
@@ -56,6 +61,11 @@ function reset() {
 
 export function start(o) {
   stop();
+  if (OTHER[o.game]) {
+    const sub = (SUB = { o, mod: null });
+    OTHER[o.game]().then((m) => { if (SUB !== sub) return; sub.mod = m; m.start(o); }).catch((e) => { console.warn('[arcade]', e); if (SUB === sub) o.close(); });
+    return;
+  }
   const cv = document.getElementById('arc-cv'), g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   G = { o, cv, g, phase: 'attract', t0: 0, score: 0, lives: 3, level: 0, keys: new Set(), touchX: null, acc: 0, last: performance.now(), stars: [], best: o.best || 0, sent: false, pressed: false };
@@ -85,6 +95,12 @@ export function start(o) {
 }
 
 export function stop() {
+  if (SUB) {   // (another screen: its own stop tells the server; shut before it had loaded, the credit's just over)
+    const s = SUB;
+    SUB = null;
+    if (s.mod) s.mod.stop(); else s.o.send({ t: 'arcade', id: s.o.id, score: 0, secs: 0 });
+    return;
+  }
   if (!G) return;
   cancelAnimationFrame(G.raf);
   removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey);
