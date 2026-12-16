@@ -4,8 +4,9 @@
 // (client/underground/view.js), the tests. Integer hashes and plain arithmetic, no trigonometry: the same everywhere.
 import { TILE } from './constants.js';
 import { mulberry32 } from './rng.js';
-import { UG, C, registerCaverns, _ug, mouthsOf } from './underground.js';
+import { UG, C, registerCaverns, _ug, mouthsOf, cellAtPx } from './underground.js';
 import { carveScene, kitCavern, dressKit } from './cavekit.js';
+import { planSewers } from './sewerplan.js';   // (a map with no plan of its own: the rule every map had - asked for by the layout through this module, so neither the page's start code nor its city code carries it)
 
 const { region, cellAt, setCell, capsule, disc, wallSpots, floorSpots, pickN, vnoise, segDist, len, kSeed } = _ug;
 // a way out's opening (px): half its width; its lanterns this far in from the mouth and out from the middle
@@ -239,4 +240,28 @@ export function lightCave(L, K) {
 }
 const mouthsOf2 = (K) => K.mouths || [{ inside: K.inside }];
 
-registerCaverns({ buildCavern, carveCavern, dressCavern, lightCave, carveScene });
+// A mine's drain (a sewer route with a cave: shared/world3-sewers.js) at its other end - where it comes out in that
+// mine's cave: on the rim of the glow grotto toward the drain (a cave without one: its entrance hall's), a step in
+// from the rock. { K, x, y } or null; the same on the server and in the view (the layout's own cells), kept per layout.
+// (Here and not in the layout: the page's start code has no use for it, and it can change without a world update.)
+const DRAINS = new WeakMap();
+export function drainEnd(L, r) {
+  const c = r && r.cave;
+  if (!c || !L) return null;
+  let M = DRAINS.get(L);
+  if (!M) DRAINS.set(L, M = new Map());
+  if (M.has(r)) return M.get(r);
+  let K = null, kd = Infinity;
+  for (const q of L.caves || []) { if (q.kind) continue; const d = _ug.len(q.X - c.mx, q.face - c.my); if (d < kd) { kd = d; K = q; } }
+  let end = null;
+  if (K) {
+    const ch = K.ch.grotto || K.ch.hall, dx = c.x - ch.x, dy = c.y - ch.y, l = _ug.len(dx, dy) || 1;
+    const open = [];
+    for (let s = 0; s < (ch.r || 120) + 160; s += 8) { const x = ch.x + dx / l * s, y = ch.y + dy / l * s; if (cellAtPx(L, x, y) === C.ROCK) break; open.push({ x, y }); }
+    const p = open[Math.max(0, open.length - 3)] || { x: ch.x, y: ch.y };
+    end = { K, x: Math.round(p.x), y: Math.round(p.y), nx: Math.round(dx / l * 100) / 100, ny: Math.round(dy / l * 100) / 100 };
+  }
+  M.set(r, end);
+  return end;
+}
+registerCaverns({ buildCavern, carveCavern, dressCavern, lightCave, carveScene, sewers: planSewers });

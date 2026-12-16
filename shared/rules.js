@@ -161,7 +161,8 @@ export { BUG_REPORT, PHOTO } from './rules-page.js';   // Report a bug: the text
 // Getting caught / hurt
 // (the owner, 12-14: "make paying for crimes cheaper ... so you can have some fun with crimes but not make it not fun
 // because it's so expensive": busted 100 a star (was 250), bail 50 (was 100), a felony's fine 250 (was 750) and never
-// more than FELONY_FINE_MOST of them)
+// more than FELONY_FINE_MOST of them; 12-15 12:42, the owner: "Lets make paying off a felony maybe 1/10 the cost it is
+// now, so $100 maybe?" - 100 a felony)
 export const BUST_FINE_PER_STAR = 100;
 export const ARREST_REWARD_PER_STAR = 150;
 // Arrests (server/systems/custody.js; design notes 2026-10-08): cuffed, a wanted player is held face down on the ground
@@ -523,8 +524,8 @@ export const BALLOON_S = 100;           // take-off to touch-down
 export const BALLOONS_UP = 3;           // flights in the air at once (the field has three balloons)
 
 // Clearing your record: pay the fines at the courthouse or Police HQ (not while wanted)
-export const FELONY_FINE = 250;
-export const FELONY_FINE_MOST = 12;    // the fine counts at most this many felonies (a long record: 3,000, not tens of thousands)
+export const FELONY_FINE = 100;        // (750 until 12-14, 250 for a day; 12-15: the owner's "$100 maybe")
+export const FELONY_FINE_MOST = 12;    // the fine counts at most this many felonies (a long record: 1,200, not tens of thousands)
 
 // Gangs vs police
 export const GANG_PROVOKE_SPEED = 330;     // a cop driving faster than this right past gang members sets them off
@@ -903,6 +904,8 @@ export const FELL_HEAT = 6;                // felling a tree in town or a park: 
 // ---- underground: the sewers, the cave, mining (server/systems/underground.js, shared/underground.js) ----------------
 export const MANHOLE_REACH = 30;           // px: stand on a cover (over a sewer route) to climb down
 export const LADDER_REACH = 34;            // px: at the foot of a ladder underground, to climb up
+export const OUTFALL_REACH = 44;           // px: at the outfall's arch on the beach, or at the tunnel's end inside it (the sewers' network, 12-15)
+export const DRAIN_REACH = 46;             // px: at a mine drain's grate down the sewer, or where it comes out in the cave
 export const POLICE_FOLLOW_R = 520;        // px: officers on foot this close who saw you go down a manhole come down after you...
 export const POLICE_FOLLOW_S = 2.5;        // ...this long after you (the next a little later)
 export const POLICE_GIVE_UP_S = 40;        // down there, an officer who hasn't seen you this long climbs back up
@@ -1375,7 +1378,8 @@ export const WORKOUT = { minGap: 0.75, maxGap: 3.5, set: 10, drain: 8 };
 // second-hand ones a day (the drive-in's features among them), at that price.
 // games: what the console plays, free and for the high score - the arcade's STARFALL and pinball, and VOLLEY, the TV's
 // own (client/volley.js: first to volley.to; minS: the quickest a set can honestly be won).
-export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball'], volley: { to: 7, minS: 20 } };
+export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball'], volley: { to: 7, minS: 20 },
+  theater: { buffS: 300, slackS: 3 } };   // (a film watched to its end from a home theater's own seats: refreshed - stamina back faster this long, as after a hot spring; slackS: the screen may shut this much short of the film's length by the server's clock, which a slow tick holds back; the owner, 12-15: "Let's give the home theater room a function")
 export const ARCADE = {
   price: 2, perTicket: 100, maxTickets: 40, maxRate: 60, pool: 1,   // (pool: a frame at the Rusty Spur's table, $)
   // skee-ball (client/skeeball.js): skee.balls rolled for skee.price, a ticket for every skee.perTicket points (a ball's

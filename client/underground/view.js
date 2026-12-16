@@ -15,11 +15,12 @@
 // are still made here in the game's palette (the sewer sheets SW1-SW2 replace them).
 import { undergroundOf, C, UG, UG_AMBIENT, LANTERN, SHAFT, cellAtPx, mouthsOf } from '../../shared/underground.js';
 import { bakeCave, glowThing, lantern, shaftBeam, find, drip, roostBats, exitBeam, exitGround, A } from './caveart.js';
-import '../../shared/caverns.js';   // (the caverns' layout, registered with it: the page doesn't carry it till you're near one)
+import { drainEnd } from '../../shared/caverns.js';   // (the caverns' layout, registered with it: the page doesn't carry it till you're near one)
 import { TILE, K, PF } from '../../shared/constants.js';
 import { VEHICLE_BY_INDEX } from '../../shared/vehicles.js';
 
 const CH = 512, CT = CH / TILE;   // a baked tile of the underground: px, cells
+const up = (t) => String(t || '').toUpperCase();
 const hh = (x, y, s = 0) => { let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b9); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // the ores' colours (their glints in the rock: here and up at the quarry - main.js drawVeinsTop)
 export const ORE_COL = { coal: ['#151515', '#3a3a3a'], copperOre: ['#b8642c', '#e39a5c'], ironOre: ['#8a4a32', '#c47a5a'], silverOre: ['#b9c2cf', '#f1f5fb'], goldOre: ['#c8961e', '#ffe27a'], gem: ['#8d2fb0', '#e48cff'], diamond: ['#b8f1ff', '#ffffff'] };
@@ -246,6 +247,7 @@ class UgView {
       g.fillStyle = '#1e7a46'; g.fillRect(d.x - 16, d.y - 40, 32, 11);
       g.fillStyle = '#e8f4ea'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.fillText('METRO', d.x, d.y - 31.5);
     }
+    this.network(g, view, now, F);
     if (!L.caves || !L.caves.length) return;
     // (a cave's things that don't move are baked into its tiles - caveart.js bakeProps; here only what moves: drops off the
     // stalactites, the glow-worms twinkling, the lanterns' flames)
@@ -297,6 +299,54 @@ class UgView {
       if (st && st[2] > 0 && (performance.now() - (S.ugVeinsAt || 0)) / 1000 < st[2]) continue;   // (worked out: growing back)
       drawVein(g, v.ore, at.x, at.y, now, v.i);
     }
+  }
+  // The sewers as a network (the plan: map.sewers - shared/sewerplan.js): where a tunnel leads, stencilled on its walkway
+  // with an arrow (signs); the outfall's arch at a tunnel's end, the day coming in and the stream running out; a mine's
+  // drain - its grate in the sewer's wall, and the pipe it comes out of in that mine's cave (drainEnd).
+  network(g, view, now, F) {
+    const L = this.L, P = this.S.map.sewers, ug = this.S.ugLayer;
+    const inView = (x, y, m = 140) => x > view.x0 - m && x < view.x1 + m && y > view.y0 - m && y < view.y1 + m;
+    if (ug === UG.SEWER) for (const q of (P && P.signs) || []) {
+      if (!inView(q.x, q.y)) continue;
+      const flip = Math.cos(q.a) < -0.01, w = q.t.length * 4.9 + 16;
+      g.save(); g.translate(q.x, q.y); g.rotate(flip ? q.a + Math.PI : q.a);
+      g.fillStyle = 'rgba(16,18,16,.42)'; g.fillRect(-w / 2 - 2, -6, w + 4, 12);
+      g.fillStyle = 'rgba(222,200,96,.9)'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(q.t, flip ? 5 : -5, 0.5);
+      const ax = (flip ? -1 : 1) * (w / 2 - 3), d = flip ? -1 : 1;   // the arrow: at the end you walk toward
+      g.beginPath(); g.moveTo(ax + 3 * d, 0); g.lineTo(ax - 3 * d, -3.5); g.lineTo(ax - 3 * d, 3.5); g.closePath(); g.fill();
+      g.restore();
+    }
+    const day = F.sky ? 1 - (F.sky.night || 0) : 1;
+    for (const r of L.routes) {
+      const o = r.out, c = r.cave;
+      if (o && ug === UG.SEWER && inView(o.x, o.y, 200)) {
+        // the arch: daylight (a little of the moon's by night) across the tunnel's end, the bars of its gate swung back
+        const my = o.y + 38, k = 0.16 + 0.5 * day;
+        const gr = g.createLinearGradient(0, my + 26, 0, my - 150);
+        gr.addColorStop(0, `rgba(210,226,232,${k})`); gr.addColorStop(1, 'rgba(210,226,232,0)');
+        g.fillStyle = gr; g.fillRect(o.x - 46, my - 150, 92, 176);
+        g.fillStyle = `rgba(232,244,248,${0.35 + 0.5 * day})`; g.fillRect(o.x - 40, my + 20, 80, 6);
+        g.fillStyle = '#3a3f3c'; for (let b = -44; b <= -24; b += 5) g.fillRect(o.x + b, my - 6, 2, 30);
+        g.fillRect(o.x - 46, my - 8, 26, 3); g.fillRect(o.x - 46, my + 22, 26, 3);
+        const t = (now * 0.9) % 1;   // (the stream running out)
+        g.fillStyle = 'rgba(190,220,228,.5)'; for (let j = 0; j < 3; j++) g.fillRect(o.x - 9 + j * 7, my - 28 + ((t + j * 0.33) % 1) * 46, 3, 7);
+      }
+      if (c && ug === UG.SEWER && inView(c.x, c.y)) this.drainPipe(g, c.x, c.y, up(c.name));
+      if (c && ug === UG.CAVE) { const e = drainEnd(L, r); if (e && inView(e.x, e.y)) this.drainPipe(g, e.x + e.nx * 26, e.y + e.ny * 26, 'SEWER'); }
+    }
+  }
+  // a drain's end: a rusted iron pipe a person can crawl into, its grate hanging open, what it leads to on a plate
+  drainPipe(g, x, y, t) {
+    g.fillStyle = '#2b2622'; g.beginPath(); g.arc(x, y, 17, 0, 6.283); g.fill();
+    g.strokeStyle = '#7a5236'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 17, 0, 6.283); g.stroke();
+    g.strokeStyle = '#a06a40'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 19, 3.6, 5.6); g.stroke();
+    g.fillStyle = '#0b0a0a'; g.beginPath(); g.arc(x, y, 12, 0, 6.283); g.fill();
+    g.strokeStyle = '#5a4634'; g.lineWidth = 2; for (let b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(x + 22 + b * 6, y - 14); g.lineTo(x + 22 + b * 6, y + 14); g.stroke(); }
+    g.beginPath(); g.moveTo(x + 13, y - 14); g.lineTo(x + 31, y - 14); g.moveTo(x + 13, y + 14); g.lineTo(x + 31, y + 14); g.stroke();
+    const w = t.length * 4.9 + 8;
+    g.fillStyle = '#6a3c26'; g.fillRect(x - w / 2, y - 36, w, 11);
+    g.fillStyle = '#ecdcc0'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y - 27.5);
   }
   // the subway's track behind the grille, where a route meets a station
   subway(g, view, F) {
@@ -500,6 +550,7 @@ class UgView {
     // the street light coming down the sewer grates (the day's, or the street lamps' at night)
     const day = F.sky ? 1 - (F.sky.night || 0) : 1;
     if (ug === UG.SEWER) for (const gr of L.grates || []) hole(gr.x, gr.y, 90, 0.18 + 0.55 * day);
+    if (ug === UG.SEWER) for (const r of L.routes) if (r.out) hole(r.out.x, r.out.y + 30, 170, 0.3 + 0.65 * day);   // (the outfall's arch: the day comes in)
     // the glowing things
     if (ug === UG.CAVE) for (const K2 of L.caves || []) { for (const gl of K2.glow) hole(gl.x, gl.y, gl.r * 1.15, gl.k * (0.95 + 0.15 * Math.sin(now * 1.3 + gl.x * 0.01)), 0.7); for (const l of K2.lanterns || []) hole(l.x, l.y - 16, LANTERN.r * (l.big ? 1.25 : 1), LANTERN.k * (0.92 + 0.08 * Math.sin(now * 9 + l.x)), 0.8); }
     // the light in at a cave's mouth and down its shafts: day's, or a little moonlight

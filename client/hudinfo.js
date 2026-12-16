@@ -57,6 +57,7 @@ export function statusChips(me) {
   const B = me.buffs || {};
   for (const [k, n] of [['coffee', 'Coffee'], ['energy', 'Energy'], ['wine', 'Wine'], ['scent', 'Scent']]) if (B[k] > 0) out.push({ k: 'flag', t: n, v: `${Math.ceil(B[k])}s`, cls: 'good' });
   if (B.hearty > 0) out.push({ k: 'flag', t: 'Well fed', v: `${Math.ceil(B.hearty / 60)}m`, cls: 'good' });
+  if (B.bath > 0) out.push({ k: 'flag', t: 'Refreshed', v: `${Math.ceil(B.bath / 60)}m`, cls: 'good' });   // (a soak, a hot spring, a film in a home theater)
   // (UI-9, the owner's minimal HUD: no "Light on" chip - the light in the world and its lit button say it - and no
   // "Ghost": that's your body left behind while you're offline, never seen by you playing)
   return out;
@@ -67,7 +68,7 @@ export function statusChips(me) {
 // STATUS_MS, then folds to its icon alone; a tap or a click on the row brings the words back for a while. The standing
 // numbers (Samaritan, Criminal XP, the record) aren't on the HUD at all: the phone's Skills has them.
 export const STATUS_MS = 4500;
-const CHIP_IC = { Misconduct: 'warn', Bleeding: 'blood', Bounty: 'bounties', Coffee: 'coffee', Energy: 'bolt', Wine: 'wine', Scent: 'fresh', 'Well fed': 'food' };
+const CHIP_IC = { Misconduct: 'warn', Bleeding: 'blood', Bounty: 'bounties', Coffee: 'coffee', Energy: 'bolt', Wine: 'wine', Scent: 'fresh', 'Well fed': 'food', Refreshed: 'fresh' };
 const ROLE_IC = { enforcer: 'police', criminal: 'mask', hunter: 'aim' };
 export function hudChips(me) {
   return statusChips(me).filter((c) => c.k === 'flag' || (c.k === 'role' && c.cls !== 'citizen'))

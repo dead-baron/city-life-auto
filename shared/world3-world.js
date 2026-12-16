@@ -44,6 +44,7 @@ import { buildRelief3 } from './world3-relief.js';
 import { buildTrails3 } from './world3-trails.js';
 import { buildDirt3 } from './world3-dirt.js';
 import { buildCaves3 } from './world3-caves.js';
+import { buildSewers3 } from './world3-sewers.js';
 import { buildClearings3, forageInSight3 } from './world3-clearings.js';
 import { buildWayside3 } from './world3-wayside.js';
 import { footbridges3 } from './world3-footbridges.js';
@@ -410,6 +411,7 @@ export function worldOpts(asked) {
       m.world3.doorSteps = clearDoorSteps3(m, H3.WALK_IN);   // (nothing solid on a door's step or just out past it - the owner, 11-23: the market hall's door behind a planter; the lint's doorBlocked: world3-doorsteps.js)
       m.world3.wireEnds = wireEnds3(m);   // (no phone wire ending in the air where its pole was moved or dropped - the owner's note: world3-tidy.js)
       m.world3.phoneBoxes = phoneBoxes3(m);   // (a phone box against a shop's wall steps out to the kerb, out of the name board: world3-tidy.js)
+      m.world3.sewers = buildSewers3(m, H3);   // (the sewers as a network, 12-15: the mains joined, the outfall on the beach by the bridge, a mine's drain - world3-sewers.js; after everything that clears or plants a prop)
       if (m.world3.farmYards && m.world3.farmYards.spots) { (m.parking ||= []).push(...m.world3.farmYards.spots); delete m.world3.farmYards.spots; }   // (the farms' tractors: parking spots after every spot there was - the kerbs' bays above among them)
       if (city) m.world3.fenceGapsLate = fenceGaps3(m);   // (the fences' gates again, for the drives and paths laid after the first pass - Park West Motors' drive shut by Greenfield Park's railings, the owner 12-04: world3-fencegaps.js; before the pumps, last on the list)
       m.world3.pumps = pumpProps3(m);   // (last: every filling station's pump a prop - its solid its own - at the end of the list: they go up, server props.js)   // (then: the buildings just south of a platform drawn low, its roof off the platform - the owner, 11-06: world3-rail.js)

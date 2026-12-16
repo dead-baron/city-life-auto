@@ -2,9 +2,11 @@
 // level (e.sub: the street can't see it, it can't see the street - net.js, law.js, combat.js), now with places you
 // walk about in. They lie under the same x, y as the world above them, so a tunnel under a street runs where the
 // street does and the ladder up comes out on the cover you went down:
-//   * the sewers (ug 1): under a few of the city's streets, each running from junction to junction and the next street
-//     on; you go down and come up through the manhole covers already on those streets (shared/covers.js - the ground
-//     bake draws them), and each route has a passage to a subway station (a service door up into it);
+//   * the sewers (ug 1): under some of the city's streets, joined into networks; you go down and come up through the
+//     manhole covers already on those streets (shared/covers.js - the ground bake draws them). Where they run is laid
+//     out with the map and kept on it (m.sewers - shared/sewerplan.js; World v3's network, its outfall and a mine's
+//     drain: shared/world3-sewers.js): here they are only carved. A map without a plan (today's city: its generator
+//     is the page's code, at its budget) gets the old rule's routes once the caverns' module is in (CAV.sewers);
 //   * the cave (ug 2): through the Old Granite Mine's adit (shared/naturesites.js oldMine) into chambers under the
 //     Granite Peaks - a glow grotto, a long river hall with a boat, glow-worm and crystal caves, a bear's den (a cave
 //     per mine: L.caves, each its own region entered by its own mouth - World v3 has two, docs/WORLD-V3.md 8.19;
@@ -22,7 +24,6 @@
 // WALL, walkways and cave floors walkable, the cave river DEEP (you swim it, or take the boat).
 import { TILE, T } from './constants.js';
 import { mulberry32 } from './rng.js';
-import { edgeCovers, coverSeed } from './covers.js';
 
 export const UG = { SEWER: 1, CAVE: 2 };
 // cell codes in an underground region (drawn by client/underground/, walked by the physics through CELL_T)
@@ -110,75 +111,6 @@ const disc = (R, x, y, r, v, over, rough, seed) => capsule(R, x, y, x, y, r, v, 
 // ---- the sewers -------------------------------------------------------------------------------------------------------
 const SEWER_HW = 52;      // px: half the tunnel (a walkway each side of the stream)
 const STREAM_HW = 15;     // px: half the stream down the middle
-function townEdge(map, e, seed) { return e.lvl === 0 && edgeCovers(map, e, seed).length > 0; }
-function edgesAt(map, n) { const out = []; for (const e of map.edges || []) if (e.a === n || e.b === n) out.push(e); return out; }
-// an edge's points running away from node n
-const fromNode = (e, n) => (e.a === n ? e.pts.map((p) => ({ x: p.x, y: p.y })) : e.pts.map((p) => ({ x: p.x, y: p.y })).reverse());
-// the edge at node n that carries straight on from direction (dx, dy), not used yet
-function straightOn(map, n, dx, dy, used, seed) {
-  let best = null;
-  for (const e of edgesAt(map, n)) {
-    if (used.has(e.id) || !townEdge(map, e, seed)) continue;
-    const P = fromNode(e, n), q = P[Math.min(P.length - 1, 3)], l = len(q.x - P[0].x, q.y - P[0].y) || 1;
-    const dot = ((q.x - P[0].x) * dx + (q.y - P[0].y) * dy) / l;
-    if (dot > 0.8 && (!best || dot > best.dot)) best = { e, dot };
-  }
-  return best && best.e;
-}
-function sewerRoutes(map) {
-  const seed = coverSeed(map), used = new Set(), routes = [];
-  const sts = ((map.rail && map.rail.stations) || []).map((s, si) => ({ s, si })).filter((q) => q.s.under);
-  const build = (e, st) => {
-    used.add(e.id);
-    let P = e.pts.map((p) => ({ x: p.x, y: p.y }));
-    const edges = [e];
-    // on through the junction at each end, where the street carries straight on (a route under a few blocks)
-    for (const end of ['b', 'a']) {
-      const n = e[end], Q = end === 'b' ? P : [...P].reverse();
-      const k = Q.length - 1, dx = Q[k].x - Q[Math.max(0, k - 3)].x, dy = Q[k].y - Q[Math.max(0, k - 3)].y, l = len(dx, dy) || 1;
-      const nx = straightOn(map, n, dx / l, dy / l, used, seed);
-      if (!nx) continue;
-      used.add(nx.id); edges.push(nx);
-      const more = fromNode(nx, n).slice(1);
-      P = end === 'b' ? P.concat(more) : more.reverse().concat(P);
-    }
-    const manholes = [];
-    for (const ed of edges) for (const c of edgeCovers(map, ed, seed)) manholes.push({ x: Math.round(c.x), y: Math.round(c.y) });
-    const route = { pts: P, manholes, edges: edges.map((q) => q.id) };
-    if (st) {
-      // the passage to the station: from the nearest point under the street to beside the platform (the door)
-      const pr = nearestOn(P, st.s.x, st.s.y), a = st.s.a || 0;
-      let ox = -Math.sin(a), oy = Math.cos(a);
-      if ((pr.x - st.s.x) * ox + (pr.y - st.s.y) * oy < 0) { ox = -ox; oy = -oy; }
-      const door = { x: Math.round(st.s.x + ox * 84), y: Math.round(st.s.y + oy * 84), st: st.si, name: st.s.name, tx: Math.round(st.s.x), ty: Math.round(st.s.y), a };
-      route.link = { x0: Math.round(pr.x), y0: Math.round(pr.y), x1: door.x, y1: door.y };
-      route.door = door;
-    }
-    return route;
-  };
-  for (const st of sts) {
-    if (routes.length >= 3) break;
-    let best = null;
-    for (const e of map.edges || []) {
-      if (e.lvl !== 0 || used.has(e.id) || !e.pts || e.pts.length < 2) continue;
-      const n = edgeCovers(map, e, seed).length;
-      if (n < 2) continue;
-      const pr = nearestOn(e.pts, st.s.x, st.s.y);
-      if (pr.d > 1200) continue;
-      const score = pr.d - n * 60;
-      if (!best || score < best.score) best = { e, score };
-    }
-    if (best) routes.push(build(best.e, st));
-  }
-  // (a city without its subway: the longest streets with the most covers)
-  if (routes.length < 2) {
-    const cand = (map.edges || []).filter((e) => e.lvl === 0 && !used.has(e.id) && e.pts && edgeCovers(map, e, seed).length >= 3)
-      .sort((a, b) => edgeCovers(map, b, seed).length - edgeCovers(map, a, seed).length || a.id - b.id);
-    for (const e of cand) { if (routes.length >= 2) break; if (!used.has(e.id)) routes.push(build(e, null)); }
-  }
-  return routes;
-}
-
 // ---- the cave ---------------------------------------------------------------------------------------------------------
 // Chambers under the Granite Peaks, in from the Old Granite Mine's adit. Offsets from the adit in px (dy < 0: into the
 // mountain, north - flipped where the map's edge is too close); depth: how deep in (the ore gets better).
@@ -273,28 +205,32 @@ export function undergroundOf(map) {
 function build(map) {
   const seed = ((map.seed ?? 1337) | 0) >>> 0;
   const F = map.frame || { w: (map.x0 || 0) + map.w, h: (map.y0 || 0) + map.h };   // (the world's frame; a plain copy of a whole map: its extent)
-  const routes = map.edges ? sewerRoutes(map) : [];
+  const plan = map.sewers || (CAV && map.edges ? CAV.sewers(map) : null), routes = (plan && plan.routes) || [];
   const regions = [];
-  // the sewers' region: round every route
+  // the sewers' regions: one round each network's routes (r.net); every tunnel first, then the shafts over them
   let sewer = null;
-  if (routes.length) {
+  const nets = [];
+  for (const r of routes) (nets[r.net || 0] ||= []).push(r);
+  for (const rs of nets) {
+    if (!rs) continue;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const grow = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
-    for (const r of routes) { for (const p of r.pts) grow(p.x, p.y); for (const m of r.manholes) grow(m.x, m.y); if (r.door) { grow(r.door.x, r.door.y); grow(r.door.tx, r.door.ty); } }
-    sewer = region(F, x0 / TILE - 6, y0 / TILE - 6, x1 / TILE + 6, y1 / TILE + 6);
-    sewer.ug = UG.SEWER;
-    for (const r of routes) {
-      for (let i = 1; i < r.pts.length; i++) capsule(sewer, r.pts[i - 1].x, r.pts[i - 1].y, r.pts[i].x, r.pts[i].y, SEWER_HW, C.WALK);
-      for (let i = 1; i < r.pts.length; i++) capsule(sewer, r.pts[i - 1].x, r.pts[i - 1].y, r.pts[i].x, r.pts[i].y, STREAM_HW, C.STREAM, true);
+    for (const r of rs) { for (const p of r.pts) grow(p.x, p.y); for (const m of r.manholes) grow(m.x, m.y); if (r.door) { grow(r.door.x, r.door.y); grow(r.door.tx, r.door.ty); } }
+    const R = region(F, x0 / TILE - 6, y0 / TILE - 6, x1 / TILE + 6, y1 / TILE + 6);
+    R.ug = UG.SEWER;
+    for (const r of rs) for (let i = 1; i < r.pts.length; i++) capsule(R, r.pts[i - 1].x, r.pts[i - 1].y, r.pts[i].x, r.pts[i].y, SEWER_HW, C.WALK);
+    for (const r of rs) for (let i = 1; i < r.pts.length; i++) capsule(R, r.pts[i - 1].x, r.pts[i - 1].y, r.pts[i].x, r.pts[i].y, STREAM_HW, C.STREAM, true);
+    for (const r of rs) {
       // a shaft under each manhole (the ladder's foot), with a walkway out to the tunnel
       for (const m of r.manholes) {
         const pr = nearestOn(r.pts, m.x, m.y);
-        capsule(sewer, m.x, m.y, pr.x, pr.y, 30, C.WALK);
-        disc(sewer, m.x, m.y, 26, C.SHAFT, true);
+        capsule(R, m.x, m.y, pr.x, pr.y, 30, C.WALK);
+        disc(R, m.x, m.y, 26, C.SHAFT, true);
       }
-      if (r.link) { capsule(sewer, r.link.x0, r.link.y0, r.link.x1, r.link.y1, 40, C.WALK); disc(sewer, r.door.x, r.door.y, 40, C.WALK); }
+      if (r.link) { capsule(R, r.link.x0, r.link.y0, r.link.x1, r.link.y1, 40, C.WALK); disc(R, r.door.x, r.door.y, 40, C.WALK); }
     }
-    regions.push(sewer);
+    regions.push(R);
+    sewer ||= R;
   }
   // the caves' regions (one per mine with a cave)
   const caves = buildCaves(map);
@@ -328,7 +264,7 @@ function build(map) {
     regions.push(cr);
     cave.region = cr;
   }
-  const L = { routes, regions, sewer, caves, cave: caves[0] || null, seed };
+  const L = { routes, regions, sewer, caves, cave: caves[0] || null, seed, names: plan && plan.names };
   for (const cave of caves) { (cave.kind === 'cavern' ? CAV.dressCavern : dressCave)(L, cave); if (CAV) CAV.lightCave(L, cave); }   // (lightCave: the shafts, hung lanterns, timbers, finds - shared/caverns.js)
   if (sewer) dressSewers(L);
   L.veins = veins(map, L);
@@ -460,7 +396,7 @@ function veins(map, L) {
 function physMap(L, F) {
   const regs = L.regions;
   const tileAt = (tx, ty) => {
-    for (const R of regs) { const v = cellAt(R, tx, ty); if (v >= 0) return CELL_T[v]; }
+    for (const R of regs) { const v = cellAt(R, tx, ty); if (v > 0) return CELL_T[v]; }
     return T.WALL;
   };
   return {
@@ -476,7 +412,7 @@ export function ugMapOf(map) { const L = undergroundOf(map); return L ? L.phys :
 // the cell code at (x, y) px underground (C.*), ROCK outside every region
 export function cellAtPx(L, x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
-  for (const R of L.regions) { const v = cellAt(R, tx, ty); if (v >= 0) return v; }
+  for (const R of L.regions) { const v = cellAt(R, tx, ty); if (v > 0) return v; }
   return C.ROCK;
 }
 export const openAt = (L, x, y) => cellAtPx(L, x, y) !== C.ROCK;
