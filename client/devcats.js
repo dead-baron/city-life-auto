@@ -4,6 +4,7 @@
 // screen (fog, a lightning strike). An entry: [label, command, extra fields for the message].
 import { FISH, RARITY, WATER_NAME } from '../shared/fish.js';
 import { VEHICLES } from '../shared/vehicles.js';
+import '../shared/vehicles2.js';   // (the second lot of cars, 12-16: in the table before the lists below are made from it - this file loads with the debug menu, not with the page)
 import { SCENE_LIST } from '../shared/scenes/index.js';
 
 // Every vehicle there is, beside you (the owner's notes 2: "Art dirtbikes available to spawn in the debug menu? Or other

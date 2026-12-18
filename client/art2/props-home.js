@@ -271,15 +271,23 @@ export function walltv(w = 32, d = 32, tier = 1, on = 0) {
   m.box(4, 0, 12, w - 4, 6, 14, sh); m.box(9, 1, 14, w - 9, 5, 17, blk);
   return m;
 }
-// a painting on the wall: a gilt or plain frame, a landscape (hills, the sky, a sun) - its colours by where it hangs
-export function art(w = 32, d = 32, tier = 1, seed = 0) {
-  const m = new Vox(w, d, 46);
+// a painting on the wall, in a gilt or a plain frame: three landscapes (hills, the sky, a sun: green by day, at sunset,
+// by night - the three it always came in), a portrait, an abstract, a ship at sea (12-16: its look is yours to change -
+// shared/homedecor.js looks; one hung before then keeps the picture it had, by where it hangs: homeart2.js)
+export function art(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 46), k = ((Math.trunc(look) % 6) + 6) % 6, cx = w / 2;
   const fr = m.mat({ ramp: R(tier >= 2 ? '#d8b050' : '#6a4a2a'), k: 3 });
-  const sky = m.mat({ ramp: R(['#7ab0d8', '#e8a060', '#5a7ab0'][seed % 3]), k: 3 }), hill = m.mat({ ramp: R(['#5a8a4a', '#8a5a3a', '#3a5a4a'][seed % 3]), k: 3 }), sun = m.mat({ ramp: R('#f8e8a0'), k: 3 });
+  const C = [['#7ab0d8', '#5a8a4a', '#f8e8a0'], ['#e8a060', '#8a5a3a', '#f8e8a0'], ['#5a7ab0', '#3a5a4a', '#f8e8a0'], ['#6a4a3a', '#e8c0a0', '#2a2a40'], ['#f2f0e8', '#c8302c', '#2f5a9a'], ['#8ac0e0', '#2f5a8a', '#f2f0e8']][k].map((c) => m.mat({ ramp: R(c), k: 3 }));
+  const ink = m.mat({ ramp: R('#3a2a24'), k: 3 }), gold = m.mat({ ramp: R('#e8c040'), k: 3 });
   m.box(4, 0, 20, w - 4, 2, 42, fr);
-  m.box(6, 2, 22, w - 6, 3, 40, sky);
-  m.fill((x, y, z) => (z < 28 + 4 * Math.sin(x * 0.35 + seed) ? hill : -1), 6, 2, 22, w - 6, 3, 34);
-  m.ell(w - 11, 2.5, 35, 2.5, 0.6, 2.5, sun);
+  m.fill((x, y, z) => {
+    const u = x - cx, v = z - 31;
+    if (k < 3) return z < 28 + 4 * Math.sin(x * 0.35 + k) ? C[1] : Math.hypot(x - (w - 11), z - 35) < 2.6 ? C[2] : C[0];
+    if (k === 3) return Math.hypot(u, v - 2.5) < 3.4 ? C[1] : v < -1 && Math.abs(u) < 6.5 - (v + 9) * 0.25 ? C[2] : v > 4 && Math.hypot(u, v - 4) < 4.2 ? ink : C[0];   // a portrait: the face, the shoulders, the hair
+    if (k === 4) return Math.hypot(u + 4, v - 3) < 4 ? C[1] : u > 0 && v < 2 && u < 8 && v > -7 ? C[2] : Math.abs(u - v) < 1 ? ink : Math.hypot(u - 5, v - 5) < 2 ? gold : C[0];   // an abstract: a red sun, a blue block, a black stroke
+    return v < -3 + Math.sin(x * 0.9) * 0.8 ? C[1] : Math.abs(u) < 5 && v >= -3 && v < -1 ? ink : (u > -1 && u < 5 - (v + 1) * 0.7 && v >= -1 && v < 7) || (Math.abs(u + 0.5) < 0.6 && v >= -1 && v < 8) ? C[2] : C[0];   // a ship: the sea, her hull, the sail
+  }, 6, 2, 22, w - 6, 3, 40);
+  void on;
   return m;
 }
 // a washing machine: white, the round door's glass, the dial
@@ -741,4 +749,297 @@ export function woodpile(w = 32, d = 32, tier = 1) {
   void tier;
   return m;
 }
-export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub };
+// ---- 12-16: the decorations (the owner: "Decorations for interiors, finish interior decorations"; shared/homedecor.js PIECES) --
+// Each takes (w, d, tier, on, look): on - lit, the lamps and screens at night; look - which of its looks (a placed piece's
+// s). The ones on a wall are made against y = 0, the wall behind them, as the painting is.
+const LK = (look, n) => ((Math.trunc(look) % n) + n) % n;
+// a poster, pinned up unframed: a band's bolt, a film's sunset skyline, a holiday's palm and sun, a race's number, a
+// mountain, a rocket
+export function poster(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 46), k = LK(look, 6), cx = w / 2, z0 = 17, z1 = 43, zc = (z0 + z1) / 2;
+  const C = [['#1e1e28', '#e8c040', '#c8302c'], ['#e88a3a', '#3a1e30', '#f8e0a0'], ['#5ab0d8', '#f0d890', '#2f7a4a'], ['#2f5a9a', '#f2f0ea', '#c8302c'], ['#8ab8d8', '#f2f0ea', '#4a5a6a'], ['#141a2e', '#e8e4dc', '#e8603a']][k].map((c) => m.mat({ ramp: R(c), k: 3 }));
+  const edge = m.mat({ ramp: R('#f2f0e8'), k: 4 });
+  m.fill((x, y, z) => {
+    const u = x - cx, v = z - zc;
+    if (k && (x < 8 || x > w - 8 || z < z0 + 1 || z > z1 - 1)) return edge;   // (its white margin: the band's bleeds off)
+    if (k === 0) return Math.abs(u + v * 0.4 + (v > 0 ? 1.6 : -1.6)) < 2 && Math.abs(v) < 9 ? C[1] : z < z0 + 5 && Math.round(z) % 2 === 0 && Math.abs(u) < 7 ? C[2] : C[0];
+    if (k === 1) return v < -5 + (Math.floor((u + 9) / 3) * 5 % 7) * 0.9 ? C[1] : Math.hypot(u, v - 1) < 5 ? C[2] : C[0];
+    if (k === 2) return v < -7 ? C[1] : Math.abs(u + 3 - (v + 7) * 0.12) < 0.9 && v < 4 ? C[2] : Math.hypot(u + 2, (v - 5) * 1.6) < 4.5 && (Math.round(u + v) & 1) ? C[2] : Math.hypot(u - 5, v - 7) < 2.6 ? C[1] : C[0];
+    if (k === 3) return Math.hypot(u, v) < 6 ? (Math.abs(u) < 1.2 && Math.abs(v) < 4 ? C[0] : C[1]) : Math.abs(u - v * 0.6) < 2 ? C[2] : C[0];
+    if (k === 4) return v < -6 ? C[2] : v < 6 - Math.abs(u) * 1.3 ? (v > 2 - Math.abs(u) * 1.3 ? C[1] : C[2]) : C[0];
+    return Math.abs(u) < 2.2 - Math.max(0, v - 4) * 0.5 && v > -5 && v < 9 ? C[1] : Math.abs(u) < 4 && v > -8 && v <= -5 ? C[2] : (Math.round(x * 3 + z * 7) % 11 === 0 ? C[1] : C[0]);
+  }, 7, 0, z0, w - 7, 1, z1);
+  void tier; void on;
+  return m;
+}
+// a mirror on the wall: an arched glass in a frame (gilt in the dearer homes), the light across it
+export function mirror(w = 32, d = 32, tier = 1) {
+  const m = new Vox(w, d, 48), cx = w / 2;
+  const fr = m.mat({ ramp: R(tier >= 2 ? '#d8b050' : '#6a4a2a'), k: 3 }), gl = m.mat({ ramp: R('#a8c4d4', 6), k: 4, gloss: 0.6, shade: (x, y, z) => (Math.abs((x - z * 0.7 + 60) % 11) < 1.4 ? 1.6 : 0) });
+  const arch = (x, z, r) => z >= 18 && (z > 36 ? Math.hypot(x - cx, z - 36) : Math.abs(x - cx)) <= r;
+  m.fill((x, y, z) => (arch(x, z, 9) ? fr : -1), 0, 0, 16, w, 3, 47);
+  m.fill((x, y, z) => (arch(x, z, 7) && z >= 20 ? gl : -1), 0, 2, 16, w, 3, 47);
+  return m;
+}
+// a clock on the wall: a round face, its four marks, the hands at ten past ten
+export function wallClock(w = 32, d = 32, tier = 1) {
+  const m = new Vox(w, d, 46), cx = w / 2, cz = 32;
+  const rim = m.mat({ ramp: R(tier >= 3 ? '#d8b050' : tier >= 2 ? '#5a3824' : '#2a2a30'), k: 3 }), face = m.mat({ ramp: R('#f2eee0'), k: 4 }), hand = m.mat({ ramp: R('#1e1e24'), k: 2 }), red = m.mat({ ramp: R('#c8302c'), k: 3 });
+  m.cyl('y', cx, 0, cz, 9, 0, 3, rim); m.cyl('y', cx, 0, cz, 7.2, 2, 3, face);
+  for (const [dx, dz] of [[0, 6], [6, 0], [0, -6], [-6, 0]]) m.set(cx + dx, 2, cz + dz, hand);
+  for (let k = 1; k < 5; k++) m.set(cx - k * 0.75, 2, cz + k * 0.9, hand);
+  for (let k = 1; k < 6; k++) m.set(cx + k * 0.6, 2, cz + k * 0.95, hand);
+  m.set(cx, 2, cz, red);
+  return m;
+}
+// a shelf on two brackets: a cup, a few books, a little plant
+export function wallShelf(w = 32, d = 32, tier = 1) {
+  const P = L4(tier), m = new Vox(w, d, 46);
+  const wd = m.mat({ ramp: R(P.wood), k: 3, shade: grain(0.4) }), gold = m.mat({ ramp: R('#e0b840'), k: 4, gloss: 0.5 }), pot = m.mat({ ramp: R('#b8643a'), k: 3 }), lf = m.mat({ ramp: MAT.leaf, k: 4 });
+  const bk = ['#8a2a2a', '#2a5a8a', '#3a6a3a'].map((c) => m.mat({ ramp: R(c), k: 3 }));
+  m.box(3, 0, 26, w - 3, 6, 28, wd); m.box(5, 0, 22, 7, 5, 26, wd); m.box(w - 7, 0, 22, w - 5, 5, 26, wd);
+  m.box(8, 2, 28, 12, 5, 29, gold); m.box(9.5, 3, 29, 10.5, 4, 31, gold); m.cyl('z', 10, 3.5, 0, 2.6, 31, 35, gold);
+  bk.forEach((b, i) => m.box(15 + i * 3, 1, 28, 17 + i * 3, 5, 34 + (i % 2) * 2, b));
+  m.cyl('z', w - 8, 3, 0, 2, 28, 31, pot); m.ell(w - 8, 3, 33.5, 3, 2.5, 3, lf);
+  return m;
+}
+// a stag's antlers on a wooden shield
+export function antlers(w = 32, d = 32, tier = 1) {
+  const m = new Vox(w, d, 48), cx = w / 2;
+  const wd = m.mat({ ramp: R(L4(tier).wood), k: 3 }), bone = m.mat({ ramp: R('#e8dcc0'), k: 4 }), sk = m.mat({ ramp: R('#d8ccb0'), k: 3 });
+  m.fill((x, y, z) => (Math.abs(x - cx) < 5.5 - Math.max(0, 24 - z) * 0.7 ? wd : -1), 0, 0, 18, w, 2, 31);
+  m.ell(cx, 2.5, 27, 2.6, 1.5, 3, sk);
+  const beam = (t, s) => [cx + s * (1.5 + t * 11), 28 + t * 15 - t * t * 4];
+  for (const s of [-1, 1]) {
+    for (let t = 0; t <= 1; t += 0.03) { const [x, z] = beam(t, s); m.box(x - 0.8, 1, z - 0.8, x + 0.8, 3, z + 0.8, bone); }
+    for (const [t0, len] of [[0.3, 6], [0.55, 5], [0.8, 4]]) { const [bx, bz] = beam(t0, s); for (let k = 0; k < len; k++) m.box(bx - s * k * 0.3 - 0.7, 1, bz + k, bx - s * k * 0.3 + 0.7, 3, bz + k + 1, bone); }
+  }
+  return m;
+}
+// the one that did not get away, on its board: a trout, a bass, a pike
+export function mountedFish(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 46), cx = w / 2, cz = 31, col = [['#4a8a9a', '#d8e0d0'], ['#b86a3a', '#f0d8b0'], ['#5a7a3a', '#e0e0b8']][LK(look, 3)];
+  const wd = m.mat({ ramp: R(L4(tier).wood), k: 3 }), back = m.mat({ ramp: R(col[0]), k: 4, shade: (x, y, z) => (hash(Math.round(x), Math.round(z), 4) > 0.75 ? -0.7 : 0) }), belly = m.mat({ ramp: R(col[1]), k: 4 }), eye = m.mat({ ramp: R('#141418'), k: 2 });
+  m.fill((x, y, z) => (((x - cx) / 12.5) ** 2 + ((z - cz) / 7.5) ** 2 <= 1 ? wd : -1), 0, 0, 20, w, 2, 42);
+  m.fill((x, y, z) => { const u = (x - cx - 1) / 8, v = (z - cz) / 3.4; return u * u + v * v <= 1 ? (z > cz + 0.2 ? back : belly) : -1; }, 0, 2, 24, w, 4, 38);
+  m.fill((x, y, z) => { const u = cx - 6 - x; return u >= 0 && u < 4.5 && Math.abs(z - cz) < 1 + u * 0.9 ? back : -1; }, 0, 2, 24, w, 3, 38);
+  m.box(cx, 2, cz + 3, cx + 4, 3, cz + 5, back);
+  m.set(cx + 6, 3, cz + 1, eye);
+  void on;
+  return m;
+}
+// a guitar hung by its neck: an acoustic, a red one, a black electric
+export function wallGuitar(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 50), cx = w / 2, k = LK(look, 3);
+  const body = m.mat({ ramp: R(['#c88a48', '#a83a2a', '#22222a'][k]), k: 4, gloss: 0.4 }), neck = m.mat({ ramp: R('#5a3824'), k: 3 }), hole = m.mat({ ramp: R(k === 2 ? '#e8e4dc' : '#1a1210'), k: 2 }), head = m.mat({ ramp: R(k === 2 ? '#e8e4dc' : '#3a2418'), k: 3 }), hook = m.mat({ ramp: R('#8a8e96'), k: 3 });
+  m.fill((x, y, z) => (((x - cx) / 6.5) ** 2 + ((z - 19) / 5.5) ** 2 <= 1 || ((x - cx) / 5) ** 2 + ((z - 26.5) / 4.5) ** 2 <= 1 ? body : -1), 0, 0, 12, w, 2, 33);
+  if (k === 2) m.box(cx - 2, 1, 17, cx + 2, 2, 24, hole); else m.fill((x, y, z) => (Math.hypot(x - cx, z - 23) < 1.9 ? hole : -1), 0, 1, 19, w, 2, 27);
+  m.box(cx - 1, 0, 30, cx + 1, 2, 43, neck); m.box(cx - 2, 0, 43, cx + 2, 2, 47, head); m.box(cx - 3, 0, 44, cx + 3, 1, 45, hook);
+  void tier; void on;
+  return m;
+}
+// curtains over a window: a rod, the two drapes drawn back and tied - wine, blue, green, gold, cream
+export function curtains(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 50);
+  const cl = m.mat({ ramp: R(['#8a2a34', '#2f5a7a', '#5a7a4a', '#c8a050', '#e8e0d0'][LK(look, 5)]), k: 4, shade: (x) => (Math.round(x) % 3 === 0 ? -0.8 : 0) }), rod = m.mat({ ramp: R(tier >= 2 ? '#d8b050' : '#4a3a2a'), k: 3 }), tie = m.mat({ ramp: R('#e0c070'), k: 3 });
+  m.box(0, 0, 45, w, 2, 47, rod);
+  for (const s of [0, 1]) m.fill((x, y, z) => { const e = s ? w - 1 - x : x - 1, wd = 4.5 + Math.abs(z - 25) * 0.22; return e >= 0 && e < wd ? (Math.abs(z - 25) < 1 ? tie : cl) : -1; }, 0, 0, 9, w, 3, 45);
+  void on;
+  return m;
+}
+// a lamp on the wall: a little arm and its shade (lit at night)
+export function sconce(w = 32, d = 32, tier = 1, on = 0) {
+  const m = new Vox(w, d, 46), cx = w / 2;
+  const br = m.mat({ ramp: R(tier >= 2 ? '#c8a050' : '#3a3a40'), k: 4 }), sh = m.mat({ ramp: R('#f0d8a0', 5, 3), k: 2, emi: [255, 200, 120, 30 + on * 160], flag: F_NOCAST });
+  m.box(cx - 2, 0, 27, cx + 2, 1, 35, br); m.box(cx - 0.5, 1, 29, cx + 0.5, 4, 30, br); m.box(cx - 0.5, 3, 29, cx + 0.5, 4, 33, br);
+  m.fill((x, y, z) => (Math.hypot(x - cx, y - 3.5) <= 2 + (39 - z) * 0.4 ? sh : -1), 0, 0, 33, w, 8, 39);
+  return m;
+}
+// a neon sign, its tube bent to a shape: a heart, a star, a bolt, a note, a cocktail, a cactus (glowing; brighter at night)
+export function neon(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 46), k = LK(look, 6), cx = w / 2, cz = 31;
+  const c = NEON_RGB[k], tube = m.mat({ ramp: R(`#${c.map((q) => Math.round(q).toString(16).padStart(2, '0')).join('')}`, 4, 3), k: 2, emi: [...c, 110 + on * 140], flag: F_NOCAST });
+  const tube2 = m.mat({ ramp: R('#f0f0f0', 4, 3), k: 2, emi: [k === 4 ? 120 : 255, 255, k === 4 ? 140 : 200, 90 + on * 140], flag: F_NOCAST });
+  const heart = (u, v) => { const a = u / 8.5, b = (v + 1) / 8.5; return (a * a + b * b - 1) ** 3 - a * a * b * b * b < 0; };
+  const star = (u, v) => { const r = Math.hypot(u, v), t = Math.atan2(u, v), q = ((t / (Math.PI * 2 / 5)) % 1 + 1) % 1; return r < 4 + 5.5 * Math.abs(q - 0.5) * 2; };
+  const out = (f, u, v) => f(u, v) && !(f(u * 1.45, v * 1.45) && f(u * 1.45 + 0.01, v * 1.45));
+  m.fill((x, y, z) => {
+    const u = x - cx, v = z - cz;
+    if (k === 0) return out(heart, u, v) ? tube : -1;
+    if (k === 1) return out(star, u, v) ? tube : -1;
+    if (k === 2) return Math.abs(u + v * 0.45 + (v > 0 ? 2.2 : -2.2)) < 1.1 && Math.abs(v) < 9 || (Math.abs(v) < 1 && Math.abs(u) < 3.4) ? tube : -1;
+    if (k === 3) return Math.hypot(u + 3, (v + 6) * 1.2) < 3 || (Math.abs(u) < 0.9 && v > -6 && v < 8) || (v > 5 && v < 8 && u >= 0 && u < 5 - (8 - v) * 0.8) ? tube : -1;
+    if (k === 4) return (v > 0 && v < 7 && Math.abs(Math.abs(u) - v * 0.95) < 1) || (Math.abs(v - 7) < 0.8 && Math.abs(u) < 7) || (Math.abs(u) < 0.8 && v <= 0 && v > -7) || (Math.abs(v + 7) < 0.8 && Math.abs(u) < 4) ? tube : Math.hypot(u - 2, v - 4) < 1.3 ? tube2 : -1;
+    return (Math.abs(u) < 1.6 && v > -9 && v < 9) || (Math.abs(u + 4.5) < 1.2 && v > -1 && v < 5) || (Math.abs(v + 1) < 1.1 && u < 0 && u > -5) || (Math.abs(u - 4.5) < 1.2 && v > -4 && v < 3) || (Math.abs(v + 4) < 1.1 && u > 0 && u < 5) ? tube : -1;
+  }, 4, 1, 19, w - 4, 2, 43);
+  void tier;
+  return m;
+}
+export const NEON_RGB = [[255, 70, 110], [255, 214, 70], [80, 190, 255], [90, 240, 220], [255, 120, 220], [110, 240, 110]];
+// a chandelier, hung from the ceiling on its chain: a ring of lights on four arms (a mansion's dripping with crystal)
+export function chandelier(w = 32, d = 32, tier = 1, on = 0) {
+  const m = new Vox(w, d, 76), cx = w / 2, cy = d / 2;
+  const br = m.mat({ ramp: R(tier >= 2 ? '#c8a050' : '#3a3a40'), k: 4, gloss: 0.4, flag: F_NOCAST }), bulb = m.mat({ ramp: R('#f8ecc0', 5, 3), k: 2, emi: [255, 214, 140, 70 + on * 180], flag: F_NOCAST }), cr = m.mat({ ramp: R('#d8ecf4'), k: 4, flag: F_GLASS | F_NOCAST });
+  m.box(cx - 0.5, cy - 0.5, 64, cx + 0.5, cy + 0.5, 76, br);
+  m.cyl('z', cx, cy, 0, 2.5, 61, 64, br);
+  m.fill((x, y) => { const r = Math.hypot(x - cx, y - cy); return r <= 10.2 && r >= 8.2 ? br : -1; }, 0, 0, 57, w, d, 59);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; for (let t = 0; t < 9; t += 0.5) m.set(cx + Math.cos(a) * t, cy + Math.sin(a) * t, 58 + (9 - t) * 0.45, br); }
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = cx + Math.cos(a) * 9.2, y = cy + Math.sin(a) * 9.2; m.box(x - 1, y - 1, 59, x + 1, y + 1, 63, bulb); if (tier >= 3) m.box(x - 0.5, y - 0.5, 53, x + 0.5, y + 0.5, 57, cr); }
+  if (tier >= 3) { m.box(cx - 1, cy - 1, 53, cx + 1, cy + 1, 61, cr); m.box(cx - 0.5, cy - 0.5, 50, cx + 0.5, cy + 0.5, 53, cr); }
+  return m;
+}
+// flowers in a vase on a little round stand: white china, blue, terracotta, black
+export function vase(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const P = L4(tier), m = new Vox(w, d, 44), cx = w / 2, cy = d / 2 + 1, k = LK(look, 4);
+  const wd = m.mat({ ramp: R(P.wood), k: 3 }), cer = m.mat({ ramp: R(['#e8e4dc', '#3a6a9a', '#c8643a', '#2a2a30'][k]), k: 4, gloss: 0.5 }), st = m.mat({ ramp: MAT.leafDark, k: 3 });
+  const fl = ['#e8404a', '#f0c840', '#e87aa8', '#f2f0ea', '#9a6ad0'].map((c) => m.mat({ ramp: R(c), k: 4 }));
+  m.cyl('z', cx, cy, 0, 5, 0, 2, wd); m.cyl('z', cx, cy, 0, 1.5, 2, 16, wd); m.cyl('z', cx, cy, 0, 7, 16, 18, wd);
+  m.fill((x, y, z) => { const r = Math.hypot(x - cx, y - cy), rr = z < 22 ? 3.6 : z < 25 ? 3.6 - (z - 22) * 0.6 : 2; return r <= rr ? cer : -1; }, 0, 0, 18, w, d, 27);
+  for (let j = 0; j < 7; j++) { const a = j * 0.9 + k, r = 1 + (j % 3) * 2, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.8, top = 31 + (j % 4) * 2; m.box(x, y, 26, x + 1, y + 1, top, st); m.ell(x + 0.5, y + 0.5, top + 1, 2.2, 2.2, 1.8, fl[(j + k) % 5]); }
+  m.smooth = 1;
+  void on;
+  return m;
+}
+// a statue on its plinth: a marble bust, a bronze twisting up, an urn
+export function statue(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 54), cx = w / 2, cy = d / 2 + 1, k = LK(look, 3);
+  const stone = m.mat({ ramp: R('#b8b4a8'), k: 3 }), body = m.mat({ ramp: R(k === 1 ? '#8a6a3a' : '#eceae2'), k: 5, gloss: k === 1 ? 0.5 : 0.2 }), gold = m.mat({ ramp: R('#d8b050'), k: 4 });
+  m.box(cx - 7, cy - 7, 0, cx + 7, cy + 7, 3, stone); m.box(cx - 5, cy - 5, 3, cx + 5, cy + 5, 17, stone); m.box(cx - 6, cy - 6, 17, cx + 6, cy + 6, 19, stone);
+  if (tier >= 3) m.box(cx - 4, cy + 5, 8, cx + 4, cy + 6, 12, gold);
+  if (k === 0) { m.ell(cx, cy, 23, 6.5, 4, 4.5, body); m.cyl('z', cx, cy, 0, 2, 26, 30, body); m.ell(cx, cy, 33, 3.6, 3.8, 4.4, body); m.ell(cx, cy - 1, 35, 3.9, 3.4, 2.8, body); }
+  else if (k === 1) { for (let z = 19; z < 47; z++) { const a = (z - 19) * 0.24, r = 4.6 - Math.abs(z - 33) * 0.14; m.ell(cx + Math.cos(a) * 2.6, cy + Math.sin(a) * 2.6, z, r, r, 1, body); } }
+  else { m.cyl('z', cx, cy, 0, 4, 19, 21, body); m.fill((x, y, z) => { const r = Math.hypot(x - cx, y - cy), t = (z - 21) / 20, rr = t < 0.55 ? 2.4 + Math.sin(t / 0.55 * Math.PI) * 4 : 2.4 + (t - 0.55) * 4; return r <= rr ? body : -1; }, 0, 0, 21, w, d, 41); m.cyl('z', cx, cy, 0, 4.6, 41, 43, body); }
+  m.smooth = 1;
+  void on;
+  return m;
+}
+// a globe on its wooden stand: the seas, the lands, the brass meridian over it
+export function globe(w = 32, d = 32, tier = 1) {
+  const P = L4(tier), m = new Vox(w, d, 44), cx = w / 2, cy = d / 2 + 1, cz = 28;
+  const wd = m.mat({ ramp: R(P.wood), k: 3 }), sea = m.mat({ ramp: R('#3a78b0'), k: 4, gloss: 0.3 }), land = m.mat({ ramp: R('#6a9a4a'), k: 4 }), brass = m.mat({ ramp: R('#c8a050'), k: 4 });
+  m.cyl('z', cx, cy, 0, 7, 0, 2, wd); m.cyl('z', cx, cy, 0, 1.5, 2, 19, wd);
+  for (const [dx, dy] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) m.box(cx + dx - 1, cy + dy - 1, 0, cx + dx + 1, cy + dy + 1, 4, wd);
+  m.fill((x, y, z) => { const dx = x - cx, dy = y - cy, dz = z - cz; if (Math.hypot(dx, dy, dz) > 8) return -1; const u = Math.atan2(dy, dx) * 2.2 + dz * 0.35, v = dz * 0.4; return Math.sin(u) * Math.cos(v * 1.3 + 1) + Math.sin(u * 2.3 + v) * 0.5 > 0.35 ? land : sea; }, 0, 0, 19, w, d, 38);
+  m.fill((x, y, z) => { const r = Math.hypot(y - cy, z - cz); return Math.abs(x - cx) < 0.8 && r <= 9.7 && r >= 8.4 && y <= cy + 3 ? brass : -1; }, 0, 0, 17, w, d, 40);
+  m.smooth = 1;
+  return m;
+}
+// a grandfather clock: the base, the long case with its pendulum behind glass, the hood and its face
+export function grandfatherClock(w = 32, d = 32, tier = 1) {
+  const P = L4(tier), m = new Vox(w, d, 62), cx = w / 2, f = d - 6;
+  const wd = m.mat({ ramp: R(P.wood), k: 3, shade: grain(0.4) }), dk = m.mat({ ramp: R(P.dark), k: 3 }), face = m.mat({ ramp: R('#f2eee0'), k: 4 }), hand = m.mat({ ramp: R('#1e1e24'), k: 2 }), gl = m.mat({ ramp: R('#2a2622'), k: 3 }), gold = m.mat({ ramp: R('#d8b050'), k: 4, gloss: 0.5 });
+  m.box(cx - 8, 9, 0, cx + 8, f, 8, dk);
+  m.box(cx - 6, 10, 8, cx + 6, f - 1, 40, wd);
+  m.box(cx - 4, f - 2, 12, cx + 4, f - 1, 37, gl);
+  m.box(cx - 0.5, f - 2, 18, cx + 0.5, f - 1, 36, gold); m.cyl('y', cx, 0, 16, 2.4, f - 2, f - 1, gold);
+  m.box(cx - 8, 9, 40, cx + 8, f, 56, wd);
+  m.cyl('y', cx, 0, 48, 6, f - 1, f, face);
+  for (const [dx, dz] of [[0, 4], [4, 0], [0, -4], [-4, 0]]) m.set(cx + dx, f - 1, 48 + dz, hand);
+  m.box(cx - 0.5, f - 1, 48, cx + 0.5, f, 52, hand); m.box(cx, f - 1, 47.5, cx + 3, f, 48.5, hand);
+  m.fill((x, y, z) => (Math.abs(x - cx) <= 9 - (z - 56) * 1.6 ? dk : -1), 0, 9, 56, w, f, 61);
+  return m;
+}
+// a fish tank on its cabinet (w its length): the water lit from its hood, sand, weed, the fish
+export function aquarium(w = 64, d = 32, tier = 1, on = 0) {
+  const P = L4(tier), m = new Vox(w, d, 40), f = d - 5;
+  const cab = m.mat({ ramp: R(P.dark), k: 3 }), hood = m.mat({ ramp: R('#1e1e24'), k: 2 });
+  const water = m.mat({ ramp: R('#3a8ab8', 6), k: 3, emi: [90, 190, 255, 50 + on * 110], flag: F_NOCAST }), sand = m.mat({ ramp: R('#d8c890'), k: 3 }), weed = m.mat({ ramp: R('#3a9a4a'), k: 3, emi: [80, 220, 120, 40 + on * 60], flag: F_NOCAST });
+  const fish = [[240, 128, 48], [240, 208, 64], [232, 74, 106], [232, 232, 240]].map((c) => m.mat({ ramp: R(`#${c.map((q) => q.toString(16).padStart(2, '0')).join('')}`), k: 3, emi: [...c, 90 + on * 100], flag: F_NOCAST }));
+  const top = m.mat({ ramp: R('#6ab8e0', 6), k: 3, emi: [120, 210, 255, 60 + on * 110], flag: F_NOCAST, shade: (x, y) => (hash(Math.round(x / 2), Math.round(y / 2), 8) > 0.82 ? 1.2 : 0) });
+  m.box(3, 8, 0, w - 3, f + 1, 14, cab);
+  m.box(4, 9, 14, w - 4, f, 33, water); m.box(4, 9, 14, w - 4, f, 16, sand); m.box(4, 9, 33, w - 4, f, 34, top);   // (the water's top, seen from above: the tank is open, a rim round it)
+  m.fill((x, y) => (x < 5 || x >= w - 5 || y < 10 || y >= f - 1 ? hood : -1), 3, 8, 33, w - 3, f + 1, 35);
+  m.box(w / 2 - 7, 8, 35, w / 2 + 7, 11, 37, hood);   // (its light, along the back)
+  for (let x = 8; x < w - 8; x += 7) { const hh = 5 + Math.floor(hash(x, 3, 4) * 9); for (let z = 16; z < 16 + hh; z++) m.set(x + Math.round(Math.sin(z * 0.9 + x)), f - 1, z, weed); }
+  for (let k = 0; k < Math.max(3, Math.round(w / 11)); k++) { const x = 8 + hash(k, 7, 2) * (w - 20), z = 19 + hash(k, 9, 5) * 12, c = fish[k % 4]; m.box(x, f - 1, z, x + 3, f, z + 2, c); m.set(x + (k % 2 ? 3 : -1), f - 1, z + 0.5, c); }
+  return m;
+}
+// a Christmas tree: its tiers of green, the lights wound round it, a star on top, the presents under it
+export function xmasTree(w = 32, d = 32, tier = 1, on = 0) {
+  const m = new Vox(w, d, 58), cx = w / 2, cy = d / 2 + 1;
+  const trunk = m.mat({ ramp: R('#5a3a24'), k: 3 }), gr = m.mat({ ramp: R('#2a6a3a'), k: 4 }), gr2 = m.mat({ ramp: R('#1e5230'), k: 4 });
+  const star = m.mat({ ramp: R('#f8e070', 5, 3), k: 2, emi: [255, 230, 120, 90 + on * 160], flag: F_NOCAST });
+  const li = [[255, 70, 60], [255, 210, 70], [70, 160, 255], [255, 120, 220]].map((c) => m.mat({ ramp: R('#f0f0f0'), k: 2, emi: [...c, 130 + on * 120], flag: F_NOCAST }));
+  const gift = ['#c8302c', '#2f6ab0', '#e8c040'].map((c) => m.mat({ ramp: R(c), k: 3 })), rib = m.mat({ ramp: R('#f2f0ea'), k: 4 });
+  const rad = (z) => { const layer = Math.floor((z - 6) / 14), t = (z - 6) % 14; return Math.max(1.2, (11 - layer * 2.6) * (1 - t / 17)); };
+  m.cyl('z', cx, cy, 0, 2, 0, 8, trunk);
+  for (let z = 6; z < 48; z++) m.cyl('z', cx, cy, 0, rad(z), z, z + 1, (z + Math.floor((z - 6) / 14)) % 3 ? gr : gr2);
+  for (let k = 0; k < 22; k++) { const z = 8 + k * 1.8, a = k * 2.4; m.set(cx + Math.cos(a) * rad(z), cy + Math.sin(a) * rad(z), z, li[k % 4]); }
+  m.box(cx - 2, cy - 0.5, 49, cx + 2, cy + 0.5, 52, star); m.box(cx - 0.5, cy - 0.5, 47, cx + 0.5, cy + 0.5, 55, star);
+  m.box(cx - 12, cy + 4, 0, cx - 6, cy + 9, 5, gift[0]); m.box(cx - 9.5, cy + 4, 0, cx - 8.5, cy + 9, 5.5, rib);
+  m.box(cx + 5, cy + 5, 0, cx + 11, cy + 10, 4, gift[1]); m.box(cx + 7.5, cy + 5, 0, cx + 8.5, cy + 10, 4.5, rib);
+  m.box(cx - 3, cy + 8, 0, cx + 2, cy + 12, 3, gift[2]);
+  void tier;
+  return m;
+}
+// a low table for in front of the couch: magazines, a bowl of fruit (a mansion's a sheet of glass on brass)
+export function coffeeTable(w = 32, d = 32, tier = 1) {
+  const P = L4(tier), m = new Vox(w, d, 18);
+  const tp = tier >= 3 ? m.mat({ ramp: R('#b8d4dc'), k: 4, flag: F_GLASS }) : m.mat({ ramp: R(P.wood), k: 3, shade: grain(0.4) }), leg = m.mat({ ramp: R(tier >= 3 ? '#c8a050' : P.dark), k: 3 });
+  const mag = ['#c8302c', '#2f6ab0'].map((c) => m.mat({ ramp: R(c), k: 3 })), bowl = m.mat({ ramp: R('#e8e4dc'), k: 4 }), fruit = m.mat({ ramp: R('#e8a030'), k: 4 });
+  m.box(3, 7, 9, w - 3, d - 5, 11, tp);
+  for (const [x, y] of [[4, 8], [w - 6, 8], [4, d - 8], [w - 6, d - 8]]) m.box(x, y, 0, x + 2, y + 2, 9, leg);
+  m.box(6, 10, 11, 14, 17, 12, mag[0]); m.box(8, 12, 12, 16, 19, 13, mag[1]);
+  m.cyl('z', w - 10, d / 2 + 1, 0, 4, 11, 13, bowl); m.ell(w - 10, d / 2 + 1, 14, 2.5, 2.5, 1.5, fruit);
+  return m;
+}
+// a desk (w its length): the drawers, the monitor (lit at night) and its keyboard, papers, a mug; the chair tucked in
+export function desk(w = 64, d = 32, tier = 1, on = 0) {
+  const P = L4(tier), m = new Vox(w, d, 44);
+  const tp = m.mat({ ramp: R(P.wood), k: 3, shade: grain(0.4) }), leg = m.mat({ ramp: R(P.dark), k: 3 }), blk = m.mat({ ramp: R('#1e1e24'), k: 2 }), scr = m.mat({ ramp: R('#2a4a6a'), k: 2, emi: [130, 190, 255, 50 + on * 130], flag: F_NOCAST });
+  const key = m.mat({ ramp: R('#d8d8d0'), k: 3 }), seat = m.mat({ ramp: R(P.fab), k: 3 }), paper = m.mat({ ramp: R('#f2f0e8'), k: 4 }), mug = m.mat({ ramp: R('#c8302c'), k: 3 });
+  m.box(2, 3, 20, w - 2, 19, 22, tp);
+  m.box(3, 4, 0, 16, 18, 20, leg); m.box(w - 5, 4, 0, w - 3, 18, 20, leg);
+  for (const z of [6, 13]) m.box(7, 18, z, 12, 19, z + 1, key);
+  m.box(w / 2 - 9, 5, 24, w / 2 + 9, 7, 37, blk); m.box(w / 2 - 8, 7, 25, w / 2 + 8, 8, 36, scr); m.box(w / 2 - 2, 5, 22, w / 2 + 2, 9, 24, blk);
+  m.box(w / 2 - 7, 12, 22, w / 2 + 7, 16, 23, key);
+  m.box(w - 16, 8, 22, w - 9, 16, 23, paper); m.cyl('z', 9, 9, 0, 2, 22, 26, mug);
+  m.box(w / 2 - 6, 21, 10, w / 2 + 6, 30, 13, seat); m.box(w / 2 - 6, 28, 13, w / 2 + 6, 30, 26, seat); m.box(w / 2 - 1, 24, 0, w / 2 + 1, 27, 10, leg); m.box(w / 2 - 5, 22, 0, w / 2 + 5, 29, 2, leg);
+  return m;
+}
+// a dresser (w its length): three rows of drawers, a mirror at its back, a box and two bottles on it
+export function dresser(w = 64, d = 32, tier = 1) {
+  const P = L4(tier), m = new Vox(w, d, 44), f = d - 5;
+  const b = m.mat({ ramp: R(P.wood), k: 3, shade: (x, y, z) => (y > f - 2 && (Math.round(z) % 7 === 1 || Math.abs(x - w / 2) < 0.6) ? -1.1 : grain(0.3)(x, y, z)) }), knob = m.mat({ ramp: R(P.handle), k: 4 });
+  const fr = m.mat({ ramp: R(tier >= 2 ? '#d8b050' : P.dark), k: 3 }), gl = m.mat({ ramp: R('#a8c4d4', 6), k: 4, gloss: 0.6, shade: (x, y, z) => (Math.abs((x - z * 0.7 + 60) % 13) < 1.4 ? 1.6 : 0) }), box = m.mat({ ramp: R(P.accent), k: 3 }), bt = m.mat({ ramp: R('#7ab0d8'), k: 4 });
+  m.box(3, 8, 0, w - 3, f, 22, b); m.box(2, 7, 22, w - 2, f + 1, 24, b);
+  for (const z of [5, 12, 19]) for (const x of [w * 0.28, w * 0.72]) m.box(x - 1.5, f, z - 0.5, x + 1.5, f + 1, z + 0.5, knob);
+  m.box(w / 2 - 11, 7, 24, w / 2 + 11, 9, 42, fr); m.box(w / 2 - 9, 9, 26, w / 2 + 9, 10, 40, gl);
+  m.box(8, 13, 24, 15, 19, 27, box); m.cyl('z', w - 12, 16, 0, 1.6, 24, 29, bt); m.cyl('z', w - 17, 18, 0, 1.3, 24, 27, bt);
+  return m;
+}
+// an upright piano (w its length) and its bench: the keys, the music on its desk, the pedals
+export function piano(w = 64, d = 32, tier = 1) {
+  const m = new Vox(w, d, 40);
+  const body = m.mat({ ramp: R(tier >= 3 ? '#1a1a1e' : tier >= 2 ? '#3a2418' : '#5a3d2a'), k: 4, gloss: 0.5 }), wh = m.mat({ ramp: R('#f4f2ea'), k: 4, shade: (x) => (Math.round(x) % 2 === 0 ? -0.5 : 0) }), bl = m.mat({ ramp: R('#141418'), k: 2 });
+  const seat = m.mat({ ramp: R('#6a1e24'), k: 3 }), gold = m.mat({ ramp: R('#d8b050'), k: 4 }), sheet = m.mat({ ramp: R('#f2f0e8'), k: 4 });
+  m.box(3, 3, 0, w - 3, 15, 36, body);
+  m.box(3, 15, 16, w - 3, 20, 19, body);
+  m.box(5, 15, 19, w - 5, 20, 20, wh);
+  for (let x = 6; x < w - 6; x += 2) if ((Math.floor(x / 2) % 7) % 3 !== 2) m.box(x, 15, 20, x + 1, 18, 21, bl);
+  m.box(3, 18, 0, 5, 20, 16, body); m.box(w - 5, 18, 0, w - 3, 20, 16, body);
+  m.box(w / 2 - 8, 15, 24, w / 2 + 8, 16, 32, sheet);
+  m.box(w / 2 - 2, 15, 3, w / 2 - 1, 17, 4, gold); m.box(w / 2 + 1, 15, 3, w / 2 + 2, 17, 4, gold);
+  m.box(w / 2 - 10, 23, 8, w / 2 + 10, 30, 11, seat);
+  for (const [x, y] of [[w / 2 - 10, 23], [w / 2 + 8, 23], [w / 2 - 10, 28], [w / 2 + 8, 28]]) m.box(x, y, 0, x + 2, y + 2, 8, body);
+  return m;
+}
+// a jukebox: the arched cabinet, its tubes of colour round the front (glowing; brighter at night), the records' window, the grille
+export function jukebox(w = 32, d = 32, tier = 1, on = 0) {
+  const m = new Vox(w, d, 46), cx = w / 2, f = d - 4;
+  const body = m.mat({ ramp: R('#6a2a1e'), k: 3 }), chrome = m.mat({ ramp: R('#c8ccd2'), k: 5, gloss: 0.6 }), grille = m.mat({ ramp: R('#c8a050'), k: 3, shade: (x, y, z) => (Math.round(x + z) % 2 ? -1 : 0) });
+  const tube = [[255, 90, 58], [255, 210, 58], [58, 208, 232]].map((c) => m.mat({ ramp: R(`#${c.map((q) => q.toString(16).padStart(2, '0')).join('')}`, 4, 3), k: 2, emi: [...c, 90 + on * 150], flag: F_NOCAST })), win = m.mat({ ramp: R('#3a3028'), k: 3, emi: [255, 220, 160, 40 + on * 90], flag: F_NOCAST });
+  const arch = (x, z, r) => (z <= 30 ? Math.abs(x - cx) <= r : Math.hypot(x - cx, z - 30) <= r);
+  m.fill((x, y, z) => (arch(x, z, 10) ? body : -1), 0, 8, 0, w, f, 42);
+  m.fill((x, y, z) => { if (!arch(x, z, 10)) return -1; if (!arch(x, z, 8)) return z > 6 ? tube[Math.floor((z + Math.abs(x - cx)) / 5) % 3] : chrome; if (z > 24 && z < 34 && Math.abs(x - cx) < 6) return win; if (z > 5 && z < 20 && Math.abs(x - cx) < 6) return grille; if (Math.abs(z - 22) < 1) return chrome; return -1; }, 0, f - 1, 0, w, f, 42);
+  void tier;
+  return m;
+}
+// which of them have a lit state (homeart2.js makes them again as the lights come on), and the light each throws into
+// the room at night: [height, kind - a lamp's warm pool, a screen's cold one, a neon's own colour]
+export const LIT = new Set([';', '~', ',', '<', '-', '>', '}']);
+export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '<': [26, 'tv'], '>': [30, 'tv'], '~': [31, 'neon'], '}': [30, 'neon'] };
+
+export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub,
+  2: poster, 0: mirror, 1: wallClock, 3: wallShelf, 8: antlers, 9: mountedFish, '/': wallGuitar, '|': curtains, ';': sconce, '~': neon, ',': chandelier,
+  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox };

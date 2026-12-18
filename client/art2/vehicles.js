@@ -1322,6 +1322,9 @@ export function vehicleModel(type, o = {}) {
       wheels(m, [L * 0.2, L * 0.78], 8, M, { inset: 3, arch: 0 });
       m.fill((x, y, z) => (y > y1 && z < 20 ? 0 : -1), 0, 0, 0, L, W, 20);
       lamps(m, M, { zh: 14, h: 5, inset: 4, wd: 8, tailUp: 6 });
+      // (12-16: a truck to drive now - shared/vehicles2.js - so its lamps, its seat, where it smokes and burns)
+      A.head.push([L - 1, 8, 16.5], [L - 1, y1 - 4, 16.5]); A.tail.push([1, 8, 22.5], [1, y1 - 4, 22.5]); A.rev.push([1, 13, 22.5], [1, y1 - 9, 22.5]);
+      A.exhaust = [0, y1 - 8, 6]; A.fire.push([L * 0.9, (y0 + y1) / 2, 30], [L * 0.45, (y0 + y1) / 2, 54]); A.seat = [L * 0.84, (y0 + y1) / 2 - 10, 28];
       break;
     }
     case 'tractor': {
@@ -1459,6 +1462,9 @@ export function vehicleModel(type, o = {}) {
         m.cyl('z', L * 0.36, cy, 0, 5, hz, hz + 34, M.dark); m.box(L * 0.36 - 5, cy - 5, hz + 30, L * 0.36 + 5, cy + 5, hz + 34, red);
         m.box(L * 0.6, cy - 1, hz + 38, L * 0.6 + 2, cy + 1, hz + 46, M.trim);
         m.box(L * 0.1, cy - 8, hz, L * 0.2, cy + 8, hz + 6, M.trim);
+        // (12-16: a boat to drive now - shared/vehicles2.js - so its lamps, its wake, the helm, the funnel's smoke)
+        A.seat = [L * 0.6, cy, hz + 8]; A.head.push([L * 0.72, cy, hz + 30]); A.tail.push([2, cy - 10, hz], [2, cy + 10, hz]); A.wake = [0, cy];
+        A.fire.push([L * 0.36, cy, hz + 30], [L * 0.57, cy, hz + 20]); A.exhaust = [L * 0.36, cy, hz + 35];
       } else {
         const c0 = L * 0.42, c1 = L * 0.86;
         shell(m, { x0: c0, x1: c1, y0: 6, y1: W - 6, z0: hz, z1: hz + 50, fr: 8, r: 4, rz: 2, mat: (x, y, z, s) => {

@@ -264,7 +264,7 @@ function nightV1(L) {
   g.fillStyle = `rgba(8,12,36,${0.5 * k})`; g.fillRect(-16, -24, L.w + 32, L.h + 40);
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const p of L.pieces) {
-    if (!'ABVTKHlbvMZ'.includes(p.ch)) continue;   // (M, Z: a lobby's lights by the mailboxes and the stairs - H71)
+    if (!'ABVTKHlbvMZ;,-'.includes(p.ch)) continue;   // (M, Z: a lobby's lights by the mailboxes and the stairs - H71; 12-16: a wall lamp, a chandelier, the tree's lights)
     const x = p.x + p.w / 2, y = p.y + p.h / 2, r = p.ch === 'A' || p.ch === 'l' ? 80 : p.ch === 'V' || p.ch === 'v' ? 50 : 64;
     const grd = g.createRadialGradient(x, y, 4, x, y, r);
     grd.addColorStop(0, p.ch === 'V' || p.ch === 'v' ? `rgba(90,130,255,${0.16 * k})` : `rgba(255,180,100,${0.2 * k})`); grd.addColorStop(1, 'rgba(255,180,100,0)');
@@ -643,10 +643,21 @@ function piece(b, p, P, L) {
     case 'y': box('#4a3424', x + 4, y + 6, w - 8, h - 10); box('#e85a30', x + 8, y + 10, w - 16, h - 18); for (let k = 0; k < 10; k++) { b.fillStyle = ['#7a7470', '#5a5652', '#8e8680'][k % 3]; b.beginPath(); b.arc(x + 12 + (k * 13) % (w - 24), y + 14 + ((k * 7) % (h - 28)), 5, 0, 6.28); b.fill(); } break;
     case 'o': box('#5a3a24', x + 4, y + 6, w - 8, h - 10); for (let k = 0; k < 5; k++) box('#c8a070', w > h ? x + 2 : x + 4 + k * (w - 8) / 5, w > h ? y + 6 + k * (h - 10) / 5 : y + 2, w > h ? w - 4 : (w - 8) / 5 - 1, w > h ? (h - 10) / 5 - 1 : h - 4); break;
     case 'f': box('#5a3a24', x + 2, y + 4, w - 4, h - 8); for (let k = 0; k < Math.floor((w - 8) / 16); k++) box(k % 2 ? '#2a4a7a' : '#f2f0ea', x + 5 + k * 16, y + 7, 13, h - 14); break;
-    default: box('#6a6a6a', x + 2, y + 2, w - 4, h - 4);
+    default: {
+      // (12-16) the decorations (shared/homedecor.js; their models: art2/props-home.js): on a wall, a bar of its colour
+      // against it; standing, a box or a round of its colour - this view is what shows until the models are made
+      const D = DECO_FLAT[p.ch];
+      if (!D) { box('#6a6a6a', x + 2, y + 2, w - 4, h - 4); break; }
+      if (p.wall) { const r = p.r || 0, ww = r & 1 ? 5 : w - 10, hh = r & 1 ? h - 10 : 5, xx = r === 1 ? x + w - 6 : r === 3 ? x + 1 : x + 5, yy = r === 0 ? y + 1 : y + 5; box('rgba(0,0,0,.35)', xx - 1, yy - 1, ww + 2, hh + 2); box(D[0], xx, yy, ww, hh); }
+      else if (D[1]) { b.fillStyle = 'rgba(0,0,0,.3)'; b.beginPath(); b.arc(x + w / 2, y + h / 2 + 2, 10, 0, 6.28); b.fill(); b.fillStyle = D[0]; b.beginPath(); b.arc(x + w / 2, y + h / 2, 9, 0, 6.28); b.fill(); }
+      else { box('rgba(0,0,0,.3)', x + 3, y + 6, w - 6, h - 10); box(D[0], x + 4, y + 5, w - 8, h - 12); box('rgba(255,255,255,.18)', x + 4, y + 5, w - 8, 4); }
+    }
   }
   void L;
 }
+// a decoration's colour in this view, and whether it's a round thing (a vase, a globe, a tree, a chandelier)
+const DECO_FLAT = { 2: ['#e8c040'], 0: ['#a8c4d4'], 1: ['#f2eee0'], 3: ['#8a6440'], 8: ['#e8dcc0'], 9: ['#4a8a9a'], '/': ['#c88a48'], '|': ['#8a2a34'], ';': ['#f0d8a0'], '~': ['#ff466e'], ',': ['#f8ecc0', 1],
+  '*': ['#e8404a', 1], '?': ['#eceae2'], '(': ['#3a78b0', 1], ')': ['#8a6440'], '<': ['#3a8ab8'], '-': ['#2a6a3a', 1], ']': ['#a06c42'], '>': ['#a06c42'], '[': ['#8a6440'], '{': ['#3a2418'], '}': ['#6a2a1e'] };
 
 // ---- decorating (H67): where the piece in your hands would go - green where it fits, red where it can't - or the spot
 // in front of you (and the piece of yours on it) outlined; the server says the same (shared/homedecor.js canPlace)

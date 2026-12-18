@@ -210,6 +210,7 @@ export class HUD {
         document.querySelectorAll('#tbtns .pulse').forEach((b) => { b.classList.remove('pulse', 'crime', 'felony'); delete b.dataset.tip; });
         this.actBtn = fp.action ? document.querySelector(`#tbtns [data-b="${fp.action}"]`) : null;
         document.body.classList.toggle('p-act', fp.action === 'action');   // (ACT shows only with something for it to do: client/touchslots.js pact)
+        document.body.classList.toggle('p-off', fp.action === 'vehicle' && /^(get|jump) off/i.test(fp.words));   // (off a train: the vehicle button, OFF - 12-17)
         if (this.actBtn) { this.actBtn.classList.add('pulse'); this.actBtn.dataset.tip = fp.words; }   // (its long press says the whole of it: client/touchslots.js)
         // on touch the button it names says it (ACT: ENTER, TALK, BUY...) - no chip, the card only its words; a prompt no
         // button does (a ride's note) keeps its chip. ACT always has its slot while a prompt names it (pact - placed on the

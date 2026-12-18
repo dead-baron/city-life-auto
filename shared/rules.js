@@ -274,7 +274,16 @@ export const BREAK_HEADSTART = { grace: [0, 4.5, 4.5, 2.5, 2.5, 2.5], startle: [
 // phone's press reached the server - now the chance stays open windowS seconds after the car was last that slow, the
 // action button red and saying ESCAPE all that time (client/hud.js); and 3 stars, among the easier police since 11-07,
 // gets a car slow often enough and a fair kick)
-export const BREAK_CAR = { speed: [0, 190, 180, 150, 60, 60], chance: [0, 0.85, 0.7, 0.4, 0.05, 0.01], windowS: 2 };
+// The back seat's door is a game of timing (the owner, 12-16: "Let's make the escape on cop car more interesting maybe a
+// timing mini game"): a marker sweeps a bar there and back, and the action button as it crosses the mark is a kick that
+// tells. By stars 1-5: the sweep's period (s, there and back), the mark's width (a share of the bar), the kicks the door
+// takes. Hurt, the mark is narrower (struggle.power, never under `weak` of it - nor under one input step's travel). The
+// sweep is counted in input steps (20 a second: the page shows the step its next input will be judged at, so a thumb a
+// round trip away is judged by what it saw), `grace` of a step forgiven at each end of the mark. A miss: `missS` to get
+// your breath, and at `slip` stars and up one kick's worth of the door's give lost. When it goes you are thrown clear
+// of the car at whatever it is doing, as anyone who bails out is (BAIL_HURT_SPEED). Until 12-16 the kick was a roll of
+// the dice (BREAK_CAR: 85% at one star to 1% at five), to be had only while the car crawled.
+export const KICK = { period: [0, 1.9, 1.7, 1.5, 1.3, 1.2], zone: [0, 0.28, 0.24, 0.2, 0.16, 0.13], need: [0, 2, 3, 3, 4, 5], weak: 0.6, grace: 0.5, missS: 1.2, slip: 4 };
 // How hard the police come at you, by stars (server/systems/police.js; design notes 2026-10-08): 1-2 they chase you
 // down and tackle you; 3 tasers, a few officers with pistols (and all of them once you shoot at the police); 4 they open
 // fire, still diving at you up close; 5 the FBI, SWAT and now and then the army.
@@ -670,6 +679,10 @@ export const ROB_ALARM_STARS = 1;         // wanted level the alarm puts you on 
 // banking it at an ATM or a bank once you're HOT_FAR_PX from where you stole it (and not wanted), by stashing it at any
 // home you own, or by selling it to a fence for clean cash less a cut (a pawn shop takes a bigger one).
 export const HOT_FAR_PX = 2400;
+// Sending money to another player (the owner, 12-17: "Let's add a way for players to send money to other player"): at a
+// bank's teller or an ATM, from your bank to theirs - a player in town now; these amounts; at most dayCap a real day
+// (UTC) sent by one player, so a stolen or a cheating account can't empty itself into another in a minute.
+export const SEND_MONEY = { amounts: [100, 500, 1000, 5000, 10000, 25000], dayCap: 50000 };
 export const HOT_FENCE_CUT = 0.25;
 export const HOT_PAWN_CUT = 0.4;
 // Limited tills: what a business has in the register ($), by kind, times the district's wealth (ROB_TILL_TIER, which
@@ -1292,7 +1305,10 @@ export const MEDIC = {
 // ---- decorating your home (H67; shared/homedecor.js has the pieces): the furniture's prices at the hardware store's
 // counter, a placed piece sold back for sellBack of its price, a room's walls painted (paint) or a new floor (floor), at
 // most max pieces placed in a home
-export const DECOR = { sellBack: 0.5, paint: 80, floor: 150, max: 40, price: { couch: 350, armchair: 220, table: 260, bedside: 90, lamp: 70, bookshelf: 180, plant: 45, tv: 400, walltv: 650, art: 120, rug: 150, washer: 480, workbench: 300, turntable: 260, crates: 60 } };
+// (12-16, the owner: "finish interior decorations": 25 more pieces - a home holds 60 of them now, was 40)
+export const DECOR = { sellBack: 0.5, paint: 80, floor: 150, max: 60, price: { couch: 350, armchair: 220, table: 260, bedside: 90, lamp: 70, bookshelf: 180, plant: 45, tv: 400, walltv: 650, art: 120, rug: 150, washer: 480, workbench: 300, turntable: 260, crates: 60,
+  poster: 40, mirror: 140, clock: 60, shelf: 90, antlers: 220, fish: 180, guitar: 240, curtains: 110, sconce: 85, neon: 320, chandelier: 900,
+  vase: 75, statue: 650, globe: 190, gclock: 780, aquarium: 850, tree: 160, coffee: 130, desk: 520, dresser: 340, piano: 2400, jukebox: 1800, roundrug: 170, runner: 120, bearskin: 600 } };
 // (H71) the mail: utilities billed per home each `week` in-game days (late: added if unpaid by the next), a letter or a
 // coupon (`off` % at the furniture counter) on `odds` of the days, at most `keep` kept; a pet's pace at home
 export const MAIL = { util: 45, week: 7, late: 15, odds: 0.35, off: 20, keep: 12, petWalk: 110 };
@@ -1415,7 +1431,9 @@ export const DICE = { bet: 20, pot: 300, sore: 0.25, gapS: 1.2 };
 // to ask someone or to say yes (px); the quick-chat lines (no free text); sayGapS between your lines; a heist's drawers
 // split with the crew there (`share` px of the vault)
 export const CREW = {
-  max: 4, inviteS: 30, askAgainS: 60, reach: 90, sayGapS: 2, share: 400,   // (askAgainS: the same asking again only this long after one lapsed)
+  max: 10, inviteS: 30, askAgainS: 60,   // (max: 10 since 12-17, the owner: "Let's increase the crew size to 10"; was 4)
+  give: [100, 500, 1000, 5000, 10000],   // (the lead pays one member from the crew bank, these amounts: 12-17)
+  reach: 90, sayGapS: 2, share: 400,   // (askAgainS: the same asking again only this long after one lapsed)
   says: QUICK.crew,   // (the chat's crew chips too: shared/chatdefs.js QUICK)
   // A crew of your own (the crime career's 'crew' unlock - docs/PROGRESSION.md): its lead, at that rank, founds it for
   // foundCost - a name (shared/names.js's rules) and a tag of up to tagMax letters by every member's name; then a crew bank:

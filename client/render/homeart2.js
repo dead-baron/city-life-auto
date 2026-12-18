@@ -9,7 +9,7 @@
 // only with art v2 on - its imports (the renderer's people and cars) are in the page already by then.
 import { GBuf, hash, vnoise, step, bayer, F_GLASS } from '../art2/gbuf.js';
 import { ramp } from '../art2/palette.js';
-import { MAKERS, LOOK, YARD_MAKERS } from '../art2/props-home.js';
+import { MAKERS, LOOK, YARD_MAKERS, LIT, GLOW as PIECE_GLOW, NEON_RGB } from '../art2/props-home.js';
 import { BATH_MAKERS, BATH_STYLE, bathFloor } from '../art2/props-bath.js';   // (a bathhouse's floor: its desk, lockers, wash stations, the bath - bathhouse.js)
 import { pedSprite } from '../art2/game/peds.js';
 import { vehicleSprite, animalSprite } from '../art2/game/actors.js';
@@ -112,17 +112,44 @@ function floorPx(kind, tier, wx, wy, x, y, sc = 0) {
   if (tier === 0 && vnoise(wx, wy, 18, 8) > 0.7) t -= 0.15;
   return step(Wd, t, x, y, 0.5);
 }
-// a rug: its field, a border, a medallion, the fringe at the ends
-function rug(G, ap, rx, ry, rw, rh, tier, seed) {
-  const C = [['#8a6a4a', '#6a4a30', '#c8a070'], ['#3e5a8a', '#2a3a5a', '#d8c890'], ['#7a2e2a', '#4a1e1e', '#d8b060'], ['#7a1d24', '#2a1a3a', '#e8c050']][tier].map((c) => ramp(c, 5, 2));
+// a rug: its field, a border, a medallion, the fringe at the ends. kind (12-16, the shop's other rugs - shared/homedecor.js):
+// 'roundrug' a round one, 'runner' a long one for a hall (its medallions in a row), 'bearskin' a hide - the body, the
+// head to the north, four paws; look: its colours (a rug you put down: yours to change; else by the home's price)
+const RUG_C = [['#8a6a4a', '#6a4a30', '#c8a070'], ['#3e5a8a', '#2a3a5a', '#d8c890'], ['#7a2e2a', '#4a1e1e', '#d8b060'], ['#7a1d24', '#2a1a3a', '#e8c050']];
+function rug(G, ap, rx, ry, rw, rh, tier, seed, kind = '', look = -1) {
+  const C = RUG_C[look >= 0 ? look % 4 : tier].map((c) => ramp(c, 5, 2));
+  if (kind === 'bearskin') {
+    const F = ramp('#5a3a22', 5, 2), D = ramp('#3a2414', 5, 2), S = ramp('#8a6a48', 5, 2), cx = rw / 2, cy = rh * 0.56;
+    const parts = [[cx, cy, rw * 0.3, rh * 0.36], [cx, rh * 0.15, rw * 0.15, rh * 0.13], [cx - rw * 0.34, rh * 0.3, rw * 0.11, rh * 0.15], [cx + rw * 0.34, rh * 0.3, rw * 0.11, rh * 0.15], [cx - rw * 0.34, rh * 0.86, rw * 0.11, rh * 0.13], [cx + rw * 0.34, rh * 0.86, rw * 0.11, rh * 0.13]];
+    for (let y = Math.floor(ry / ap); y < Math.ceil((ry + rh) / ap); y++) for (let x = Math.floor(rx / ap); x < Math.ceil((rx + rw) / ap); x++) {
+      const u = x * ap - rx, v = y * ap - ry;
+      let q = 9;
+      for (const [px, py, a, b] of parts) q = Math.min(q, Math.hypot((u - px) / a, (v - py) / b));
+      // (the legs join the body: a band from each paw to it)
+      for (const [px, py] of parts.slice(2)) { const t = Math.max(0, Math.min(1, ((u - px) * (cx - px) + (v - py) * (cy - py)) / ((cx - px) ** 2 + (cy - py) ** 2))); q = Math.min(q, Math.hypot(u - px - t * (cx - px), v - py - t * (cy - py)) / (rw * 0.085)); }
+      if (q > 1) continue;
+      const ear = Math.hypot(Math.abs(u - cx) - rw * 0.1, v - rh * 0.06) < rw * 0.045, snout = Math.hypot(u - cx, v - rh * 0.1) < rw * 0.055;
+      G.put(x, y, step(ear || q > 0.86 ? D : snout ? S : F, 0.5 + (hash(Math.floor(u / 2), Math.floor(v / 2), seed) - 0.5) * 0.35, x, y, 0.5), UP, 0);
+    }
+    return;
+  }
+  const round = kind === 'roundrug', along = rh > rw * 1.6 ? 'v' : rw > rh * 1.6 ? 'h' : '';
   for (let y = Math.floor(ry / ap); y < Math.ceil((ry + rh) / ap); y++) for (let x = Math.floor(rx / ap); x < Math.ceil((rx + rw) / ap); x++) {
-    const u = x * ap - rx, v = y * ap - ry, e = Math.min(u, v, rw - u, rh - v);
+    const u = x * ap - rx, v = y * ap - ry;
+    let e = Math.min(u, v, rw - u, rh - v);
+    if (round) { const rr = Math.hypot((u - rw / 2) / (rw / 2), (v - rh / 2) / (rh / 2)); if (rr > 1) continue; e = (1 - rr) * Math.min(rw, rh) / 2; }
     if (e < 0) continue;
     let c;
-    if ((u < 3 || u > rw - 3) && (y & 1)) c = ramp('#e8e0c8', 4, 2)[2];   // the fringe
+    if (!round && (along === 'v' ? (v < 3 || v > rh - 3) && (x & 1) : (u < 3 || u > rw - 3) && (y & 1))) c = ramp('#e8e0c8', 4, 2)[2];   // the fringe (a runner's: at its two ends)
     else if (e < 4) c = step(C[1], 0.45, x, y, 0.3);
     else if (e < 7) c = step(C[2], 0.5 + ((Math.floor(u / 4) + Math.floor(v / 4)) & 1 ? 0.15 : -0.1), x, y, 0.3);
-    else { const m = Math.abs(u - rw / 2) / rw + Math.abs(v - rh / 2) / rh; c = step(m < 0.18 ? C[2] : C[0], 0.45 + (hash(Math.floor(u / 3), Math.floor(v / 3), seed) - 0.5) * 0.25 + (m < 0.22 && m > 0.16 ? -0.3 : 0), x, y, 0.4); }
+    else {
+      // the medallion: one in the middle - a runner's, one every stretch of its length
+      const per = along ? Math.max(rw, rh) / Math.max(1, Math.round(Math.max(rw, rh) / 40)) : 0;
+      const mu = along === 'h' ? ((u % per) - per / 2) / per * 0.5 : (u - rw / 2) / rw, mv = along === 'v' ? ((v % per) - per / 2) / per * 0.5 : (v - rh / 2) / rh;
+      const m = round ? Math.hypot(mu, mv) * 1.3 : Math.abs(mu) + Math.abs(mv);
+      c = step(m < 0.18 ? C[2] : C[0], 0.45 + (hash(Math.floor(u / 3), Math.floor(v / 3), seed) - 0.5) * 0.25 + (m < 0.22 && m > 0.16 ? -0.3 : 0), x, y, 0.4);
+    }
     G.put(x, y, c, UP, 0);
   }
 }
@@ -305,7 +332,7 @@ export class HomeArt {
     }
     // a soft shadow under each piece of furniture, a little to the south-east (the light's from the windows behind)
     for (const p0 of L.pieces) {
-      if (p0.flat || p0.wall) continue;   // (H67: a rug, a picture or a TV on the wall)
+      if (p0.flat || p0.wall || p0.hang) continue;   // (H67: a rug, a picture or a TV on the wall; 12-16: a chandelier overhead)
       const p = p0.ch === 'P' ? { x: p0.x + 8, y: p0.y + 12, w: p0.w - 16, h: p0.h - 14 } : p0;   // (a plant's pot: a small one)
       for (let y = Math.floor((p.y + 3) / ap); y < (p.y + p.h + 5) / ap; y++) for (let x = Math.floor((p.x + 2) / ap); x < (p.x + p.w + 4) / ap; x++) {
         if (!G.inside(x, y)) continue;
@@ -331,7 +358,7 @@ export class HomeArt {
       }
       this.lamps.push({ x: L.door.x, y: L.door.y - T / 2 - 6, z: 30, kind: 'neon', c: [0.4, 1.3, 0.6] });
     } else if (L.door) rug(G, ap, L.door.x - 20, L.door.y - T / 2 - 18, 40, 16, Math.min(1, t), 5);
-    for (const p of L.pieces) if (p.flat) rug(G, ap, p.x + 3, p.y + 3, p.w - 6, p.h - 6, Math.max(1, t), p.tx * 5 + p.ty * 3 + p.dec);   // (H67: the rugs you've put down)
+    for (const p of L.pieces) if (p.flat) rug(G, ap, p.x + 3, p.y + 3, p.w - 6, p.h - 6, Math.max(1, t), p.tx * 5 + p.ty * 3 + p.dec, p.k, p.s === undefined ? -1 : p.s);   // (H67: the rugs you've put down; 12-16: their kinds and looks)
     this.floor = { G, x: 0, y: 0 };
   }
   // (H77) which tile's floor shows at (u, v) in wall tile tx, ty, beside its thin line: the room on that side (null: outside)
@@ -484,12 +511,15 @@ export class HomeArt {
       else if (p.ch !== 'T' && p.ch !== 'P' && p.ch !== 'B') face = wall(p.tx, p.ty - 1) ? 's' : wall(p.tx, p.ty + p.th) ? 'n' : wall(p.tx - 1, p.ty) ? 'e' : wall(p.tx + p.tw, p.ty) ? 'w' : 's';
       const side = face === 'e' || face === 'w', mw = side ? p.h : p.w, md = side ? p.w : p.h;
       const head = { s: 0, n: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[face];
-      const seed = L.bath ? p.tx * 7 + p.ty : p.ch === 'a' ? p.tx * 3 + p.ty + p.dec : p.ch === '^' ? ({ u: 1, up: 1, d: 2, down: 2, ud: 3 }[L.stairsKind] || 1) : 0, mk = `${p.ch}|${mw}|${md}|${this.tier}|${seed}|${face}`;
+      // (12-16) a piece's look - the one its owner chose (p.s: shared/homedecor.js looks); a painting hung before then: by where it hangs, as it was
+      const look = p.s !== undefined ? p.s : p.ch === 'a' ? (p.tx * 3 + p.ty + p.dec) % 3 : 0;
+      const seed = L.bath ? p.tx * 7 + p.ty : p.ch === '^' ? ({ u: 1, up: 1, d: 2, down: 2, ud: 3 }[L.stairsKind] || 1) : 0, mk = `${p.ch}|${mw}|${md}|${this.tier}|${seed}|${look}|${face}`;
       let G = this.models.get(mk);   // (H71: a model made once - a change of decor makes only the new pieces)
-      if (!G) { G = make(mw, md, this.tier, seed).render(head, { px: ap, dither: 0.35 }); this.models.set(mk, G); }
+      if (!G) { G = make(mw, md, this.tier, seed, look).render(head, { px: ap, dither: 0.35 }); this.models.set(mk, G); }
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
       const it = { G, x: cx - G.ax * ap, y: cy - G.ay * ap, base: p.y + p.h, piece: p };
-      if ('VAblvj'.includes(p.ch)) it.remake = (on) => make(mw, md, this.tier, on).render(head, { px: ap, dither: 0.35 });
+      if ('VAblvj'.includes(p.ch) || LIT.has(p.ch)) it.remake = (on) => make(mw, md, this.tier, on, look).render(head, { px: ap, dither: 0.35 });
+      if (PIECE_GLOW[p.ch] && !L.bath) { const [gz, gk] = PIECE_GLOW[p.ch]; this.lamps.push({ x: cx, y: cy, z: gz, kind: gk, c: gk === 'neon' ? (p.ch === '~' ? NEON_RGB[((look % 6) + 6) % 6] : [255, 170, 70]).map((q) => q / 200) : undefined }); }   // (12-16: the decorations that light the room)
       if (p.wall) { it.base = p.face === 's' ? p.y + 2 : p.y + p.h; }   // (H67: hung on the wall: sorted with the wall behind it)
       if (p.ch === 'l') this.lamps.push({ x: cx, y: cy, z: 54, kind: 'lamp' });
       if (p.ch === 'b') this.lamps.push({ x: cx - 4, y: cy - 1, z: 34, kind: 'lamp' });
@@ -530,7 +560,7 @@ export class HomeArt {
         const w = (r.x1 - r.x0 + 1) * T, h = (r.y1 - r.y0 + 1) * T;
         lights.push({ x: (r.x0 + r.x1 + 1) / 2 * T, y: (r.y0 + r.y1 + 1) / 2 * T, z: 70, r: Math.max(w, h) * 0.8 + 70, c: r.kind === 'garage' || r.kind === 'bath' ? [0.95, 0.97, 1.0] : [1.2, 0.86, 0.54], k: 1.0 * night });
       }
-      for (const l of this.lamps) if (l.kind !== 'tv') lights.push({ x: l.x, y: l.y, z: l.z, r: l.kind === 'lamp' ? 110 : 80, c: [1.25, 0.85, 0.5], k: 0.9 * night });
+      for (const l of this.lamps) if (l.kind !== 'tv') lights.push({ x: l.x, y: l.y, z: l.z, r: l.kind === 'lamp' ? 110 : 80, c: l.kind === 'neon' && l.c ? l.c : [1.25, 0.85, 0.5], k: (l.kind === 'neon' ? 0.7 : 0.9) * night });   // (a neon sign's own colour: 12-16)
     }
     for (const l of this.lamps) if (l.kind === 'tv' && night > 0.25) lights.push({ x: l.x, y: l.y + 10, z: l.z, r: 90, c: [0.45, 0.6, 1.1], k: 0.45 * night });
     if (/^lobby/.test(L.key) && night > 0.25) for (let tx = 2; tx < L.cols - 1; tx += 4) lights.push({ x: (tx + 0.5) * T, y: 2.5 * T, z: 64, r: 150, c: [1.2, 0.88, 0.58], k: 0.75 * night });   // (H71: a lobby's ceiling lights along the hall and the landing)

@@ -18,6 +18,10 @@ import { HOME_IN, DECOR } from './rules.js';
 // the pieces: name, footprint in tiles (w x h before turning), the shop's aisle; flat: on the floor (walked over, the
 // furniture stands on it); wall: hung on the wall behind it (walked under); ch: the letter it's drawn as (the plan's own
 // letters where a plan has the same thing - the drawing's the same)
+// (12-16, the owner: "Decorations for interiors, finish interior decorations" - the catalogue was 15 pieces, three of
+// them decoration: 25 more.) looks: how many looks it comes in - a placed one is changed to the next from the Decorate
+// menu (a painting's picture, a poster, a neon's shape, the curtains' cloth: kept as the piece's s); win: curtains, hung
+// over a window where everything else on a wall needs a plain one; hang: from the ceiling, over open floor (walked under).
 export const PIECES = {
   couch: { name: 'Sofa', w: 2, h: 1, cat: 'Seating', ch: 'C' },
   armchair: { name: 'Armchair', w: 1, h: 1, cat: 'Seating', ch: 'O' },
@@ -28,12 +32,41 @@ export const PIECES = {
   plant: { name: 'Potted plant', w: 1, h: 1, cat: 'Decor', ch: 'P' },
   tv: { name: 'TV on a stand', w: 1, h: 1, cat: 'Living', ch: 'V' },
   walltv: { name: 'Wall TV', w: 1, h: 1, cat: 'Living', ch: 'v', wall: 1 },
-  art: { name: 'Painting', w: 1, h: 1, cat: 'Decor', ch: 'a', wall: 1 },
-  rug: { name: 'Rug', w: 2, h: 2, cat: 'Decor', ch: 'r', flat: 1 },
+  art: { name: 'Painting', w: 1, h: 1, cat: 'On the wall', ch: 'a', wall: 1, looks: 6 },
+  rug: { name: 'Rug', w: 2, h: 2, cat: 'Rugs', ch: 'r', flat: 1, looks: 4 },
   washer: { name: 'Washing machine', w: 1, h: 1, cat: 'Utility', ch: 'w' },
   workbench: { name: 'Workbench', w: 2, h: 1, cat: 'Garage', ch: 'k' },
   turntable: { name: 'Record player', w: 1, h: 1, cat: 'Living', ch: 'd' },   // (Midtown's record shop, Vinyl & More, sells these two)
   crates: { name: 'Crate of records', w: 1, h: 1, cat: 'Storage', ch: 'q' },
+  // ---- 12-16: on the wall
+  poster: { name: 'Poster', w: 1, h: 1, cat: 'On the wall', ch: '2', wall: 1, looks: 6 },
+  mirror: { name: 'Wall mirror', w: 1, h: 1, cat: 'On the wall', ch: '0', wall: 1 },
+  clock: { name: 'Wall clock', w: 1, h: 1, cat: 'On the wall', ch: '1', wall: 1 },
+  shelf: { name: 'Wall shelf', w: 1, h: 1, cat: 'On the wall', ch: '3', wall: 1 },
+  antlers: { name: 'Mounted antlers', w: 1, h: 1, cat: 'On the wall', ch: '8', wall: 1 },
+  fish: { name: 'Mounted fish', w: 1, h: 1, cat: 'On the wall', ch: '9', wall: 1, looks: 3 },
+  guitar: { name: 'Guitar on the wall', w: 1, h: 1, cat: 'On the wall', ch: '/', wall: 1, looks: 3 },
+  curtains: { name: 'Curtains', w: 1, h: 1, cat: 'On the wall', ch: '|', wall: 1, win: 1, looks: 5 },
+  // ---- lights
+  sconce: { name: 'Wall lamp', w: 1, h: 1, cat: 'Lighting', ch: ';', wall: 1 },
+  neon: { name: 'Neon sign', w: 1, h: 1, cat: 'Lighting', ch: '~', wall: 1, looks: 6 },
+  chandelier: { name: 'Chandelier', w: 1, h: 1, cat: 'Lighting', ch: ',', hang: 1 },
+  // ---- standing
+  vase: { name: 'Flowers in a vase', w: 1, h: 1, cat: 'Decor', ch: '*', looks: 4 },
+  statue: { name: 'Statue', w: 1, h: 1, cat: 'Decor', ch: '?', looks: 3 },
+  globe: { name: 'Globe', w: 1, h: 1, cat: 'Decor', ch: '(' },
+  gclock: { name: 'Grandfather clock', w: 1, h: 1, cat: 'Decor', ch: ')' },
+  aquarium: { name: 'Aquarium', w: 2, h: 1, cat: 'Decor', ch: '<' },
+  tree: { name: 'Christmas tree', w: 1, h: 1, cat: 'Decor', ch: '-' },
+  coffee: { name: 'Coffee table', w: 1, h: 1, cat: 'Tables', ch: ']' },
+  desk: { name: 'Desk and computer', w: 2, h: 1, cat: 'Tables', ch: '>' },
+  dresser: { name: 'Dresser', w: 2, h: 1, cat: 'Bedroom', ch: '[' },
+  piano: { name: 'Upright piano', w: 2, h: 1, cat: 'Living', ch: '{' },
+  jukebox: { name: 'Jukebox', w: 1, h: 1, cat: 'Living', ch: '}' },
+  // ---- more rugs (flat; drawn on the floor by their kind: client/render/homeart2.js rug)
+  roundrug: { name: 'Round rug', w: 2, h: 2, cat: 'Rugs', ch: 'r', flat: 1, looks: 4 },
+  runner: { name: 'Hall runner', w: 1, h: 3, cat: 'Rugs', ch: 'r', flat: 1, looks: 4 },
+  bearskin: { name: 'Bearskin rug', w: 2, h: 2, cat: 'Rugs', ch: 'r', flat: 1 },
   // (the home upgrades' - shared/homeups.js, server homeups.js: am, an amenity built for the home; craft, made at a
   // workbench from your materials. Neither is sold at the counter. use: what Act does at it, as a plan's own piece does)
   fireplace: { name: 'Fireplace', w: 2, h: 1, cat: 'Amenities', ch: 'p', am: 1, use: 'fire' },
@@ -45,6 +78,13 @@ export const PIECES = {
 };
 export const KINDS = Object.keys(PIECES);
 export const SHOP_KINDS = KINDS.filter((k) => !PIECES[k].am && !PIECES[k].craft);   // (the hardware store's furniture counter)
+// the counter's aisles, in its order (12-16: forty pieces are a list too long to read down - economy.js furnitureMenu)
+export const AISLES = ['Seating', 'Tables', 'Bedroom', 'Living', 'Lighting', 'On the wall', 'Decor', 'Rugs', 'Storage', 'Utility', 'Garage'];
+export const aisleOf = (cat) => SHOP_KINDS.filter((k) => PIECES[k].cat === cat);
+// a piece's looks: how many (1: just the one), and a placed piece's (q.s; none kept: the first - a painting from before
+// 12-16 keeps the picture it had, by where it hangs: client/render/homeart2.js)
+export const looksOf = (k) => (PIECES[k] && PIECES[k].looks) || 1;
+export const lookOf = (q, i = 0) => (q.s !== undefined ? ((Math.trunc(q.s) % looksOf(q.k)) + looksOf(q.k)) % looksOf(q.k) : q.k === 'art' ? (q.tx * 3 + q.ty + i) % 3 : 0);   // (i: its place in decor.it)
 export const priceOf = (k) => (DECOR.price[k] || 0);
 export const backOf = (k) => Math.round(priceOf(k) * DECOR.sellBack);
 // the walls' colours and the floors (a floor: the plan's letter for it and the look's tier - homeart2.js floorPx)
@@ -56,6 +96,11 @@ export const faceName = (r) => FACE_NAME[r & 3];
 
 const WALLISH = new Set(['#', '=', 'D', 'R', 'U', 'E']);
 const PLACEABLE = new Set(['.', 'c', 't', 'g']);
+// (12-16) what a piece on the wall may hang over: the home's own low furniture against that wall - a picture over the
+// couch or the bed, a clock over the kitchen counter, a mirror over the basin. (Not the tall things - a wardrobe, the
+// fridge, the shower, the shelves - nor the hall table and the TV, which stand as high as it hangs.) Curtains: over
+// whatever stands at the window.
+const OVER = new Set(['B', 'C', 'O', 'T', 'K', 'L', 'N', 'b', 's', 'h']);
 
 // a piece's footprint, turned (an odd turn swaps it)
 export function dims(k, r) { const P = PIECES[k]; return P ? (r & 1 ? [P.h, P.w] : [P.w, P.h]) : [1, 1]; }
@@ -97,9 +142,9 @@ export function decorate(L, d) {
     const P = PIECES[q.k];
     if (!P) return;
     const [w, h] = dims(q.k, q.r), r = q.r & 3;
-    const p = { ch: P.ch, use: P.use || null, tx: q.tx, ty: q.ty, tw: w, th: h, x: q.tx * TILE_IN, y: q.ty * TILE_IN, w: w * TILE_IN, h: h * TILE_IN, dec: i, k: q.k, r, face: FACE[r], flat: !!P.flat, wall: !!P.wall };
+    const p = { ch: P.ch, use: P.use || null, tx: q.tx, ty: q.ty, tw: w, th: h, x: q.tx * TILE_IN, y: q.ty * TILE_IN, w: w * TILE_IN, h: h * TILE_IN, dec: i, k: q.k, r, face: FACE[r], flat: !!P.flat, wall: !!P.wall, hang: !!P.hang, s: q.s };
     mine.push(p);
-    if (!P.flat && !P.wall) for (let j = 0; j < h; j++) for (let ii = 0; ii < w; ii++) { const x = q.tx + ii, y = q.ty + j; if (x >= 0 && y >= 0 && x < C && y < L.rows) occ[y * C + x] = 1; }
+    if (!P.flat && !P.wall && !P.hang) for (let j = 0; j < h; j++) for (let ii = 0; ii < w; ii++) { const x = q.tx + ii, y = q.ty + j; if (x >= 0 && y >= 0 && x < C && y < L.rows) occ[y * C + x] = 1; }
   });
   const rooms = roomsOf(L), wall = d.wall || {}, floor = d.floor || {};
   const D = {
@@ -137,7 +182,7 @@ export function pieceAt(d, tx, ty) {
     const P = PIECES[q.k]; if (!P) return;
     const [w, h] = dims(q.k, q.r);
     if (tx < q.tx || ty < q.ty || tx >= q.tx + w || ty >= q.ty + h) return;
-    const s = P.flat ? 0 : P.wall ? 1 : 2;
+    const s = P.flat ? 0 : P.wall || P.hang ? 1 : 2;
     if (s > bs) { bs = s; best = i; }
   });
   return best;
@@ -184,8 +229,8 @@ export function canPlace(L, d, q, skip = -1, bodies = []) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = q.tx + i, y = q.ty + j, ch = L.cell(x, y);
     if (ch === '+') return 'Not in a doorway.';
-    if (!PLACEABLE.has(ch)) return WALLISH.has(ch) ? 'There\'s a wall there.' : 'Something\'s already there.';
-    if (P.flat || P.wall) continue;
+    if (!PLACEABLE.has(ch) && !(P.win ? !WALLISH.has(ch) : P.wall && OVER.has(ch))) return WALLISH.has(ch) ? 'There\'s a wall there.' : P.wall ? 'Not over that - it stands too tall.' : 'Something\'s already there.';
+    if (P.flat || P.wall || P.hang) continue;
     if (x === sx && y === sy) return L.door ? 'Keep the way in from the front door clear.' : 'Keep the way off the stairs clear.';
     const cx = (x + 0.5) * TILE_IN, cy = (y + 0.5) * TILE_IN;
     if (cars.some((c) => cx > c.x - TILE_IN / 2 && cx < c.x + c.w + TILE_IN / 2 && cy > c.y && cy < c.y + c.h)) return 'That\'s where a car parks.';
@@ -194,12 +239,14 @@ export function canPlace(L, d, q, skip = -1, bodies = []) {
   if (P.wall) {   // hung on the wall behind it: a plain wall (not a window or a door), facing into the room - not the cut front walls
     if (r === 2) return 'Hang it on the back wall or a side wall.';
     const bx = q.tx + (r === 1 ? 1 : r === 3 ? -1 : 0), by = q.ty + (r === 0 ? -1 : 0);
-    if (L.cell(bx, by) !== '#') return L.cell(bx, by) === '=' ? 'Not over a window.' : 'It needs a wall behind it - turn it to face away from the wall.';
+    if (P.win) { if (L.cell(bx, by) !== '=') return 'Curtains hang over a window - face one.'; }   // (12-16)
+    else if (L.cell(bx, by) !== '#') return L.cell(bx, by) === '=' ? 'Not over a window.' : 'It needs a wall behind it - turn it to face away from the wall.';
     if (it.some((o) => PIECES[o.k] && PIECES[o.k].wall && overlaps(o))) return 'Something already hangs there.';
     return null;
   }
+  if (P.hang) return it.some((o) => PIECES[o.k] && PIECES[o.k].hang && overlaps(o)) ? 'Something already hangs there.' : null;   // (from the ceiling: over anything that stands)
   if (P.flat) return it.some((o) => PIECES[o.k] && PIECES[o.k].flat && overlaps(o)) ? 'There\'s a rug there already.' : null;
-  if (it.some((o) => PIECES[o.k] && !PIECES[o.k].flat && !PIECES[o.k].wall && overlaps(o))) return 'Something\'s already there.';
+  if (it.some((o) => PIECES[o.k] && !PIECES[o.k].flat && !PIECES[o.k].wall && !PIECES[o.k].hang && overlaps(o))) return 'Something\'s already there.';
   const rx = q.tx * TILE_IN, ry = q.ty * TILE_IN, rw = w * TILE_IN, rh = h * TILE_IN;
   for (const b of bodies) if (b.x + BODY_IN > rx && b.x - BODY_IN < rx + rw && b.y + BODY_IN > ry && b.y - BODY_IN < ry + rh) return 'Someone\'s standing there.';
   // nothing cut off: every spot you could walk to before you still can (but under the piece), and everything you use is

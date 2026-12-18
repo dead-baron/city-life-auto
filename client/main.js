@@ -9,7 +9,7 @@ import { pedStep, vehStep, driveInput, setFences, wadeBand, WB } from '../shared
 import { smashProps, geyserDrag, isHydrant, GEYSER_S } from '../shared/smash.js';
 import { decodeSnapshot, encodeInput, MSG_SNAPSHOT, CTRL } from '../shared/protocol.js';
 import { IN, quantizeAngle, quantizeAxis, dequantizeAxis, dequantizeAngle } from '../shared/input.js';
-import { VEHICLE_BY_INDEX, vehicleWord } from '../shared/vehicles.js';
+import { VEHICLES, VEHICLE_BY_INDEX, vehicleWord } from '../shared/vehicles.js';
 import { WEAPONS, WEAPON_BY_INDEX, BLADE_COLORS, hexRgb as bladeRgb, ITEMS } from '../shared/items.js';
 import { loadout } from '../shared/loadout.js';
 import { edgeInfo, clampCam, EDGE_SLOW } from '../shared/border.js';
@@ -447,6 +447,7 @@ function onText(m) {
   switch (m.t) {
     case 'welcome':
       loadMark('welcome');
+      for (const k in m.vx || {}) { const v = m.vx[k]; v.id = k; VEHICLES[k] ||= v; VEHICLE_BY_INDEX[v.i] ||= v; }   // (the cars this page's first load has none of: shared/vehicles2.js, from the server)
       try { const c = sessionStorage.getItem('cla.why'); if (c) { sessionStorage.removeItem('cla.why'); send({ t: 'titlewhy', c }); } } catch { }
       if (m.practice) practiceWorld(m);   // (offline practice: its worker's city - never the server's world, so not worldChanged's)
       else if (worldChanged(m)) break;   // (the server runs another world than the one this page asked its city worker for)
@@ -756,7 +757,7 @@ function fixedStep() {
   if (menuUp || performance.now() < (S.inputMuteUntil || 0)) inp = { bits: 0, mx: 0, my: 0, aim: inp.aim };
   if (S.suppressBits) { const held = inp.bits & S.suppressBits; inp.bits &= ~S.suppressBits; S.suppressBits &= held; }
   if (inp.bits & IN.AIMING) { S.lastAim = inp.aim; S.lastAimAt = performance.now(); S.lastFire = !!(inp.bits & IN.FIRE); }
-  if (S.meters) S.meters.step(inp); else if (S.me && (S.me.golf || S.me.hoops || S.me.bowl)) loadMeters();   // (the swing's meter, counted as the server counts it)
+  if (S.meters) S.meters.step(inp); else if (S.me && (S.me.golf || S.me.hoops || S.me.bowl || (S.me.custody && S.me.custody.k))) loadMeters();   // (the swing's meter, counted as the server counts it; the back seat's door)
   S.seq++;
   const mxq = quantizeAxis(inp.mx), myq = quantizeAxis(inp.my), aq = quantizeAngle(inp.aim);
   send(encodeInput(S.seq, inp.bits, mxq, myq, aq));

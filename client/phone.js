@@ -468,7 +468,8 @@ export function crewHtml(crew, m, inPeople = false) {
     + (C.lead ? '<button class="ph-row" data-act="crewpay"><span class="ic">÷</span><span class="nm">Pay the bank out evenly</span></button>' : '') : foundHtml;
   return ownHtml + `${inPeople ? `<p class="ph-hint">${n} of ${crew.max} in your crew</p>` : `<h3>Your crew (${n}/${crew.max})</h3>`}`
     + C.members.map((q, k) => `<div class="ph-row"><span class="ic">${q.lead ? '★' : '•'}</span><span class="nm">${esc(q.n)}${q.me ? ' (you)' : ''}<small>${q.me ? (q.where ? esc(q.where) : '') : q.on ? (q.where ? `${esc(q.where)} · ${m(q.d || 0)}` : 'online') : 'offline'}</small></span>`
-      + (!q.me && q.x !== null ? `<button data-mate="${k}" aria-label="Waypoint to ${esc(q.n)}">📍</button>` : '') + (C.lead && !q.me ? `<button data-kick="${k}" aria-label="Take ${esc(q.n)} off the crew">✕</button>` : '') + '</div>').join('')
+      + (!q.me && q.x !== null ? `<button data-mate="${k}" aria-label="Waypoint to ${esc(q.n)}">📍</button>` : '') + (C.lead && O && O.give ? `<button data-give="${k}" aria-label="Pay ${esc(q.n)} from the crew bank">$</button>` : '') + (C.lead && !q.me ? `<button data-kick="${k}" aria-label="Take ${esc(q.n)} off the crew">✕</button>` : '') + '</div>'
+      + (C.lead && O && O.give ? `<div class="ph-amts hidden" data-gives="${k}">${O.give.map((a) => `<button data-givea="${k}:${a}"${O.bank < a || O.owed ? ' disabled' : ''}>${money(a)}</button>`).join('')}</div>` : '')).join('')
     + '<h3>Say to the crew</h3><div class="ph-apps ph-says">' + crew.says.map((t, i) => `<button class="ph-app" data-say="${i}">${esc(t)}</button>`).join('') + '</div>'
     + '<button class="ph-row" data-act="crewleave"><span class="ic">🚪</span><span class="nm">Leave the crew</span></button>';
 }
@@ -485,6 +486,9 @@ export function wireCrew(el, getCrew, ctx) {
   for (const b of el.querySelectorAll('[data-kick]')) b.onclick = () => { b.disabled = true; const c = getCrew(), q = c && c.crew && c.crew.members[Number(b.dataset.kick)]; ctx.send({ t: 'phone', a: 'crewkick', k: Number(b.dataset.kick), n: q ? q.n : '' }); };
   for (const b of el.querySelectorAll('[data-act="crewfound"]')) b.onclick = () => { const i = el.querySelector('#crew-name'), name = i ? i.value.trim() : ''; if (name) ctx.send({ t: 'phone', a: 'crewfound', name }); };
   for (const b of el.querySelectorAll('[data-act="crewput"]')) b.onclick = () => ctx.send({ t: 'phone', a: 'crewput' });
+  // (12-17) the lead pays one member: their $ opens the amounts under them
+  for (const b of el.querySelectorAll('[data-give]')) b.onclick = () => { const row = el.querySelector(`[data-gives="${b.dataset.give}"]`); if (row) row.classList.toggle('hidden'); };
+  for (const b of el.querySelectorAll('[data-givea]')) b.onclick = () => { const [k, amt] = b.dataset.givea.split(':').map(Number), c = getCrew(), q = c && c.crew && c.crew.members[k]; b.disabled = true; ctx.send({ t: 'phone', a: 'crewgive', k, amt, n: q ? q.n : '' }); };
   for (const b of el.querySelectorAll('[data-act="crewpay"]')) b.onclick = () => { if (b.dataset.sure) ctx.send({ t: 'phone', a: 'crewpay' }); else { b.dataset.sure = '1'; b.querySelector('.nm').textContent = 'Press again to pay it out'; } };
   for (const b of el.querySelectorAll('[data-act="crewleave"]')) b.onclick = () => { if (b.dataset.sure) ctx.send({ t: 'phone', a: 'crewleave' }); else { b.dataset.sure = '1'; b.textContent = 'Press again to leave the crew'; } };
 }

@@ -25,7 +25,9 @@ const warn = (w) => (e) => { console.warn('[art2]', w, e); };
 export const loadFleet = () => (fleetP ||= LOAD ? LOAD.fleet().catch(warn('fleet')) : null);
 export const loadArt = () => Promise.all([loadFleet(), horseP ||= LOAD ? LOAD.horse().then((m) => useArt({ horseModel: m.horseModel }), warn('horse')) : null]);
 export function needsArt(kind, a) {
-  if (kind === 'vehicle') { const D = vehDef(a[0]); return !(a[0] && a[0].tt) && !VEHICLE_DIMS[D.id] && D.kind !== 'air' && !!LOAD; }
+  // (a number this realm has no vehicle for: one of the second lot's - shared/vehicles2.js, which the fleet brings with it:
+  // the page learns that lot from its server's welcome, a worker is a realm of its own and learns it here, 12-16; a wake too)
+  if (kind === 'vehicle' || kind === 'wake') { const d = a[0], D = vehDef(d); return !(d && d.tt) && (!VEHICLE_DIMS[D.id] || !VEHICLE_BY_INDEX[d && d.m]) && D.kind !== 'air' && !!LOAD; }
   return kind === 'animal' && !ART.horseModel && !!LOAD && animalKind(a[0]).startsWith('horse');
 }
 
@@ -187,7 +189,7 @@ const wrapHi = (hi, N) => ((Math.round(hi) % N) + N) % N;
 export const VARIANTS = 8;
 // civilian bodies take the spawn paint; liveried models keep their livery unless resprayed (tn >= 0);
 // work trucks take a cab colour from a short fleet list
-const CIVIL = new Set(['compact', 'sedan', 'sports', 'pickup', 'van', 'bike', 'speedboat', 'dinghy', 'jetski', ...PEDAL, ...[...MOTO].filter((t) => t !== 'policebike' && t !== 'ratbike')]);
+const CIVIL = new Set(['compact', 'sedan', 'sports', 'pickup', 'van', 'bike', 'speedboat', 'dinghy', 'jetski', 'suv', 'foodtruck', ...PEDAL, ...[...MOTO].filter((t) => t !== 'policebike' && t !== 'ratbike')]);
 const WORK = new Set(['flatbed', 'boxtruck', 'dumptruck', 'mixer', 'tanker', 'garbage', 'towtruck']);
 const CABS = ['#e6e2d8', '#e6e2d8', '#c0402c', '#2f5a9a', '#e0b030', '#3f7a46', '#e6e2d8', '#8a8e96', '#e6e2d8', '#2c2e36'];
 export const vehDef = (d) => VEHICLE_BY_INDEX[d && d.m] || VEHICLE_BY_INDEX[1];
@@ -232,6 +234,7 @@ function vehLook(d) {
   const t = vehType(d), tn = d.tn ?? -1, p = (((d.p ?? 0) % PAINTS.length) + PAINTS.length) % PAINTS.length;
   if (CIVIL.has(t) || CIVIL_X.has(t)) return { t, paint: carPaint(PAINTS[tn >= 0 ? tn : p]), worn: vehDef(d).worn ? 1 : 0 };   // (worn: the starter cars - shared/vehicles.js)
   if (WORK.has(t)) return { t, cab: tn >= 0 ? carPaint(PAINTS[tn]) : p % 5 < 2 ? undefined : CABS[p % CABS.length] };   // 2 in 5 keep the model's own cab
+  if (t === 'limo' && tn < 0) return (d.vr ?? 0) % 3 ? { t } : { t, paint: '#e8e6e0' };   // (a stretch: black, one in three white - never the spawn's paint)
   if (t === 'bus' && tn < 0) return { t, band: carPaint(PAINTS[p]), num: lineNo(d.vr ?? 0) };   // a bus wears its line's colour in a band (server transit.js)
   return tn >= 0 ? { t, paint: carPaint(PAINTS[tn]) } : { t };
 }

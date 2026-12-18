@@ -126,6 +126,7 @@ export function makeSlots(root = document.getElementById('tbtns'), { win = windo
     for (const key in f) if (f[key]) k += key + ',';
     if (k === sig) return cur;
     sig = k; cur = touchSlots(f);
+    if (f.poff) for (const sl of Object.values(cur.slots)) if (sl.a === 'vehicle') sl.label = 'OFF';   // (off a train: the vehicle button, OFF - 12-17, "the exit button is missing from trains")
     if (!geo) layout(); else place();
     return cur;
   }
@@ -189,7 +190,7 @@ export function makeSlots(root = document.getElementById('tbtns'), { win = windo
     const hose = setHose(!inVeh && !air && !board && hoseNear(S, me, VEHICLE_BY_INDEX));
     return set({ hose, custody: !me.dead && (!!me.fight || !!(me.custody && me.custody.s !== 'cell')), fight: !!me.fight, home: !!S.homeIn, fish: !!me.fishing, air, inVeh, driver, arena: !!(inVeh && S.soc && S.soc.st && S.soc.st.me), horse: !!(cd && cd.horse), boat: !!(cd && cd.kind === 'boat'), items: !!(me.inv && Object.values(me.inv).some((n) => n > 0)), surf: !!(me.surf && me.surf.st), swim: !!(pe && pe.swim && !inVeh), board, carrying: !!me.carrying,
       armed: w.type !== 'melee' && w.type !== 'tool', guard: !!w.guard, shoot: w.type === 'gun' || !!(cd && driver && (cd.missiles || cd.turret)), prompt: !!me.prompt, pact: !me.dead && b.contains('p-act'), siren: !!(cd && (cd.police || cd.siren)), light: b.contains('has-light'), call: b.contains('can-call'),
-      wpn: !me.dead && !wq.contains('none') && (!inVeh || wq.contains('gun')), near: !inVeh && nearCar(S, pe, VEHICLE_BY_INDEX), on: inVeh ? mountOf(cd) === 'on' : nearOn });   // (client/hudinfo.js: the plate's none and gun)
+      wpn: !me.dead && !wq.contains('none') && (!inVeh || wq.contains('gun')), near: !inVeh && (nearCar(S, pe, VEHICLE_BY_INDEX) || b.contains('p-off')), poff: !inVeh && b.contains('p-off'), on: inVeh ? mountOf(cd) === 'on' : nearOn });   // (client/hudinfo.js: the plate's none and gun)
   }
   // FIRE's auto-target (a tap: touchAim): the nearest person ahead in reach - at the wheel all round; none with a crate,
   // by your golf ball, on a court or a lane, fishing or on a board (the swing keeps its own aim)

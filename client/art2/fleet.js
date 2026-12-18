@@ -7,11 +7,16 @@
 import { addModels, KIT } from './vehicles.js';
 import { MAT } from './palette.js';
 import { hash } from './gbuf.js';
+import '../../shared/vehicles2.js';   // (the second lot of cars, 12-16: whoever loads the fleet has the lot in its tables - a bake worker has no welcome to learn it from; game/actors.js needsArt)
 
-const { R, deco, shell, glassy, wheels, crateOn, carBody, thirdBrake, truckCab, chassis, truckRear, boxBody, roofKit, rescueBoat } = KIT;
-const DIMS = { convertible: [104, 50], lowrider: [112, 50], muscle: [104, 50], hothatch: [82, 46], jeep: [92, 50], movingvan: [132, 56], icecream: [114, 54], sailboat: [118, 40], pontoon: [112, 52], trawler: [150, 56], cabincruiser: [128, 50], rib: [88, 42], semi: [124, 58], trailer: [250, 60], boxtrailer: [250, 60], forklift: [96, 32] };
-const TALL = { convertible: 30, lowrider: 29, muscle: 30, hothatch: 31, jeep: 40, movingvan: 60, icecream: 64, sailboat: 96, pontoon: 34, trawler: 70, cabincruiser: 46, rib: 26, semi: 60, trailer: 30, boxtrailer: 66, forklift: 44 };
-const PAINT = { convertible: '#5ab0a8', lowrider: '#7a2a8a', muscle: '#d88a2a', hothatch: '#c8302c', jeep: '#5e6e3e', movingvan: '#e8702a', icecream: '#f2a6c0', sailboat: '#22305a', pontoon: '#2f8a86', trawler: '#a8342a', cabincruiser: '#22305a', rib: '#4a4c52', semi: '#c8302c', trailer: '#5a5e66', boxtrailer: '#e8e6e0', forklift: '#e8b018' };
+const { R, deco, shell, glassy, wheels, crateOn, carBody, thirdBrake, cutBed, truckCab, chassis, truckRear, boxBody, roofKit, rescueBoat } = KIT;
+const DIMS = { convertible: [104, 50], lowrider: [112, 50], muscle: [104, 50], hothatch: [82, 46], jeep: [92, 50], movingvan: [132, 56], icecream: [114, 54], sailboat: [118, 40], pontoon: [112, 52], trawler: [150, 56], cabincruiser: [128, 50], rib: [88, 42], semi: [124, 58], trailer: [250, 60], boxtrailer: [250, 60], forklift: [96, 32],
+  // the second lot (12-16, shared/vehicles2.js; suv, limo, foodtruck and tugboat are vehicles.js's own models)
+  coupe: [96, 48], supercar: [100, 52], luxsedan: [112, 50], wagon: [106, 48], minivan: [102, 52], roadster: [84, 44], rally: [88, 48], monster: [112, 56], camper: [118, 54], buggy: [76, 48] };
+const TALL = { convertible: 30, lowrider: 29, muscle: 30, hothatch: 31, jeep: 40, movingvan: 60, icecream: 64, sailboat: 96, pontoon: 34, trawler: 70, cabincruiser: 46, rib: 26, semi: 60, trailer: 30, boxtrailer: 66, forklift: 44,
+  coupe: 30, supercar: 27, luxsedan: 34, wagon: 35, minivan: 43, roadster: 26, rally: 37, monster: 60, camper: 62, buggy: 40 };
+const PAINT = { convertible: '#5ab0a8', lowrider: '#7a2a8a', muscle: '#d88a2a', hothatch: '#c8302c', jeep: '#5e6e3e', movingvan: '#e8702a', icecream: '#f2a6c0', sailboat: '#22305a', pontoon: '#2f8a86', trawler: '#a8342a', cabincruiser: '#22305a', rib: '#4a4c52', semi: '#c8302c', trailer: '#5a5e66', boxtrailer: '#e8e6e0', forklift: '#e8b018',
+  coupe: '#3a6ab0', supercar: '#e8b018', luxsedan: '#1e2430', wagon: '#6a7a5a', minivan: '#8a94a0', roadster: '#c8302c', rally: '#e8e6e0', monster: '#c8401c', camper: '#3f8a86', buggy: '#e8702a' };
 // the car bodies (vehicles.js carBody's spec: x along the length as a fraction of it)
 const BODY = {
   convertible: { belt: 17, nose: 13, tail: 15.5, hood: 0.64, boot: 0.24, roof: 17, wheels: [0.19, 0.8], wr: 7.5, seams: [0.52], lampW: 9, rf: 8, rr: 6, shoulder: 0.4, tailUp: 2 },
@@ -21,6 +26,18 @@ const BODY = {
   jeep: { belt: 24, nose: 22, tail: 23, hood: 0.64, boot: 0.02, roof: 24, wheels: [0.18, 0.8], wr: 9, ww: 8, wi: 1.4, z0: 7, rf: 3, rr: 3, lampW: 7, lampZ: 17, seams: [0.46], shoulder: 0.1, frontRound: 0.3, rearRound: 0.3 },
   icecream: { belt: 25, nose: 21, tail: 24.5, hood: 0.84, boot: 0, cab: [0, 0.88], roof: 46, fr: 9, br: 0, ci0: 0.5, ci1: 2.5, wheels: [0.17, 0.81], wr: 8, z0: 5, seams: [0.7], pillars: [], lampW: 8, lampZ: 17, tailUp: 4, rr: 4, rf: 8,
     win: (x, y, z, face) => face === 'front' || (face === 'side' && x > 77 && x < 93 && z > 31) || (face === 'back' && z > 30 && z < 41) },
+  // ---- the second lot (12-16)
+  coupe: { belt: 17, nose: 12, tail: 15.5, hood: 0.66, boot: 0.2, cab: [0.24, 0.68], roof: 29, fr: 16, br: 15, ci0: 3.5, ci1: 7, wheels: [0.18, 0.81], wr: 7.4, seams: [0.5], pillars: [], lampW: 9, rf: 10, rr: 8 },
+  supercar: { belt: 16, nose: 10, tail: 16, hood: 0.6, boot: 0.08, cab: [0.36, 0.73], roof: 25.5, fr: 19, br: 12, ci0: 4, ci1: 8, wheels: [0.2, 0.8], wr: 7, ww: 8.5, wi: 1.8, z0: 2, seams: [0.56], pillars: [], lampW: 11, lampH: 3, rf: 12, rr: 6, shoulder: 0.45 },
+  luxsedan: { belt: 18.5, nose: 14, tail: 17, hood: 0.7, boot: 0.24, cab: [0.25, 0.73], roof: 32.5, fr: 13, br: 11, wheels: [0.17, 0.81], wr: 7.8, seams: [0.35, 0.56], pillars: [0.5], lampW: 10, rf: 8, rr: 7 },
+  wagon: { belt: 18, nose: 13, tail: 17.5, hood: 0.73, boot: 0.03, cab: [0.04, 0.74], roof: 33, fr: 13, br: 3, wheels: [0.2, 0.81], wr: 7.5, seams: [0.36, 0.56], pillars: [0.2, 0.4, 0.57], lampW: 8, tailUp: 3 },
+  minivan: { belt: 21, nose: 15, tail: 20.5, hood: 0.84, boot: 0.02, cab: [0.03, 0.86], roof: 41, fr: 16, br: 2.5, ci0: 2, ci1: 4.5, wheels: [0.19, 0.82], wr: 7.5, z0: 4, seams: [0.4, 0.62], pillars: [0.4, 0.62], lampW: 8, lampZ: 14, tailUp: 4 },
+  roadster: { belt: 15.5, nose: 11, tail: 14.5, hood: 0.6, boot: 0.22, roof: 15.5, wheels: [0.2, 0.8], wr: 7, seams: [0.48], lampW: 8, rf: 9, rr: 8, shoulder: 0.45 },
+  rally: { belt: 18, nose: 13.5, tail: 17, hood: 0.75, boot: 0.04, cab: [0.05, 0.73], roof: 31, fr: 11, br: 5, ci0: 3, ci1: 6, wheels: [0.17, 0.82], wr: 8, ww: 8, wi: 1.4, z0: 5, rf: 8, rr: 6, lampW: 8, seams: [0.5], pillars: [0.46], tailUp: 3 },
+  monster: { belt: 31, nose: 26, tail: 30.5, hood: 0.78, boot: 0.02, cab: [0.45, 0.76], roof: 46, fr: 10, br: 1.5, ci0: 2.5, ci1: 5, wheels: [0.2, 0.8], wr: 13, ww: 12, wi: 0, z0: 14, seams: [0.62], pillars: [], lampW: 7, lampZ: 23, tailUp: 3, rr: 4 },
+  camper: { belt: 25, nose: 21, tail: 24.5, hood: 0.84, boot: 0, cab: [0, 0.88], roof: 47, fr: 9, br: 0, ci0: 0.5, ci1: 2.5, wheels: [0.17, 0.81], wr: 8, z0: 5, seams: [0.7], pillars: [], lampW: 8, lampZ: 17, tailUp: 4, rr: 4, rf: 8,
+    win: (x, y, z, face) => face === 'front' || (face === 'side' && z > 31 && z < 42 && ((x > 80 && x < 97) || (x > 24 && x < 44) || (x > 50 && x < 70))) || (face === 'back' && z > 30 && z < 41) },
+  buggy: { belt: 15, nose: 10.5, tail: 14, hood: 0.62, boot: 0.18, roof: 15, wheels: [0.21, 0.8], wr: 8.5, ww: 9, wi: 0, z0: 6, seams: [], lampW: 6, rf: 10, rr: 6, shoulder: 0.3 },
 };
 const PASTEL = ['#f2a6c0', '#a8e0c8', '#a8c8f0', '#f2e0a0'];
 
@@ -114,6 +131,142 @@ function car(type, m, M, A, V, o) {
     m.ell(L * 0.45, W / 2, s.roof + 17, 8.5, 8.5, 6.5, pastel); m.ell(L * 0.45 + 1, W / 2, s.roof + 23.5, 2, 2, 2, M.stripeRed);
     m.box(L * 0.78, W / 2 - 2, s.roof, L * 0.84, W / 2 + 2, s.roof + 4, M.chrome);
     A.seat = [L * 0.76, cy - W * 0.2, 28];
+  }
+  if (LOT2.has(type)) car2(type, m, M, A, V, o, b, s, v);
+}
+
+// ---- the second lot (the owner, 12-16: "Let's add more vehicles and cars"; shared/vehicles2.js): each a car body
+// (BODY) and what makes it itself
+const LOT2 = new Set(['coupe', 'supercar', 'luxsedan', 'wagon', 'minivan', 'roadster', 'rally', 'monster', 'camper', 'buggy']);
+function car2(type, m, M, A, V, o, b, s, v) {
+  const L = m.w, W = m.d, cy = b.cy;
+  const pipes = (ys, z = 3) => { for (const y of ys) m.box(-1, y, z, 3, y + 2, z + 2, M.chrome); };
+  if (type === 'coupe') {
+    // a two-door fastback: the long doors, a bright line under the windows, a lip on the tail, twin pipes; a stripe
+    // down the middle on some
+    deco(m, M.chrome, L * 0.2, 0, b.belt - 1, L * 0.72, W, b.belt, (x, y, z, vv, side) => side === 'y');
+    m.box(0, 4, s.tail, L * 0.05, W - 4, s.tail + 1.5, M.body);
+    if (v & 2) deco(m, v & 1 ? M.black : M.white, 0, 0, 0, L, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body && Math.abs(y - cy) < 2.5);
+    deco(m, M.dark, L - 3, 0, b.lz - 1, L, W, b.lz + 2, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < b.hw0 - 9);
+    pipes([cy - 9, cy + 7]);
+  }
+  if (type === 'supercar') {
+    // a mid-engined wedge: the cabin far forward, the engine under slats behind it, an intake ahead of each rear wheel,
+    // a wing on two struts, the lamps a thin bar across the tail, four pipes in the middle
+    const x0 = L * 0.1, x1 = L * 0.34;
+    deco(m, M.dark, x0, 0, 0, x1, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body && Math.abs(y - cy) < b.hw0 - 9 && Math.round(x) % 3 === 0);   // the engine cover's slats
+    deco(m, M.dark, L * 0.3, 0, b.z0 + 4, L * 0.42, W, b.belt - 3, (x, y, z, vv, side) => side === 'y' && vv === M.body && z - b.z0 - 4 < (x - L * 0.3) * 0.9);   // the side intakes
+    for (const y of [cy - 14, cy + 12]) m.box(L * 0.03, y, s.tail, L * 0.05, y + 2, s.tail + 5, M.dark);
+    m.box(0, 3, s.tail + 5, L * 0.09, W - 3, s.tail + 6.5, v & 4 ? M.dark : M.body);                                                                // the wing
+    deco(m, M.stripeRed, 0, 0, b.belt - 4, 2, W, b.belt - 2.5, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < b.hw0 - 3);                // the tail's light bar
+    if (v & 1) deco(m, M.black, 0, 0, 0, L, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body && Math.abs(Math.abs(y - cy) - 4) < 1.2);
+    deco(m, M.dark, L - 4, 0, b.z0 + 1, L, W, b.z0 + 4, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < b.hw0 - 6);                       // the splitter's mouth
+    pipes([cy - 5, cy - 2, cy + 1, cy + 4], 4);
+  }
+  if (type === 'luxsedan') {
+    // the executive's saloon: long and formal - chrome along the sills and under the glass, a tall bright grille and
+    // its mascot, a darker roof on some, the back window small
+    deco(m, M.chrome, L * 0.06, 0, b.z0 + 2, L * 0.94, W, b.z0 + 3, (x, y, z, vv, side) => side === 'y');
+    deco(m, M.chrome, L * 0.2, 0, b.belt - 1, L * 0.76, W, b.belt, (x, y, z, vv, side) => side === 'y');
+    deco(m, M.chrome, L - 3, 0, b.lz - 2, L, W, b.lz + b.lh + 2, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < 6 && Math.round(y) % 2 === 0);
+    m.box(L - 2, cy - 0.6, s.nose + 0.5, L - 0.5, cy + 0.6, s.nose + 3, M.chrome);
+    if (v & 1) deco(m, M.dark, 0, 0, s.roof - 1.5, L, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body);
+    for (const y of [cy - 9, cy + 7]) m.box(-1, y, 3, 3, y + 2, 5, M.chrome);
+    A.seat = [L * 0.56, cy - W * 0.18, b.belt + 2];
+  }
+  if (type === 'wagon') {
+    // the family's estate: the roof run right to the tail, rails along it and a box on some, wood down the sides on the
+    // old ones
+    for (const y of [cy - b.hw0 + 6, cy + b.hw0 - 7]) m.box(L * 0.1, y, s.roof, L * 0.68, y + 1, s.roof + 2, M.trim);
+    if (v & 2) shell(m, { x0: L * 0.2, x1: L * 0.52, y0: cy - 9, y1: cy + 9, z0: s.roof + 2, z1: s.roof + 7, r: 3, rz: 2, mat: M.dark });
+    if (v & 1) {
+      const wood = m.mat({ ramp: R('#8a5a34'), k: 3, shade: (x, y, z) => (Math.round(z) % 3 === 0 ? -0.5 : 0) }), lite = m.mat({ ramp: R('#c8a06a'), k: 3 });
+      deco(m, wood, L * 0.06, 0, b.z0 + 4, L * 0.84, W, b.belt - 2, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+      deco(m, lite, L * 0.06, 0, b.belt - 2, L * 0.84, W, b.belt - 1, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+    }
+    deco(m, M.seam, 0, 0, b.z0 + 4, 2, W, s.roof - 3, (x, y, z, vv, side) => side === 'x' && Math.abs(z - (b.belt + 1)) < 0.5);   // the tailgate's line
+  }
+  if (type === 'minivan') {
+    // a people carrier: one box from the short nose back, the sliding door's rail along the side, roof rails, a wiper's
+    // worth of glass at the back
+    deco(m, M.seam, L * 0.18, 0, b.belt - 3, L * 0.62, W, b.belt - 2, (x, y, z, vv, side) => side === 'y');
+    for (const y of [cy - b.hw0 + 6, cy + b.hw0 - 7]) m.box(L * 0.14, y, s.roof, L * 0.7, y + 1, s.roof + 2, M.trim);
+    if (v & 2) deco(m, M.dark, 0, 0, b.z0 + 2, L, W, b.z0 + 6, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+    A.seat = [L * 0.7, cy - W * 0.19, b.belt + 3];
+  }
+  if (type === 'roadster') {
+    // a little two-seater with the top off: two buckets low behind a raked screen, a hoop behind each head, the lid of
+    // the folded top, a stripe over it on some, wire wheels' bright rims
+    const seat = cockpit(m, M, b, L * 0.3, L * 0.56, 8, M.seat);
+    seat(L * 0.33, L * 0.1, 2);
+    m.box(L * 0.54, cy - b.hw0 + 3, 12, L * 0.56, cy + b.hw0 - 3, 16, M.dark);
+    m.cyl('x', 0, cy - 7, 16, 2.6, L * 0.52, L * 0.53, M.trim, 1.6, 0);
+    for (let z = b.belt; z < b.belt + 7; z++) { const x = L * 0.575 - (z - b.belt) * 0.6; m.box(x, 5, z, x + 1, W - 5, z + 1, z > b.belt + 5.5 ? M.chrome : M.glass); }
+    for (const y of [cy - 9, cy + 5]) { m.box(L * 0.29, y, b.belt, L * 0.3, y + 4, b.belt + 6, M.chrome); m.box(L * 0.29, y, b.belt + 5, L * 0.31, y + 4, b.belt + 6, M.chrome); }
+    m.ell(L * 0.24, cy, b.belt + 0.5, L * 0.045, b.hw0 - 4, 1.6, M.dark);
+    if (v & 1) deco(m, M.white, 0, 0, 0, L, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body && Math.abs(y - cy) < 2.2);
+    pipes([cy + 5]);
+    A.seat = [L * 0.4, cy - W * 0.17, 11];
+  }
+  if (type === 'rally') {
+    // a stage car: white with its colours in a slash down each side and a number on the door, a wing on struts, a
+    // scoop on the roof, four lamps in a pod on the bonnet, mud flaps behind tall knobbly wheels
+    const alt = v & 1 ? M.stripeRed : M.stripeBlue, flap = M.dark;
+    deco(m, alt, 0, 0, b.z0 + 2, L, W, b.belt, (x, y, z, vv, side) => side === 'y' && vv === M.body && Math.abs((x - L * 0.2) - (z - b.z0) * 1.6) < 7);
+    deco(m, v & 2 ? M.stripeYellow : M.stripeRed, 0, 0, b.z0 + 2, L, W, b.belt, (x, y, z, vv, side) => side === 'y' && vv === M.body && Math.abs((x - L * 0.2) - (z - b.z0) * 1.6 - 10) < 2);
+    deco(m, M.white, L * 0.4, 0, b.z0 + 5, L * 0.56, W, b.belt - 1, (x, y, z, vv, side) => side === 'y' && (x - L * 0.48) ** 2 + (z - (b.z0 + b.belt + 4) / 2) ** 2 < 22);   // the door's roundel
+    deco(m, M.black, L * 0.45, 0, b.z0 + 7, L * 0.51, W, b.belt - 3, (x, y, z, vv, side) => side === 'y' && Math.abs(x - L * 0.48) < 1);                                       // its number
+    for (const y of [cy - 11, cy + 9]) m.box(L * 0.03, y, s.roof - 6, L * 0.05, y + 2, s.roof, M.dark);
+    m.box(L * 0.01, 7, s.roof, L * 0.08, W - 7, s.roof + 1.5, alt);
+    m.box(L * 0.5, cy - 4, s.roof, L * 0.6, cy + 4, s.roof + 2.5, M.dark);
+    for (const y of [cy - 9, cy - 4, cy + 1, cy + 6]) { m.box(L * 0.86, y, s.nose + 1, L * 0.89, y + 3, s.nose + 4, M.chrome); A.head.push([L * 0.89, y + 1.5, s.nose + 2.5]); }
+    for (const wx of b.wx) for (const y of [1, W - 3]) m.box(wx - b.wr - 3, y, 1, wx - b.wr - 1.5, y + 2, b.z0 + 4, flap);
+    pipes([cy + 6], 5);
+  }
+  if (type === 'monster') {
+    // a pickup lifted over tractor tyres: the bed cut out behind the cab, a bar of lamps over it, running boards on
+    // drop links, flames licking back from the nose on some, a bull bar
+    cutBed(m, M, b, 0, L * 0.44, 20);
+    A.bed = 20;
+    thirdBrake(m, M, b, s.cab[0] + 0.005, s.roof);
+    for (const y of [4, W - 6]) m.box(L * 0.43, y, b.belt, L * 0.45, y + 2, s.roof + 5, M.trim);
+    m.box(L * 0.43, 4, s.roof + 3, L * 0.45, W - 4, s.roof + 5, M.trim);
+    for (const y of [9, 19, W - 22, W - 12]) { m.box(L * 0.45, y, s.roof + 5, L * 0.47, y + 3, s.roof + 8, M.chrome); A.head.push([L * 0.47, y + 1.5, s.roof + 6.5]); }
+    for (const y of [0, W - 2]) m.box(L * 0.34, y, b.z0 - 4, L * 0.7, y + 2, b.z0 - 2.5, M.chrome);
+    m.box(L - 2, 8, b.z0 + 1, L + 1, W - 8, b.z0 + 3, M.chrome); for (const y of [12, W - 14]) m.box(L - 1, y, b.z0 + 1, L + 1, y + 2, b.belt - 6, M.chrome);
+    if (!(v & 4)) deco(m, (x, y, z) => (z > b.belt - 8 + Math.sin(x * 0.7) * 2.5 ? M.stripeYellow : M.stripeRed), L * 0.56, 0, b.z0 + 3, L * 0.98, W, b.belt - 1, (x, y, z, vv, side) => side === 'y' && vv === M.body && z > b.belt - 12 + Math.sin(x * 0.9 + y) * 3 - (L * 0.98 - x) * 0.32);
+    deco(m, M.seam, 1.5, 0, b.z0 + 4, 2.5, W, b.belt, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < b.hw0 - 3);
+    (o.cargo || []).forEach((t, i) => crateOn(m, 8 + (i % 3) * 13, 8 + Math.floor(i / 3) * 16, 21, t, M));
+    A.seat = [L * 0.6, cy - W * 0.18, b.belt + 3];
+  }
+  if (type === 'camper') {
+    // a camper van: its paint below and cream above, a pop-top on the roof with a vent, the awning rolled along the kerb
+    // side, a band at the waist, the spare on the back door, curtains in the windows
+    const cream = m.mat({ ramp: R('#ece4cc'), k: 3 }), curtain = m.mat({ ramp: R('#d8a050'), k: 3 });
+    deco(m, cream, 0, 0, 30, L, W, m.h, (x, y, z, vv) => vv === M.body);
+    deco(m, M.white, 0, 0, 28, L * 0.9, W, 30, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+    shell(m, { x0: L * 0.14, x1: L * 0.68, y0: 6, y1: W - 6, z0: s.roof, z1: s.roof + 7, r: 4, rz: 3, mat: cream });
+    m.box(L * 0.36, cy - 4, s.roof + 7, L * 0.46, cy + 4, s.roof + 9, M.steel);
+    m.cyl('x', 0, W - 2.5, s.roof - 1, 2.5, L * 0.16, L * 0.66, M.awn || M.stripeRed);
+    deco(m, curtain, 20, 0, 39, 72, W, 42, (x, y, z, vv, side) => side === 'y' && vv === M.glass);
+    m.cyl('x', 0, cy, 22, 8, -2, 3, M.tyre, 4.5, M.rim);
+    A.seat = [L * 0.76, cy - W * 0.2, 28];
+  }
+  if (type === 'buggy') {
+    // a dune buggy: a little tub on fat tyres, two buckets, a cage of bars over them with lamps on its front, the
+    // engine bare at the back with its pipes up
+    const seat = cockpit(m, M, b, L * 0.3, L * 0.6, 9, M.seat);
+    seat(L * 0.36, L * 0.11, 2);
+    m.box(L * 0.58, cy - b.hw0 + 3, 12, L * 0.6, cy + b.hw0 - 3, 17, M.dark);
+    m.cyl('x', 0, cy - 8, 18, 2.6, L * 0.56, L * 0.57, M.trim, 1.6, 0);
+    const z1 = b.belt + 16, xa = L * 0.3, xb = L * 0.62;
+    for (const y of [5, W - 7]) { m.box(xa, y, b.belt, xa + 2, y + 2, z1, M.trim); m.box(xb, y, b.belt, xb + 2, y + 2, z1 - 3, M.trim); m.box(xa, y, z1 - 2, xb + 2, y + 2, z1, M.trim); }
+    m.box(xa, 5, z1 - 2, xa + 2, W - 5, z1, M.trim); m.box(xb, 5, z1 - 5, xb + 2, W - 5, z1 - 3, M.trim);
+    for (const y of [10, W - 13]) { m.box(xb + 2, y, z1 - 5, xb + 4, y + 3, z1 - 2, M.chrome); A.head.push([xb + 4, y + 1.5, z1 - 3.5]); }
+    m.box(L * 0.05, cy - 8, b.belt - 2, L * 0.24, cy + 8, b.belt + 5, M.steel);
+    m.box(L * 0.08, cy - 6, b.belt + 5, L * 0.2, cy + 6, b.belt + 7, M.dark);
+    for (const y of [cy - 10, cy + 8]) m.box(L * 0.04, y, b.belt - 2, L * 0.06, y + 2, b.belt + 12, M.chrome);
+    A.seat = [L * 0.44, cy - W * 0.19, 13];
   }
 }
 
@@ -324,7 +477,8 @@ function boat(type, m, M, A, V, o) {
 }
 
 addModels({
-  dims: DIMS, tall: TALL, paint: PAINT, civil: ['convertible', 'lowrider', 'muscle', 'hothatch', 'jeep', 'movingvan', 'sailboat', 'pontoon', 'cabincruiser', 'rib', 'trawler', 'semi'],
+  dims: DIMS, tall: TALL, paint: PAINT, civil: ['convertible', 'lowrider', 'muscle', 'hothatch', 'jeep', 'movingvan', 'sailboat', 'pontoon', 'cabincruiser', 'rib', 'trawler', 'semi',
+    'coupe', 'supercar', 'luxsedan', 'wagon', 'minivan', 'roadster', 'monster', 'camper', 'buggy'],   // (the rally car keeps its white: the colours are its livery)
   build(type, m, M, A, V, o) {
     if (BODY[type]) car(type, m, M, A, V, o);
     else if (type === 'movingvan') movingVan(m, M, A, o);
