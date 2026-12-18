@@ -545,11 +545,17 @@ SHOPS.market.sells.push(...GARDEN_PRODUCE);
 // A shop must never sell an item for less than some place buys it back for: the fruit stand sold apples at $4 for 3 and
 // the corner stores paid $5 each - a script made ~$350k an hour. Every item a shop sells costs at least a quarter more per
 // piece than the best price anywhere pays for it (picking your own fruit, hunting your own meat stays the way to earn).
+// (12-17, the owner: "fix the money exploits in game (buy items and sell for more)": this pass ran before other files
+// stocked the shelves - the corner stores' grapes for the ducks at $4 a bunch, the winery paying $10 - and never saw the
+// walk-in counters' own lists (a deli's apples at $3, the fruit stand paying $5). The rule now: shopFloor, applied here
+// and again to every row of every menu as it is made (server/systems/economy.js buildMenu: noLoops) - whatever stocked it.)
+export const LOOP_MARGIN = 1.25;
+export const bestBuyback = (id) => Math.max((ITEMS[id] && ITEMS[id].sell) || 0, ...Object.values(SHOPS).map((s) => (s && s.sellPrice && s.sellPrice[id]) || 0));
+export const shopFloor = (id, qty = 1) => Math.ceil(Math.max(1, qty || 1) * bestBuyback(id) * LOOP_MARGIN);
 {
-  const bestBuyback = (id) => Math.max((ITEMS[id] && ITEMS[id].sell) || 0, ...Object.values(SHOPS).map((s) => (s && s.sellPrice && s.sellPrice[id]) || 0));
   for (const sh of Object.values(SHOPS)) for (const b of (sh && sh.buy) || []) {
     if (!b || b.kind !== 'item' || !(b.price > 0) || !ITEMS[b.id]) continue;
-    const floor = Math.ceil(Math.max(1, b.qty || 1) * bestBuyback(b.id) * 1.25);
+    const floor = shopFloor(b.id, b.qty);
     if (b.price < floor) b.price = floor;
   }
 }

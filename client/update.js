@@ -107,6 +107,7 @@ async function hardRefresh(v) {
   try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) r.update().catch(() => {}); } catch { /* no worker */ }
   const u = new URL(location.href);
   u.searchParams.set('fresh', bust());
+  try { sessionStorage.setItem('cla.why', 'update'); } catch { }
   location.replace(u.href);
 }
 

@@ -227,7 +227,10 @@ function inLine(m) {
   b.onclick = () => { const w = S.ws; S.refusedWhy = 'You left the line.'; refusedAtDoor(4018); try { w && w.close(); } catch { /* closed */ } };
   st.append(' ', b);
 }
+// why the title came back mid-game (12-17): told at the next welcome - /stats titleWhy
+function titleWhy(c) { if (!S.playing && !S.lostAt) return; try { sessionStorage.setItem('cla.why', `${c}${document.hidden ? '-bg' : ''}`); } catch { } }
 function refusedAtDoor(code) {
+  titleWhy(`door${code}`);
   clearTimeout(S.reconnectT); resumeMark(0);
   S.ws = null; S.welcomed = false; S.refused = code;
   reconnecting(false);
@@ -332,6 +335,7 @@ function loggedOff(sum) {
   $('play').disabled = false;
 }
 function idleOut() {
+  titleWhy('idle');
   S.idledOut = true; resumeMark(0);
   S.welcomed = false; S.ws = null; S.playing = false;
   clearTimeout(S.reconnectT);
@@ -348,6 +352,7 @@ function idleOut() {
 // 4000). This page stops here - no retrying, which took the character back every few seconds while the other was played
 // (the owner, 11-15) - and PLAY HERE takes it over in turn. connectFailed off: coming back into view doesn't either.
 function takenOver() {
+  titleWhy('taken');
   clearTimeout(S.reconnectT); resumeMark(0);
   S.ws = null; S.welcomed = false; S.connectFailed = false; S.refusedWhy = null; S.lostAt = 0;
   reconnecting(false);
@@ -370,6 +375,7 @@ function scheduleReconnect(why, toTitle = false) {
   const updating = (S.updatingUntil || 0) > performance.now();   // (the server said it was restarting for an update: it's a few minutes, not lost)
   if (!toTitle && S.playing && S.everConnected && (updating || performance.now() - S.lostAt < RECONNECT_IN_GAME_MS)) reconnecting(true, updating);
   else {
+    if (S.playing && S.everConnected) titleWhy(updating ? 'updating' : toTitle ? 'lost-told' : 'lost');
     reconnecting(false);
     $('title').classList.remove('hidden');
     $('hud').classList.add('hidden');
@@ -441,6 +447,7 @@ function onText(m) {
   switch (m.t) {
     case 'welcome':
       loadMark('welcome');
+      try { const c = sessionStorage.getItem('cla.why'); if (c) { sessionStorage.removeItem('cla.why'); send({ t: 'titlewhy', c }); } } catch { }
       if (m.practice) practiceWorld(m);   // (offline practice: its worker's city - never the server's world, so not worldChanged's)
       else if (worldChanged(m)) break;   // (the server runs another world than the one this page asked its city worker for)
       else if (holdForCity(m)) break;   // (the city is still being built: this and what follows wait for it)
@@ -1245,6 +1252,7 @@ function onEvent(ev) {
 // new one. GitHub Pages can lag the game server by a minute or two: if the reload still brings the
 // old build, say so and try again shortly instead of reloading in a loop.
 function outdatedBuild(sig) {
+  titleWhy('build');
   // say so on the title screen too (it used to sit on "Connecting..." while the versions differed)
   $('t-status').textContent = 'The server and this page are on different versions (an update is rolling out) - retrying shortly...';
   $('play').disabled = true;
@@ -1436,7 +1444,7 @@ function windowNotServers(m) {
   if (!(m.build && String(m.build) === myBuild().v)) { if (S.updating) $('play').disabled = true; else outdatedBuild(m.sig); return true; }
   let tried = null;
   try { tried = sessionStorage.getItem('cla.reload3'); sessionStorage.setItem('cla.reload3', m.sig); } catch { /* blocked */ }
-  if (tried !== m.sig) { drop.then(() => location.reload()); return true; }
+  if (tried !== m.sig) { titleWhy('worldsig'); drop.then(() => location.reload()); return true; }
   send({ t: 'diag', what: `world v3 index signature ${S.win.sig} vs server ${m.sig}` });
   return false;
 }
@@ -2972,6 +2980,7 @@ function graphicsLost(why) {
   if (!away) stepDown();
   try { sessionStorage.setItem('cla.gfxLost', JSON.stringify({ why, q, at: now, n, away })); } catch { /* blocked */ }
   if (S.playing) resumeMark(1);
+  titleWhy(`gfx-${why}`);
   if (S.hud) S.hud.toast(away ? 'Getting the picture back...' : 'Graphics memory ran out - reloading with lighter graphics...', 'warn');
   setTimeout(() => location.reload(), away ? 300 : 1200);
 }

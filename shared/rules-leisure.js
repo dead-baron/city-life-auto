@@ -7,7 +7,7 @@
 // the town ponds' tame ducks and geese within reach px of you; the nearest few (up to `ducks`) paddle over and eat it.
 // Each feed is worth sam Samaritan points, up to dayCap a day (the real day, UTC) - after that they still eat, for
 // nothing; gapS s between feeds (they're still eating). price: what a bunch costs at the counters
-export const DUCKS = { reach: 150, ducks: 4, sam: 3, dayCap: 15, gapS: 10, price: 8 };
+export const DUCKS = { reach: 150, ducks: 4, sam: 3, dayCap: 15, gapS: 10, price: 25 };   // (price: two bunches of grapes - 12-17, was 8: the winery pays $10 a bunch, so $4 bunches were a money loop)
 
 // Fireworks (server/systems/fireworks.js; the shows: shared/leisure.js fwShow): bought at a corner store or a gas
 // station (prices), set down at your feet from the bag and lit - fuseS s of fuse, then the show. They hurt nobody and
