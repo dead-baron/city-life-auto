@@ -124,6 +124,10 @@ export function onVisible(st) {
   if (!st.ws) return st.connectFailed ? 'connect' : 'none';
   return st.ws.readyState === 1 ? 'probe' : 'none';
 }
+// a page out of view that was in the game doesn't reconnect by itself: it waits to be looked at (onVisible). A tab asleep
+// in the background reconnecting took the character from the page being played - the newest connection wins - and that
+// page fell to the title ("Playing in another tab"; the owner 12-16, "Game keeps showing title on screen randomly")
+export const waitForView = (st, hidden) => !!(hidden && st.everConnected && !st.practice);
 // the retry timer's wait: longer in the background, none just after coming back into view
 export function retryDelay(backoffMs, hidden, sinceVisibleMs) {
   if (hidden) return Math.max(backoffMs, 5000);

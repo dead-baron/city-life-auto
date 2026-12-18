@@ -42,7 +42,7 @@ const loadFtue = () => (ftP ||= import('./ftue.js').then((m) => {
 }).catch((e) => { ftP = null; console.warn('[ftue]', e); throw e; }));
 import { initAudio, preloadAudio, sfx, soundEvent, soundFrame, soundSettingsUi, soundStatus, soundOn, hushFor } from './audio.js';
 let drawStarView = null;   // (the observatory's eyepiece view, client/stargaze.js: loaded the first time you look through it)
-import { noteServerBuild, myBuild, onVisible, retryDelay, holdFrame, PROBE_MS } from './update.js';
+import { noteServerBuild, myBuild, onVisible, retryDelay, waitForView, holdFrame, PROBE_MS } from './update.js';
 import { drawCrossing, drawBoardingCue, drawTunnel, portalCovers, drawOnStairs } from './render/trains.js';
 import { NPC_CRITICAL, AIR_UP } from '../shared/rules-page.js';
 import { bonusOf } from '../shared/skills.js';
@@ -387,6 +387,8 @@ function scheduleReconnect(why, toTitle = false) {
       : `The online city isn't reachable right now - it may be updating (a few minutes). Retrying every few seconds.${PRACTICE_ON ? ' Try PRACTICE OFFLINE below.' : ''}`;
   }
   clearTimeout(S.reconnectT);
+  // (out of view: waits to be looked at - update.js waitForView)
+  if (waitForView(S, document.hidden)) { S.reconnectIn = Math.min(15000, S.reconnectIn * 1.6); return; }
   S.reconnectT = setTimeout(connect, retryDelay(S.reconnectIn, document.hidden, performance.now() - (S.visibleAt ?? -1e9)));
   S.reconnectIn = Math.min(15000, S.reconnectIn * 1.6);
 }
