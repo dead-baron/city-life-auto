@@ -162,7 +162,7 @@ export function finishPlan(G, routes, signs = []) {
     r.manholes = r.manholes.map((m) => {
       const e = G.byId.get(m.e), nm = (e && e.name) || '';
       if (!at.has(nm)) { at.set(nm, names.length); names.push(nm); }
-      return { x: m.x, y: m.y, s: at.get(nm) };
+      return m.g ? { x: m.x, y: m.y, s: at.get(nm), g: 1 } : { x: m.x, y: m.y, s: at.get(nm) };   // (g: an alley's grate, 12-18)
     });
   }
   return { routes, names, signs };

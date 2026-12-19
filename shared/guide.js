@@ -89,9 +89,9 @@ function sewersNote(map) {
   const down = 'Stand on a manhole cover over a tunnel and [[action]] lifts it - down the ladder to a walkway either side of the stream, a ladder back up under every cover along it';
   const dark = 'It\'s dark down there - [[light]] switches your light on. The street can\'t see you, so it is a way to slip a chase; but officers on foot who saw you go down come in after you, and your wanted level holds until you\'re back up top and out of sight.';
   if (!main || R.length < 3) return `A few streets have a sewer under them. ${down}. ${dark}`;
-  const net = R.filter((r) => r.net === main.net), covers = net.reduce((n, r) => n + r.manholes.length, 0);
-  const places = [...new Set(net.filter((r) => r !== main && !r.out && r.name).map((r) => `the ${r.name}`))];
-  const where = `Under the streets round ${main.door.name} the sewers are one network: from the station's street${places.length ? ` to ${andList(places)}` : ''}${out ? ', and down to an outfall on the beach' : ''} - ${covers} manhole covers lead down to it.`;
+  const net = R.filter((r) => r.net === main.net), grates = R.filter((r) => r.grate).length, covers = net.reduce((n, r) => n + r.manholes.filter((c) => !c.g).length, 0);
+  const places = [...new Set(net.filter((r) => r !== main && !r.out && !r.grate && r.name).map((r) => `the ${r.name}`))];
+  const where = `Under the streets round ${main.door.name} the sewers are one network: from the station's street${places.length ? ` to ${andList(places)}` : ''}${out ? ', and down to an outfall on the beach' : ''} - ${covers} manhole covers lead down to it${grates ? `, and an iron grate in ${grates === 1 ? 'one alley' : `${grates} alleys`} off the streets` : ''}.`;
   const ways = `Words painted on the walkways say where a tunnel leads, and each ladder tells you the street it comes up on. A service door under the station's street opens into ${main.door.name}${out ? '; at the outfall you walk out onto the sand, and back in by its stone arch' : ''}.`;
   const mine = drain ? ` Out at ${drain.name}, the drain under its main street ends in a grate you can squeeze through into ${drain.cave.name}'s cave - and back.` : '';
   return `${where} ${down}. ${ways}${mine} ${dark}`;

@@ -25,6 +25,7 @@ export const SEWERS3 = {
   drain: { near: 3500, clear: 1750, most: 7000, covers: 3 },   // (near: a junction this close to the mine's mouth; clear: but this far to one side of it - the cave's own rock; most: px of street)
   sign: { along: 96, off: 36, every: 1700, slide: 32, tries: 12 },
   cells: { tunnel: 52, stream: 15, shaft: 26 },   // (px, as shared/underground.js carves them: SEWER_HW, STREAM_HW, a shaft's disc - test/world3sewers.test.js holds the two together)
+  grate: { near: 2400, min: 140, clear: 260, apart: 1800, most: 8 },   // (an alley's grate: its middle within near px of a tunnel - the city's alleys run a block or two off the covered streets - and at least min off it, clear px from every cover, apart from the next grate; at most `most`)
 };
 const WATER = (t) => t === T.WATER || t === T.DEEP;
 const up = (s) => String(s || '').toUpperCase();
@@ -144,12 +145,41 @@ export function buildSewers3(m, H3) {
     toward(c, c.cave.x, c.cave.y, c.cave.name);
     out.drains++;
   }
+  // the alley grates (the owner, 12-14 22:30: "pop into a manhole or through a grate in an alley"; his word for this
+  // world update, 12-18): an alley running near the network gets an iron grate in the middle of its paving and a
+  // tunnel of its own on to the nearest one - a way in and out off the street. A grate is a cover of its own route ({ g: 1 }:
+  // the ground bake draws a grate, not a lid; server/systems/underground.js says so); the closest alleys first.
+  out.grates = alleyGrates(m, routes, sign);
   for (const q of wants) { const at = signAt(routes, q.P, q.along); if (at) signs.push({ x: at.x, y: at.y, a: at.a, t: q.t }); }
   m.sewers = finishPlan(G, routes, signs);
   out.routes = routes.length;
   for (const r of routes) { out.manholes += r.manholes.length; for (let i = 1; i < r.pts.length; i++) out.px += len(r.pts[i].x - r.pts[i - 1].x, r.pts[i].y - r.pts[i - 1].y); }
   out.px = Math.round(out.px);
   return out;
+}
+
+// the alley grates: { routes they reach, grates } (see buildSewers3)
+function alleyGrates(m, routes, sign) {
+  const A = SEWERS3.grate, cands = [], net = routes.slice();
+  for (const e of m.edges || []) {
+    if (e.kind !== 'alley' || e.lvl !== 0 || !e.pts || e.pts.length < 2) continue;
+    const a = e.pts[0], b = e.pts[e.pts.length - 1], x = Math.round((a.x + b.x) / 2), y = Math.round((a.y + b.y) / 2);
+    let best = null;
+    for (const r of net) { const q = nearestOn(r.pts, x, y); if (!best || q.d < best.q.d) best = { r, q }; }
+    if (!best || best.q.d < A.min || best.q.d > A.near) continue;
+    if (net.some((r) => r.manholes.some((c) => len(c.x - x, c.y - y) < A.clear) || (r.out && len(r.out.mx - x, r.out.my - y) < A.apart) || (r.door && len(r.door.x - x, r.door.y - y) < A.apart))) continue;   // (and well away from the outfall and the station's door: one way in at a place)
+    cands.push({ e, x, y, ...best });
+  }
+  cands.sort((p, q) => p.q.d - q.q.d || p.x - q.x || p.y - q.y);
+  const took = [];
+  for (const c of cands) {
+    if (took.length >= A.most || took.some((t) => len(t.x - c.x, t.y - c.y) < A.apart)) continue;
+    took.push(c);
+    const pts = [{ x: c.x, y: c.y }, { x: Math.round(c.q.x), y: Math.round(c.q.y) }];
+    routes.push({ pts, manholes: [{ x: c.x, y: c.y, e: c.e.id, g: 1 }], edges: [], net: c.r.net || 0, name: c.r.name, grate: 1 });
+    sign([...pts].reverse(), 'TO THE ALLEY', 40);
+  }
+  return took.length;
 }
 
 // Where a sign goes: `along` px down P, to one side of the tunnel's middle, on a walkway - the cell it falls in is one

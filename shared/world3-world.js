@@ -377,6 +377,7 @@ export function worldOpts(asked) {
       if (city) m.world3.fenceGaps = fenceGaps3(m);   // (then: the fences people can't walk through - shared/fences.js - leave every door, gate and path open: world3-fencegaps.js)
       if (city) m.world3.fenceExits = fenceExits3(m);   // (and every fenced place people go into - a court, a pitch, a dog run, a garden, a pier - a way out on two sides, near the corners: world3-fenceexits.js)
       if (city) m.world3.sightlines = sightlines3(m);   // (no tree's crown over a door, a standing sign, a chess table, an ATM, a bus stop - the owner, 11-06: world3-greens.js)
+      m.world3.redwoodThin2 = thinRedwoods3(m, H3);   // (once more, last of all the props' passes - the hollows, the falls' views, the root caves, the footbridges move or swap a trunk: the eight that stood behind another again, 12-05; the owner's word for this world update 12-18)
       lotPoisLast(m);   // (last: Southside's lot shops' POIs at the end of the list, so no other place's number moves - world3-lots.js)
       if (H3 && city) m.world3.parkWest = parkWest3(m, H3);   // (then: the city's arrival by Greenfield Park - its used lot, its alley, its shops - all at the ends of the lists: world3-firstcars.js)
       m.world3.arrivals = arrivalLines3(m, H3);   // (last: the new players' arrival lines beside four stations, on ground nothing else uses - world3-arrivals.js)

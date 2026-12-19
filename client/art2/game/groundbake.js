@@ -1596,6 +1596,13 @@ function covers(C, G) {
       });
     }
   }
+  // the alleys' iron grates over the sewers (the plan's covers marked g - shared/world3-sewers.js alleyGrates, 12-18):
+  // a frame, its bars across, the dark between them
+  const R = M.sewers && M.sewers.routes;
+  if (R) for (const r of R) for (const g of r.manholes) if (g.g) rect(C, g.x, g.y, 1, 0, 9, 6, (gi, u, w, gx, gy) => {
+    const frame = Math.abs(u) > 7 || Math.abs(w) > 4;
+    setC(G, gi, frame ? sd(MAT.metalDark, 0.72, gx, gy, 0.2) : (Math.floor((u + 9) / 2) & 1) ? sd(MAT.metalDark, 0.5, gx, gy, 0.2) : MAT.metalDark[0]);   // (the rim light, the bars, the dark below)
+  });
 }
 function propsNear(C, pad) {
   if (C._props && C._props.pad >= pad) return C._props.list;
