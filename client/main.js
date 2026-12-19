@@ -4381,7 +4381,7 @@ function tickInterior() {
   const w = Math.round(innerWidth), h = Math.round(innerHeight);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const meEnt = S.ents.get(S.myPedId);
-  drawInterior(cv, kind, meEnt && meEnt.d ? meEnt.d.app : {}, now / 1000);
+  drawInterior(cv, kind, meEnt && meEnt.d ? meEnt.d.app : {}, now / 1000, S.me);
   $('int-open').classList.toggle('hidden', !!(S.hud && S.hud.menuOpen));
 }
 $('int-open').onclick = () => send({ t: 'interior' });

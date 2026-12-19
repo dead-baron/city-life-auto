@@ -3,16 +3,11 @@
 // (server custody.js; the bail and the time left are on the jail panel over it). Pure client art -
 // what you can do in there comes from the server.
 import { pedSprite, PED_BOX } from './render/sprites.js';
-import { weaponIcon } from './render/peds.js';
-import { POLICE_ARMORY } from '../shared/rules-page.js';
-import { WEAPONS } from '../shared/items.js';
 import { atlas } from './render/sprites.js';
 import { INTERIOR_RECTS } from '../shared/interior-art.js';
 
 const UNIFORM = { t: 6, tc: '#1d2a5a', tc2: '#f2c21b', l: '#1d2a5a', ht: 1, htc: '#1d2a5a' };
-const SHORT = { service: 'PISTOL', prifle: 'RIFLE', psniper: 'MARKSMAN', passault: 'ASSAULT', pshotgun: 'SHOTGUN' };
-const icons = new Map();
-const icon = (i) => { if (!icons.has(i)) icons.set(i, weaponIcon(i)); return icons.get(i); };
+let armoryArt = null;
 
 function floor(g, x, y, w, h, a, b, s = 24) {
   for (let yy = 0; yy < h; yy += s) for (let xx = 0; xx < w; xx += s) {
@@ -68,35 +63,6 @@ function lobby(g, x, y, w, h, me, t) {
   person(g, me, x + w / 2, y + h * 0.42, -Math.PI / 2);
 }
 
-function armory(g, x, y, w, h, me, t) {
-  floor(g, x, y, w, h, '#4c5260', '#454b58', 32);
-  walls(g, x, y, w, h, '#1a1d24');
-  // weapon racks along the top wall, one per department weapon
-  const n = POLICE_ARMORY.length;
-  for (let k = 0; k < n; k++) {
-    const id = POLICE_ARMORY[k];
-    const rx = x + 24 + k * ((w - 48) / n), rw = (w - 48) / n - 10;
-    g.fillStyle = '#2a2d36'; g.fillRect(rx, y + 8, rw, 70);
-    g.fillStyle = '#5a5f6c'; g.fillRect(rx, y + 8, rw, 4);
-    const ic = icon(WEAPONS[id].i);
-    const s = Math.min((rw - 16) / Math.max(ic.width, 1), 50 / Math.max(ic.height, 1));
-    g.imageSmoothingEnabled = false;
-    g.drawImage(ic, rx + rw / 2 - ic.width * s / 2, y + 40 - ic.height * s / 2, ic.width * s, ic.height * s);
-    label(g, SHORT[id] || id.toUpperCase(), rx + rw / 2, y + 90, '#cfd6e6', rw < 110 ? 9 : 11);
-  }
-  // lockers and an ammo crate
-  for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#36506e' : '#3d5a7a'; g.fillRect(x + 10, y + 120 + k * 34, 30, 30); g.fillStyle = '#9fb7d0'; g.fillRect(x + 32, y + 130 + k * 34, 3, 8); }
-  g.fillStyle = '#4a5a2a'; g.fillRect(x + w * 0.42, y + h * 0.6, 70, 40); label(g, 'AMMO', x + w * 0.42 + 35, y + h * 0.6 + 20, '#f2c21b', 11);
-  // the back door to the motor pool: locked until you're kitted out
-  const lit = Math.floor(t * 2) % 2;
-  g.fillStyle = '#5a5f6c'; g.fillRect(x + w - 10, y + h * 0.55, 10, 70);
-  g.fillStyle = lit ? '#30ff60' : '#107a30'; g.fillRect(x + w - 18, y + h * 0.55 - 10, 7, 7);
-  label(g, 'MOTOR POOL ▶', x + w - 64, y + h * 0.55 + 35, '#9fffb0', 11);
-  g.fillStyle = '#20232b'; g.fillRect(x + w / 2 - 40, y + h, 80, 10);
-  label(g, '🔒 LOBBY', x + w / 2, y + h - 12, '#ffb0b0', 11);
-  person(g, me, x + w / 2 + 40, y + h * 0.5, -Math.PI / 2);
-}
-
 // A holding cell seen from above: concrete, a steel bench with you sitting on it, a steel toilet and basin, a high
 // barred window throwing a patch of light, the bars and the door along the front, and the corridor beyond with a
 // guard's desk under a flickering strip light.
@@ -133,7 +99,7 @@ function cell(g, x, y, w, h, me, t) {
   person(g, { ...me, ...UNIFORM, h: '#2a1a10' }, x + w - 90, dy + 44, -Math.PI / 2);
 }
 
-export function drawInterior(cv, kind, me, t) {
+export function drawInterior(cv, kind, me, t, st) {
   const g = cv.getContext('2d');
   const W = cv.width, H = cv.height;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -144,10 +110,16 @@ export function drawInterior(cv, kind, me, t) {
   const x = wide ? W - rw - Math.max(30, W * 0.06) : (W - rw) / 2;
   const y = wide ? (H - rh) / 2 : H - rh - 20;
   if (kind === 'jail') { cell(g, x, y, rw, rh, me, t); return; }
-  // the concept painting of the station's front desk / armory cage when it has loaded
-  const art = atlas.interiors && INTERIOR_RECTS[kind === 'armory' ? 'armory' : 'policedesk'];
+  // the armory: drawn at the game's pixel (client/armoryart.js, loaded the first time you walk in; 12-18)
+  if (kind === 'armory') {
+    if (!armoryArt) { armoryArt = 1; import('./armoryart.js').then((m) => { armoryArt = m; }); }
+    if (armoryArt.drawArmory) { const r = armoryArt.drawArmory(g, x, y, rw, rh, st, t); const lit = Math.floor(t * 2) % 2; label(g, 'MOTOR POOL ▶', r.x + r.w - 60, r.y + r.h + 16, lit ? '#9fffb0' : '#6fcf80', 12); }
+    return;
+  }
+  // the concept painting of the station's front desk when it has loaded
+  const art = atlas.interiors && INTERIOR_RECTS.policedesk;
   if (art) { painted(g, art, x, y, rw, rh, kind, t); return; }
-  if (kind === 'armory') armory(g, x, y, rw, rh, me, t); else lobby(g, x, y, rw, rh, me, t);
+  lobby(g, x, y, rw, rh, me, t);
 }
 
 // The painting fitted into the room box (letterboxed, crisp), with the room's name and the
@@ -160,13 +132,7 @@ function painted(g, [sx, sy, sw, sh], x, y, w, h, kind, t) {
   g.drawImage(atlas.interiors, sx, sy, sw, sh, dx, dy, dw, dh);
   g.imageSmoothingEnabled = true;
   const lit = Math.floor(t * 2) % 2;
-  if (kind === 'armory') {
-    label(g, 'HQ ARMORY', dx + dw / 2, dy - 18, '#f2c21b', 14);
-    g.fillStyle = lit ? '#30ff60' : '#107a30'; g.fillRect(dx + dw - 14, dy + dh / 2 - 4, 8, 8);
-    label(g, 'MOTOR POOL ▶', dx + dw - 60, dy + dh + 18, '#9fffb0', 12);
-  } else {
-    label(g, 'FRONT DESK', dx + dw / 2, dy - 18, '#f2c21b', 14);
-    g.fillStyle = lit ? '#ff3030' : '#801010'; g.fillRect(dx + dw + 2, dy + dh * 0.25, 6, 6);
-    label(g, 'ARMORY ▶', dx + dw + 44, dy + dh * 0.25 + 3, '#9fb7ff', 11);
-  }
+  label(g, 'FRONT DESK', dx + dw / 2, dy - 18, '#f2c21b', 14);
+  g.fillStyle = lit ? '#ff3030' : '#801010'; g.fillRect(dx + dw + 2, dy + dh * 0.25, 6, 6);
+  label(g, 'ARMORY ▶', dx + dw + 44, dy + dh * 0.25 + 3, '#9fb7ff', 11);
 }
