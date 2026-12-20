@@ -91,7 +91,7 @@ function sewersNote(map) {
   if (!main || R.length < 3) return `A few streets have a sewer under them. ${down}. ${dark}`;
   const net = R.filter((r) => r.net === main.net), grates = R.filter((r) => r.grate).length, covers = net.reduce((n, r) => n + r.manholes.filter((c) => !c.g).length, 0);
   const places = [...new Set(net.filter((r) => r !== main && !r.out && !r.grate && r.name).map((r) => `the ${r.name}`))];
-  const where = `Under the streets round ${main.door.name} the sewers are one network: from the station's street${places.length ? ` to ${andList(places)}` : ''}${out ? ', and down to an outfall on the beach' : ''} - ${covers} manhole covers lead down to it${grates ? `, and an iron grate in ${grates === 1 ? 'one alley' : `${grates} alleys`} off the streets` : ''}.`;
+  const where = `Under the streets round ${main.door.name} the sewers are one network: from the station's street${places.length ? ` to ${andList(places)}` : ''}${out ? ', and down to an outfall on the beach' : ''} - ${covers} manhole covers lead down to it${grates ? `, and an iron grate in ${grates === 1 ? 'one alley' : `${grates} alleys`} off the streets` : ''}. The map's Sewers row shows the tunnels and every way down.`;
   const ways = `Words painted on the walkways say where a tunnel leads, and each ladder tells you the street it comes up on. A service door under the station's street opens into ${main.door.name}${out ? '; at the outfall you walk out onto the sand, and back in by its stone arch' : ''}.`;
   const mine = drain ? ` Out at ${drain.name}, the drain under its main street ends in a grate you can squeeze through into ${drain.cave.name}'s cave - and back.` : '';
   return `${where} ${down}. ${ways}${mine} ${dark}`;
