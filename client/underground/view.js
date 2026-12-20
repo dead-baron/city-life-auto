@@ -15,6 +15,7 @@
 // are still made here in the game's palette (the sewer sheets SW1-SW2 replace them).
 import { undergroundOf, C, UG, UG_AMBIENT, LANTERN, SHAFT, cellAtPx, mouthsOf } from '../../shared/underground.js';
 import { bakeCave, glowThing, lantern, shaftBeam, find, drip, roostBats, exitBeam, exitGround, A } from './caveart.js';
+import { sewerCell, sewerKit, drawWater, drawThings, lights as sewerLights, glows as sewerGlows } from './sewerart.js';   // (the sewers' own art, 12-19)
 import { drainEnd } from '../../shared/caverns.js';   // (the caverns' layout, registered with it: the page doesn't carry it till you're near one)
 import { TILE, K, PF } from '../../shared/constants.js';
 import { VEHICLE_BY_INDEX } from '../../shared/vehicles.js';
@@ -95,6 +96,7 @@ class UgView {
       const tx = cx * CT + i, ty = cy * CT + j, v = cell(tx, ty), px = i * TILE, py = j * TILE;
       const sewer = this.ugAt(tx, ty) === UG.SEWER;
       if (cave && !sewer) continue;   // (a cave's: painted whole, its docks too - caveart.js)
+      if (sewer && (v !== C.ROCK || [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([dx, dy]) => cell(tx + dx, ty + dy) !== C.ROCK)) && sewerCell(g, px, py, tx, ty, v, cell)) continue;   // (the sewers' own: sewerart.js)
       if (v === C.ROCK) {
         // rock: black deep in; a face where it meets the open (brick in the sewers, rough stone in the cave)
         let open = 0;
@@ -198,7 +200,10 @@ class UgView {
     g.setTransform(...S.worldTf);
     g.imageSmoothingEnabled = true;
     this.water(g, view, now);
+    const sew = (S.ugLayer || 0) === UG.SEWER ? (this.kit ||= sewerKit(L)) : null, sv = sew && { x0: view.x0, y0: view.y0, x1: view.x1, y1: view.y1, me: F.meEnt ? { x: F.meEnt.rx, y: F.meEnt.ry } : null };
+    if (sew) drawWater(g, sew, sv, now);
     this.dressing(g, view, now, F);
+    if (sew) drawThings(g, sew, sv, now);
     this.veins(g, view, now);
     this.subway(g, view, F);
     this.critters(g, view, now, dt, F);
@@ -220,7 +225,7 @@ class UgView {
         for (let k = 0; k < 6; k++) { const ph = (now * 1.8 + h + k / 6) % 1; g.fillStyle = `rgba(240,248,250,${0.8 * (1 - ph)})`; g.beginPath(); g.arc(tx * TILE + ((h * 13 + k * 7) % 28) + 2, ty * TILE + ph * TILE, 2 + ph * 3, 0, 6.283); g.fill(); }
         continue;
       }
-      if (v !== C.STREAM && v !== C.RIVER) continue;
+      if (v !== C.RIVER) continue;   // (a sewer's channel: sewerart.js drawWater)
       const h = hh(tx, ty, 77), ph = (now * (v === C.RIVER ? 0.45 : 0.9) + h) % 1;
       g.fillStyle = v === C.RIVER ? 'rgba(120,170,200,.16)' : 'rgba(150,160,90,.18)';
       g.fillRect(tx * TILE + ph * TILE, ty * TILE + 6 + h * 18, 7, 2);
@@ -550,6 +555,7 @@ class UgView {
     // the street light coming down the sewer grates (the day's, or the street lamps' at night)
     const day = F.sky ? 1 - (F.sky.night || 0) : 1;
     if (ug === UG.SEWER) for (const gr of L.grates || []) hole(gr.x, gr.y, 90, 0.18 + 0.55 * day);
+    if (ug === UG.SEWER && this.kit) sewerLights(this.kit, hole, view, now);   // (the lamps, the fires, what glows)
     if (ug === UG.SEWER) for (const r of L.routes) if (r.out) hole(r.out.x, r.out.y + 30, 170, 0.3 + 0.65 * day);   // (the outfall's arch: the day comes in)
     // the glowing things
     if (ug === UG.CAVE) for (const K2 of L.caves || []) { for (const gl of K2.glow) hole(gl.x, gl.y, gl.r * 1.15, gl.k * (0.95 + 0.15 * Math.sin(now * 1.3 + gl.x * 0.01)), 0.7); for (const l of K2.lanterns || []) hole(l.x, l.y - 16, LANTERN.r * (l.big ? 1.25 : 1), LANTERN.k * (0.92 + 0.08 * Math.sin(now * 9 + l.x)), 0.8); }
@@ -596,6 +602,7 @@ class UgView {
   // the glowing things' own colour, added over the dark (soft blue-green halos); the light in at the caves' mouths
   glows(g, view, now, F) {
     const L = this.L, S = this.S;
+    if ((S.ugLayer || 0) === UG.SEWER && this.kit) sewerGlows(g, this.kit, view, now);
     if ((S.ugLayer || 0) !== UG.CAVE || !L.caves || !L.caves.length) return;
     g.save();
     g.globalCompositeOperation = 'lighter';
