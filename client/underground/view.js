@@ -54,6 +54,10 @@ class UgView {
     this.rubble = [];                // where rocks came down
     this.rats = (this.L.rats || []).map((r, i) => ({ ...r, ox: r.x, oy: r.y, u: hh(i, 3) * 120 - 60, sp: 0, flee: 0, i }));
     this.drop = 0;
+    // the people in the street's own character art (ugpeople.js, 12-19) - loaded with the first frame down here; the
+    // first renderer's figures till then, and for what it doesn't draw (pets)
+    this.people = null;
+    if (this.api.pedLook) import('./ugpeople.js').then((m) => { this.people = m.createUgPeople(this.api); }, (e) => console.warn('[underground] people', e));
     // what lies outside each way out (caveart.js: the ground the floor turns to toward it)
     for (const K2 of this.L.caves || []) { const st = (K2.chambers.find((c) => c.stone) || {}).stone; for (const E of K2.exits || []) E.ground ||= exitGround(E, S.map, st); }
   }
@@ -210,7 +214,8 @@ class UgView {
     for (const v of F.vehs) this.vehicle(g, v);
     const peds = F.peds.filter((p) => !p.parent);
     peds.sort((a, b) => a.ry - b.ry);
-    for (const p of peds) if (this.api.drawPed) { g.save(); this.api.drawPed(p, F.now ?? now); g.restore(); } else this.ped(g, p, now);   // (the game's own characters and animals: main.js drawPed)
+    if (this.people) this.people.frame();
+    for (const p of peds) if (this.people && this.people.draw(g, p, F.now ?? now)) continue; else if (this.api.drawPed) { g.save(); this.api.drawPed(p, F.now ?? now); g.restore(); } else this.ped(g, p, now);   // (the game's own characters and animals: main.js drawPed)
     this.effects(g, now, dt);
     this.darkness(g, F, W, H, DPR, now);
     this.glows(g, view, now, F);
