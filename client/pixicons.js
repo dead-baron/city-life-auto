@@ -32,6 +32,7 @@ const ICONS = {
   fish: ['....kkkk...', 'k.kkbbbbkk.', 'kkbbbbbwkbk', 'kbbbbbbbbbk', 'kkbbbbbbbk.', 'k.kkbbbbk..', '....kkkk...'],
   anchor: ['....kkk....', '....kck....', '....kkk....', '.kkkkckkkk.', '.kccccccck.', '.kkkkckkkk.', 'k...kck...k', 'kck.kck.kck', '.kckkckkck.', '..kcccccck.', '...kkkkkk..'],
   plane: ['.....k.....', '....kwk....', '....kwk....', '.kkkkwkkkk.', 'kwwwwwwwwwk', '.kkkkwkkkk.', '....kwk....', '...kkwkk...', '..kwwwwwk..', '...kkkkk...'],
+  sewer: ['...kkkkk...', '..kdddddk..', '.kdgdgdgdk.', 'kdgdgdgdgdk', 'kdddddddddk', 'kdgdgdgdgdk', 'kdddddddddk', 'kdgdgdgdgdk', '.kdgdgdgdk.', '..kdddddk..', '...kkkkk...'],
   skull: ['..kkkkkkk..', '.kwwwwwwwk.', 'kwwwwwwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwkwwwwk', '.kwwwwwwwk.', '..kwkwkwk..', '..kkkkkkk..'],
   car: ['...kkkkk...', '..kbcccbk..', '.kbcccccbk.', 'kbbbbbbbbbk', 'kbybbbbbybk', 'kbbbbbbbbbk', 'kkkkkkkkkkk', '.kk.....kk.'],
   shirt: ['.kkk...kkk.', 'kuuukkkuuuk', 'kuuuuuuuuuk', 'kkkuuuuukkk', '..kuuuuuk..', '..kuuuuuk..', '..kUUUUUk..', '..kkkkkkk..'],

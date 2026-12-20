@@ -23,6 +23,7 @@ export const MAP_CATS = [
   { id: 'fun', icon: 'activity', title: 'Activities', kinds: ['ride', 'race', 'clubhouse', 'roadhouse', 'winery', 'market', 'fruitstand', 'farmstand', 'snack', 'club', 'coffee', 'bowling', 'cinema', 'arena'] },
   { id: 'baths', icon: 'activity', title: 'Bathhouses', kinds: ['bathhouse'] },   // (nat5: shared/regionpack.js lists a bathhouse's door as one)
   { id: 'gangs', icon: 'skull', title: 'Gangs', kinds: ['gang', 'smuggler', 'fence'] },
+  { id: 'sewers', icon: 'sewer', title: 'Sewers', kinds: ['sewerdoor', 'manhole', 'grate', 'outfall'] },   // (12-19: the ways down - sewerPlaces)
 ];
 // each kind's icon (client/pixicons.js)
 export const KIND_ICON = {
@@ -30,6 +31,7 @@ export const KIND_ICON = {
   clothing: 'shirt', tackle: 'fish', pawn: 'shop', fishmarket: 'fish', butcher: 'shop', lodge: 'tent', barber: 'shirt',
   jobcenter: 'jobs', warehouse: 'jobs', farm: 'farm', courthouse: 'jobs', salvage: 'services', huntcamp: 'tent', trapper: 'tent', sar: 'hospital',
   hospital: 'hospital', police: 'police', bank: 'bank', atm: 'bank', garage: 'car', paint: 'car', dealer: 'car', usedlot: 'car',
+  sewerdoor: 'sewer', manhole: 'sewer', grate: 'sewer', outfall: 'sewer',
   station: 'transit', airport: 'plane', marina: 'anchor', rental: 'anchor', charter: 'anchor',
   home: 'home', ride: 'star', race: 'car', clubhouse: 'activity', roadhouse: 'bar', winery: 'bar', market: 'shop', fruitstand: 'shop', farmstand: 'shop', snack: 'food',
   club: 'bar', coffee: 'food', gang: 'skull', smuggler: 'skull', fence: 'skull', bowling: 'activity', cinema: 'activity', bathhouse: 'activity', arena: 'star',
@@ -37,7 +39,20 @@ export const KIND_ICON = {
 // the car soccer arenas (map.arenas: not among the world's places) as places at their gates - the big map, this panel
 // and the phone's Places list them (the owner, 11-06: "Can't figure out the rocket league arena")
 export const arenaPlaces = (map) => (map.arenas || []).map((a, i) => ({ id: `arena${i}`, kind: 'arena', label: `${a.name} (car soccer)`, x: a.gate.x, y: a.gate.y }));
-export const placesOf = (map) => [...(map.places || map.pois), ...arenaPlaces(map)].filter((p) => !racePlaceHidden(map, p));   // (a hidden race's start: not listed)
+// the ways into the sewers (the map's plan, m.sewers - 12-19, the owner: "Is there a map in game that shows how to
+// access it?"): every manhole cover by its street, the alleys' grates, the outfall on the beach, the service door in
+// the subway station and the mine whose drain runs down to it
+export const sewerPlaces = (map) => {
+  const S = map.sewers, out = [];
+  for (const [i, r] of ((S && S.routes) || []).entries()) {
+    if (r.door) out.push({ id: `sw${i}d`, kind: 'sewerdoor', label: `Sewer door - ${r.door.name} subway`, x: r.door.x, y: r.door.y });
+    if (r.cave) out.push({ id: `sw${i}c`, kind: 'sewerdoor', label: `Sewer drain - ${r.cave.name} mine`, x: r.cave.mx, y: r.cave.my });
+    if (r.out) out.push({ id: `sw${i}o`, kind: 'outfall', label: 'Storm drain outfall', x: r.out.mx, y: r.out.my });
+    r.manholes.forEach((c, k) => out.push({ id: `sw${i}m${k}`, kind: c.g ? 'grate' : 'manhole', label: c.g ? 'Sewer grate - alley' : `Manhole - ${S.names[c.s] || 'street'}`, x: c.x, y: c.y }));
+  }
+  return out;
+};
+export const placesOf = (map) => [...(map.places || map.pois), ...arenaPlaces(map), ...sewerPlaces(map)].filter((p) => !racePlaceHidden(map, p));   // (a hidden race's start: not listed)
 // shown zoomed all the way out; the rest (the corner shops, the ATMs) once zoomed in
 export const MAJOR_KINDS = new Set(['jobcenter', 'hospital', 'sar', 'police', 'bank', 'gunshop', 'station', 'airport', 'garage', 'paint', 'dealer', 'clothing', 'farm', 'warehouse',
   'courthouse', 'marina', 'ride', 'race', 'clubhouse', 'roadhouse', 'gang', 'smuggler', 'winery', 'club', 'pawn', 'fence', 'salvage', 'huntcamp', 'lodge', 'bowling', 'cinema', 'bathhouse', 'arena']);

@@ -212,6 +212,16 @@ class WorldMap {
         }
       }
     }
+    // the sewers (the Sewers category, 12-19): the tunnels under the streets, dashed in the grey-green of the tunnels'
+    // water - their covers and grates are places of their own (mapwaypoints.js sewerPlaces)
+    if (cats.has('sewers') && this.map.sewers && V.z >= 1.4) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const [col, wd, dash] of [['rgba(8,12,10,.7)', 5, []], ['#7fa89a', 2.2, [6, 4]]]) {
+        g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash);
+        for (const r of this.map.sewers.routes || []) { g.beginPath(); r.pts.forEach((p, i) => { const [x, y] = P(p.x, p.y); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); }
+      }
+      g.setLineDash([]);
+    }
     // the route to your waypoint: yellow dots along the roads
     if (opts.route && opts.route.pts.length > 1) {
       const pts = opts.route.pts;
@@ -285,7 +295,7 @@ class WorldMap {
       if ((p.kind === 'home' && V.z < 3.2) || (p.kind === 'atm' && V.z < 4.5)) continue;   // (homes for sale and ATMs: close up only, there are so many)
       const [x, y] = P(p.x, p.y);
       if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
-      const s = p.kind === 'atm' || p.kind === 'home' ? iconPx - 4 : iconPx, b = [x - s / 2, y - s / 2, x + s / 2, y + s / 2];
+      const s = p.kind === 'atm' || p.kind === 'home' ? iconPx - 4 : p.kind === 'manhole' || p.kind === 'grate' ? iconPx - 8 : iconPx, b = [x - s / 2, y - s / 2, x + s / 2, y + s / 2];   // (a cover's mark smaller: there are many, 12-19)
       if (!isFree(b)) continue;
       claim(b);
       iconPlate(g, x, y, ic, s);
