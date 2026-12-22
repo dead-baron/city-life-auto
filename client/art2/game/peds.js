@@ -100,7 +100,7 @@ export function adaptApp(app, ar = null, opt = {}) {
   ar = ar || a.ar || 'casual';
   if (typeof ar === 'string' && ar.startsWith('pet:')) return { pet: ar.slice(4), seed: 1 };
   // the founder's look (server net.js app.fd)
-  if (a.fd) return FOUNDER;
+  if (a.fd) return a.fd > 1 ? FOUNDER_W : FOUNDER;   // (fd 2: he has his wings out on the ground - server founder.js wings)
   // a player's look (shared/look.js): its code says it all
   if (a.lk) { const L = decodeLook(a.lk); if (L) return lookArt(L, { code: a.lk }); }
   const H = seedOf(a, ar), r = (k) => hash(H & 0xfffff, k, 131), pick = (arr, k) => arr[Math.floor(r(k) * arr.length) % arr.length];
@@ -253,7 +253,7 @@ export function adaptApp(app, ar = null, opt = {}) {
 }
 
 // ---- keys and sprites --------------------------------------------------------------------------------------------------
-const KEYS = new WeakMap();
+const KEYS = new WeakMap(), FOUNDER_W = Object.freeze({ ...FOUNDER, wout: 1 });
 function art2Key(A) {
   let k = KEYS.get(A);
   if (k) return k;
@@ -270,7 +270,7 @@ function art2Key(A) {
   return k;
 }
 export function appKey(app, opt = {}) {
-  if (app && app.fd) return 'F';
+  if (app && app.fd) return app.fd > 1 ? 'F;wout=1' : 'F';
   if (app && app.lk && app.top === undefined) return 'L' + app.lk;
   if (isServer(app)) return 'S' + [app.s, app.h, app.hc, app.t, app.tc, app.tc2, app.l, app.sh, app.ht, app.htc, app.b, app.bd, app.bandana ? 1 : 0, opt.ar || app.ar || ''].join(',');
   return art2Key(app || {});

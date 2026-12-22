@@ -5,7 +5,10 @@
 // skull should be more skull shaped, the body should look more like an actual skeleton. Right now it kind of looks like
 // the standard player model with some skeleton like features painted over it"; the flapping "like actual flapping
 // wings similar to the logo animation ... bigger and have a vfx"; the wings to "tuck away naturally or disappear when
-// walking around"; "a unique emote of giving a peace sign like the logo does".
+// walking around"; "a unique emote of giving a peace sign like the logo does"; 12-22 00:18: the peace sign "looks a lot
+// like waving ... a more classic holding up a peace symbol pose with slight idle"; flying not at "the perfect side
+// angle ... the same top down 3/4 angle as the rest of the game"; "a transition animation between taking off to fly or
+// coming down to land"; "being able to activate my wings or to tuck the away and hide them".
 //
 // people.js gives the rig - the joints of every pose the game has - and nothing else of him is its drawing:
 //   strip(D)      the standard body's shapes shrunk to nothing, once the pose is solved (the polish pass's dress hook)
@@ -17,8 +20,10 @@
 //                 colours; the skull shaded as one shape with its face laid round its own points - goggles, strap, nose,
 //                 teeth along the jaw; the ribs' gaps, the breastbone or the spine; the feathers' edges
 //   app / pose    his look for one pose and frame, and which pose the game draws him in now (game/peds.js, host.js)
-// The wings are out in the air and for his emote, and nowhere else: they open as he leaves the ground and fold away as
-// he lands. Their beat is the logo's (client/splash.js flap): a quick downstroke, a slower lift, the tips trailing each
+// The wings are out in the air, and on the ground when he chooses them out (his Wings entry in the emote picker: the
+// look's fd 2, the app's wout - half folded behind him); tucked away, they open as he takes off and fold away as he
+// lands. Flying he stays upright, leaning into it, the wings laid over the air like a bird's - the game's own high view
+// from every side, not a figure on its side. Their beat is the logo's (client/splash.js flap): a quick downstroke, a slower lift, the tips trailing each
 // stroke. Every feather glows, and motes of light fall from them.
 // Loaded the first time he is drawn (game/peds.js loadBaron; a bake worker: game/worker.js); nobody else's figure runs
 // any of it; in no budget of the page's and not in the art's hash (the bake never loads it).
@@ -31,7 +36,7 @@ export const RIM = [[198, 76, 130], [244, 118, 154], [255, 173, 196]], LENS = [[
 export const WING = [[38, 88, 120], [54, 125, 156], [99, 192, 218], [169, 233, 245]];   // (dark to light)
 const STRAP = BONE[1], GAP = BONE[0];
 const lum = (r, g, b) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-const HEADP = new Set(['head', 'jaw', 'nose', 'ear']), WINGP = new Set(['wing', 'wing2', 'wing3', 'mote']), SHAFT = new Set(['ua', 'fa', 'th', 'sh', 'spine', 'clav', 'finger']);
+const HEADP = new Set(['head', 'jaw', 'nose', 'ear']), WINGP = new Set(['wing', 'wing2', 'wing3', 'mote']), SHAFT = new Set(['ua', 'fa', 'th', 'sh', 'spine', 'clav']);
 const rad = (a) => a * Math.PI / 180, TAU = Math.PI * 2;
 // (people.js's own frames: x right, y forward, z up; a matrix's columns are a part's axes)
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -54,24 +59,40 @@ export function beat(u) {
   const k = (u - DOWN) / (1 - DOWN);
   return [smooth(k), -0.7 * Math.sin(Math.PI * k)];
 }
-// His poses' frames. In the air: bhover (upright), bfly (stretched out) - a beat each; bopen: the wings opening as he
-// leaves the ground; bfold: standing, folding them away; bpeace: his emote - the wings out behind him and the peace sign
-// up (3 frames in, then a beat of 5); bidle: standing, no wings.
-const FRAMES = { bidle: 4, bhover: 8, bfly: 8, bopen: 4, bfold: 4, bpeace: 8 };
+// His poses' frames. In the air: bhover (upright), bfly (leaning into it) - a beat each. bopen: taking off - a crouch,
+// the wings bursting open, the leap; bland: landing - down into a crouch, up again, the wings folding. bshow / bfold:
+// standing, the wings brought out or tucked away. bpeace: his emote, a peace sign held up (a frame in, then a slight
+// idle of three). bidle: standing.
+const FRAMES = { bidle: 4, bhover: 8, bfly: 8, bopen: 6, bland: 6, bshow: 4, bfold: 4, bpeace: 4 };
 // How the wings are held: top / bot: the leading edge's angle at the top and bottom of the beat (rad up from level);
-// bend: how far the outer wing trails; back: swept back; len: the leading edge (world px); open: 1 the feathers fanned.
-const AIRW = { top: 0.66, bot: -0.36, bend: 0.34, back: 0.14, len: 27, open: 1 };
-const FLYW = { top: 0.52, bot: -0.32, bend: 0.3, back: 0.3, len: 27, open: 1 };
-const SHOW = { top: 0.44, bot: 0.2, bend: 0.18, back: 0.22, len: 24, open: 0.95 };
+// bend: how far the outer wing trails; back: swept back; len: the leading edge (world px); open: 1 the feathers fanned;
+// tilt: the feathers trailing behind the leading edge (rad from hanging: flying, the wing lies over the air like a
+// bird's, so the game's high view sees its whole top from every side - hanging, a side view saw only its edge).
+// REST / STEP: out on the ground (he chose them out: the look's fd 2) - half folded behind him, stirring as he stands,
+// beating a little with his steps.
+const AIRW = { top: 0.66, bot: -0.36, bend: 0.34, back: 0.14, len: 27, open: 1, tilt: 0.22 };
+const FLYW = { top: 0.56, bot: -0.3, bend: 0.3, back: 0.34, len: 27, open: 1, tilt: 1.12 };
+const REST = { top: 0.64, bot: 0.52, bend: 0.06, back: 0.62, len: 19, open: 0.6 };
+const STEP = { top: 0.66, bot: 0.4, bend: 0.12, back: 0.6, len: 19, open: 0.64 };
+const LOGO = { top: 0.52, bot: 0.4, bend: 0.1, back: 0.2, len: 25, open: 0.96 };   // (his emote, the wings out: spread as the logo holds them, stirring)
 const GROW = [0.26, 0.52, 0.78, 1];
-function held(pose, f) {
-  const of = (W, u, g = 1, flash = 0) => { const [a, b] = beat(u); return { up: W.bot + (W.top - W.bot) * a + (1 - g) * 0.5, bend: b * W.bend * g, back: W.back + (1 - g) * 0.55, len: W.len * (0.35 + 0.65 * g), open: W.open * (0.3 + 0.7 * g), u, g, flash }; };
+const of = (W, u, g = 1, flash = 0) => { const [a, b] = beat(u); return { up: W.bot + (W.top - W.bot) * a + (1 - g) * 0.5, bend: b * W.bend * g, back: W.back + (1 - g) * 0.55, len: W.len * (0.35 + 0.65 * g), open: W.open * (0.3 + 0.7 * g), tilt: (W.tilt || 0) * g, u, g, flash }; };
+const mix = (a, b, k, flash = 0) => ({ up: a.up + (b.up - a.up) * k, bend: a.bend + (b.bend - a.bend) * k, back: a.back + (b.back - a.back) * k, len: a.len + (b.len - a.len) * k, open: a.open + (b.open - a.open) * k, tilt: a.tilt + (b.tilt - a.tilt) * k, u: b.u, g: 1, flash });
+// out: he has them out on the ground (else they are tucked away there)
+function held(pose, f, out) {
   if (pose === 'bhover') return of(AIRW, f / 8);
   if (pose === 'bfly') return of(FLYW, f / 8);
-  if (pose === 'bopen') return of(AIRW, 0.9, GROW[f], 1 - f / 4);
-  if (pose === 'bfold') return of(SHOW, 0.9, GROW[3 - f] * 0.9, 0);
-  if (pose === 'bpeace') return f < 3 ? of(SHOW, 0.9, GROW[f + 1], 1 - f / 3) : of(SHOW, (f - 3) / 5);
-  return null;   // (on the ground: tucked away)
+  // taking off: they burst open over four frames - out of nothing, or up from where he held them - then the first stroke
+  if (pose === 'bopen') return f >= 4 ? of(AIRW, (f - 4) * 0.19) : out ? mix(of(REST, 0), of(AIRW, 0), (f + 1) / 4, 1 - f / 4) : of(AIRW, 0, GROW[f], 1 - f / 4);
+  // landing: held high and wide as he comes down into the crouch, then folded away - or back where he holds them
+  if (pose === 'bland') return f < 2 ? of(AIRW, 0) : out ? mix(of(AIRW, 0), of(REST, 0), (f - 1) / 4) : of(AIRW, 0, GROW[5 - f] * 0.9);
+  if (pose === 'bshow') return of(REST, 0, GROW[f], 1 - f / 4);
+  if (pose === 'bfold') return of(REST, 0, GROW[3 - f] * 0.9);
+  if (!out) return null;   // (on the ground, tucked away)
+  if (pose === 'bpeace') return f ? of(LOGO, f / 4) : mix(of(REST, 0), of(LOGO, 0.25), 0.5);
+  if (pose === 'bidle') return of(REST, f / 4);
+  if (/^(walk|move|carry|cuffed)/.test(pose)) return of(STEP, f / 6);
+  return of(REST, 0.5);
 }
 const BONE_M = cloth('#eed4b4'), FEATHER = cloth('#63c0da'), COVERT = cloth('#a9e9f5'), GLOW = [110, 222, 255];
 const boneM = () => BONE_M;
@@ -90,6 +111,7 @@ export const BARON = {
     Object.assign(POSES, FRAMES); if (PED_POSES) Object.assign(PED_POSES, FRAMES);
     // standing: a breath, and now and then a look aside
     MORE_POSES.bidle = (D, P, f) => { if (f === 1) P.breath = 1; else if (f === 2) P.headYaw = 0.45; };
+    MORE_POSES.bshow = MORE_POSES.bfold = () => {};
     // in the air, upright: the legs hang, one knee a little up, the hands out from the sides; he rides the beat, highest
     // as the downstroke ends
     const hover = (D, P, u) => {
@@ -99,25 +121,30 @@ export const BARON = {
       P.hands = (S) => { P.hL = add(S.shL, mv(S.SP, [-6.2, 1.2, -6.6 + b * 0.5])); P.hR = add(S.shR, mv(S.SP, [6.2, 1.2, -6.6 + b * 0.5])); P.openL = P.openR = 1; };
     };
     MORE_POSES.bhover = (D, P, f) => hover(D, P, f / 8);
-    MORE_POSES.bopen = (D, P) => hover(D, P, 0.9);
-    // flying: stretched out face down, a fist out ahead, the other arm along the side, the legs trailing
+    // a crouch: the hips down by `d`, the feet where they stand, the arms back (-1) or out for balance (1)
+    const crouch = (D, P, d, arms) => {
+      P.pel = [0, -0.5 * d, D.pelZ - d]; P.lean = 0.06 + 0.05 * d; P.headPitch = -0.04 * d;
+      P.hands = (S) => { P.hL = add(S.shL, mv(S.SP, arms < 0 ? [-3.2, -3.6, -9.6] : [-8.4, 2.2, -4.2])); P.hR = add(S.shR, mv(S.SP, arms < 0 ? [3.2, -3.6, -9.6] : [8.4, 2.2, -4.2])); };
+    };
+    // taking off: down into a crouch as the wings burst open, the push, then up - the legs let go under him
+    MORE_POSES.bopen = (D, P, f) => { if (f < 3) crouch(D, P, [3.6, 2.4, 0.4][f], -1); else hover(D, P, (f - 3) * 0.19); };
+    // landing: down into a crouch on the ground, the arms out; up again as the wings fold
+    MORE_POSES.bland = (D, P, f) => { if (f < 4) crouch(D, P, [3.8, 3.0, 1.8, 0.7][f], 1); };
+    // flying: the game's own view of him, never side on - upright and leaning into it, the head up, the legs trailing
+    // behind and the arms swept back; he rides the beat
     MORE_POSES.bfly = (D, P, f) => {
       const b = -Math.cos(TAU * (f / 8 - DOWN));
-      P.acc = false; P.headPitch = -0.95; P.lean = 0;
-      P.fL = [-D.hipX * 0.8, -1.2 + b * 0.3, D.ank]; P.fR = [D.hipX * 0.8, -0.6 - b * 0.3, D.ank]; P.toeL = P.toeR = 0.9;
-      P.hands = (S) => { P.hR = add(S.shR, [-0.9, 3.0, 15.0]); P.hL = add(S.shL, [-1.2, -1.6, -12.4]); P.elR = [1, 0, -0.2]; P.elL = [-1, 0, -0.2]; };
-      P.root = rX(1.2);
+      P.acc = false; P.root = rX(0.4); P.headPitch = -0.3; P.lean = 0.1;
+      P.pel = [0, 0, D.pelZ + 1 + b * 0.8];
+      P.fL = [-D.hipX * 0.75, -4.4 + b * 0.4, D.ank + 1.4]; P.fR = [D.hipX * 0.8, -2.6 - b * 0.4, D.ank + 3.0]; P.toeL = P.toeR = 0.9;
+      P.hands = (S) => { P.hL = add(S.shL, mv(S.SP, [-4.8, -4.2, -8.6])); P.hR = add(S.shR, mv(S.SP, [4.8, -4.2, -8.6])); P.openL = P.openR = 1; };
     };
-    MORE_POSES.bfold = () => {};
-    // his emote (the logo's own pose): the right hand up beside the skull, two fingers out, rocking a little; the head
-    // tipped to that side; the other hand on the hip
+    // his emote (the logo's own): a peace sign held up - the elbow down, the forearm up, the hand beside the skull with
+    // two fingers out; held still but for a breath and the hand's slight rise with it (22:52's rocked: "a lot like waving")
     MORE_POSES.bpeace = (D, P, f) => {
-      const k = f < 3 ? (f + 1) / 3 : 1, w = f < 3 ? 0 : Math.sin(TAU * (f - 3) / 5);
-      P.tilt = 0.06 * k; P.headYaw = 0.12 * k; P.breath = 0.5 + 0.5 * w;
-      P.hands = (S) => {
-        P.hR = add(S.shR, mv(S.SP, [4.4 + 2.4 * k + w * 0.9, 4.6, -6 + 20 * k + Math.abs(w) * 0.6])); P.elR = [1, 0.9, -0.4];
-        P.hL = add(S.hipL, mv(S.SP, [-3.4, 1.0, 2.4])); P.elL = [-1, -0.5, 0];
-      };
+      const k = f === 0 ? 0.55 : 1, b = f === 2 ? 0.45 : 0;
+      P.tilt = 0.05 * k; P.headYaw = 0.1 * k; P.breath = f === 2 ? 1 : 0;
+      P.hands = (S) => { P.hR = add(S.shR, mv(S.SP, [1.2 + 5.2 * k, 4.4, -6 + 17.4 * k + b])); P.elR = [1, 0.3, -1]; };
     };
   },
   // his look for one pose and frame: the game's FOUNDER with his own build in place of people.js's wings
@@ -128,32 +155,35 @@ export const BARON = {
     let B = this.apps.get(k);
     if (!B || B.of !== A) {
       // (no hat, no mask: under one the hair's way in is shut - people.js hairPrims - and his bones come in by it)
-      B = { ...A, wings: null, hat: null, mask: null, hair: { style: 'baron', color: A.hair && A.hair.color }, of: A, wing: held(pose, f), peace: pose === 'bpeace' ? (f < 3 ? (f + 1) / 3 : 1) : 0, air: pose === 'bhover' || pose === 'bfly' || pose === 'bopen' };
+      B = { ...A, wings: null, hat: null, mask: null, hair: { style: 'baron', color: A.hair && A.hair.color }, of: A, wing: held(pose, f, !!A.wout), peace: pose === 'bpeace' && f > 0 ? 1 : 0, air: pose === 'bhover' || pose === 'bfly' || (pose === 'bopen' && f >= 3) };
       if (this.apps.size > 600) this.apps.clear();
       this.apps.set(k, B);
     }
     return B;
   },
-  // The pose and frame he is drawn in now (game/host.js _ped, by game/peds.js baronPose). In the air: the wings open
-  // (bopen), then he hovers, or flies stretched out once he is going somewhere, the frames the beat's. His emote
-  // (server chat.js: the ped's em 'peace'): bpeace. Standing with empty hands: bidle - and for a moment after the wings
-  // were out, bfold. host: the renderer - the wings' light joins its list for the frame (boomL).
+  // The pose and frame he is drawn in now (game/host.js _ped, by game/peds.js baronPose). Taking off: bopen, then he
+  // hovers, or flies leaning into it once he is going somewhere, the frames the beat's. Landed: bland. His emote (server
+  // chat.js: the ped's em 'peace'): bpeace. Standing with empty hands: bidle - and as he brings his wings out or tucks
+  // them away (the look's fd 2 / 1: server founder.js wings), bshow / bfold. host: the renderer - the wings' light joins
+  // its list for the frame (boomL).
+  TAKEOFF_S: 0.5, LAND_S: 0.56, SHOW_S: 0.32,
   pose(sky, pose, p, now, wpn, host) {
-    const emo = !sky && p.d && p.d.gt === 'emote' && p.d.em === 'peace', out = sky ? 1 : emo ? 2 : 0;
-    if (out !== (p._bo | 0)) { p._bo = out; p._b0 = now; }
-    const t = now - (p._b0 || 0);
-    if (out && host && host.boomL) { const L = host.boomL[host.nBoomL] || (host.boomL[host.nBoomL] = [0, 0, 0, 0, 0, 0]); L[0] = p.rx; L[1] = p.ry; L[2] = (p.rsky || p.sky || 0) + 30; L[3] = 170; L[4] = 0.85; L[5] = WING_LIGHT; host.nBoomL++; }
+    const st = sky ? 2 : p.d && p.d.app && p.d.app.fd > 1 ? 1 : 0;   // (2 in the air, 1 out on the ground, 0 tucked away)
+    if (st !== (p._bo | 0)) { p._bw = p._bo | 0; p._bo = st; p._b0 = now; p._bg = (p.rsky || p.sky || 0) < 24; }   // (_bg: off the ground - the server holds him there for the crouch, baronfly.js windS; first seen high up, he is flying already)
+    const t = now - (p._b0 || 0), was = p._bw | 0, fresh = p._b0 !== undefined;
+    if (st && host && host.boomL) { const L = host.boomL[host.nBoomL] || (host.boomL[host.nBoomL] = [0, 0, 0, 0, 0, 0]); L[0] = p.rx; L[1] = p.ry; L[2] = (p.rsky || p.sky || 0) + 30; L[3] = st === 2 ? 170 : 110; L[4] = st === 2 ? 0.85 : 0.5; L[5] = WING_LIGHT; host.nBoomL++; }
     if (sky) {
       const dt = now - (p._bt || 0);
       if (dt > 0.08 || dt < 0) { if (dt > 0 && dt < 0.5) p._bv = Math.hypot(p.rx - p._bx, p.ry - p._by) / dt; p._bx = p.rx; p._by = p.ry; p._bt = now; }
       p._bf = (p._bv || 0) > (p._bf ? 50 : 110);
-      if (t < 0.3) return ['bopen', Math.min(3, Math.floor(t / 0.075))];
-      const f = Math.floor((now / BEAT_S) * 8) % 8;
-      return [p._bf ? 'bfly' : 'bhover', f];
+      if (fresh && p._bg && t < this.TAKEOFF_S) return ['bopen', Math.min(5, Math.floor(t * 6 / this.TAKEOFF_S))];
+      return [p._bf ? 'bfly' : 'bhover', Math.floor((now / BEAT_S) * 8) % 8];
     }
-    if (emo) return ['bpeace', t < 0.27 ? Math.floor(t / 0.09) : 3 + Math.floor((t - 0.27) * 9) % 5];
     if (pose !== 'idle' || wpn) return null;
-    if (p._b0 && t < 0.3) return ['bfold', Math.min(3, Math.floor(t / 0.075))];
+    if (fresh && was === 2 && t < this.LAND_S) return ['bland', Math.min(5, Math.floor(t * 6 / this.LAND_S))];
+    if (p.d && p.d.gt === 'emote' && p.d.em === 'peace') { if (!p._be) p._be = now; const e = now - p._be; return ['bpeace', e < 0.12 ? 0 : [1, 2, 3, 2][Math.floor((e - 0.12) * 2.2) % 4]]; }
+    p._be = 0;
+    if (fresh && was !== 2 && t < this.SHOW_S) return [st ? 'bshow' : 'bfold', Math.min(3, Math.floor(t * 4 / this.SHOW_S))];
     const s = Math.floor(now * 1.1 + (p.id % 13) * 0.37);
     return ['bidle', s % 9 === 4 ? 2 : s & 1];
   },
@@ -185,13 +215,15 @@ export const BARON = {
     E(add(S.chest, mv(SP, [0, 0.3, 4.9])), SP, [5.3, 3.8, 2.3], GR.TORSO, 'chest', boneM);
     // collarbones, and the long bones with a knob at each joint
     const top = add(S.neck, mv(SP, [0, 1.7, -1.4]));
-    for (const [s, sh, el, ha, g] of [[-1, S.shL, S.elL, S.haL, GR.ARML], [1, S.shR, S.elR, S.haR, GR.ARMR]]) {
+    // (the arms are no 'arm' to people.js - GR.ACC: its outline step drops a lone art pixel of arm beside the head or at
+    // the figure's edge, a sleeve's sliver, and a bone held up by the skull is exactly that: the peace sign lost a finger)
+    for (const [s, sh, el, ha, g] of [[-1, S.shL, S.elL, S.haL, GR.ACC], [1, S.shR, S.elR, S.haR, GR.ACC]]) {
       C(top, sh, 1.05, 1.15, GR.TORSO, 'clav', boneM);
       E(sh, SP, [2.0, 2.0, 2.0], g, 'joint', boneM);
       C(sh, el, 1.1, 1.05, g, 'ua', boneM); E(el, SP, [1.75, 1.75, 1.75], g, 'joint', boneM);
-      const v = s > 0 && A.peace > 0.6;   // (his emote: the hand held up, two fingers out - big enough to read)
+      const v = s > 0 && A.peace;   // (his emote: the hand held up, two fingers out - big enough to read)
       C(el, ha, 1.05, 1.0, g, 'fa', boneM); E(ha, SP, v ? [2.4, 2.1, 2.5] : [1.9, 1.9, 2.1], g, 'hand', boneM);
-      if (v) for (const t of [-1, 1]) C(add(ha, mv(SP, [t * 2.0, 0, 1.6])), add(ha, mv(SP, [t * 3.4, 0.4, 10])), 1.2, 1.1, g, 'finger', boneM);
+      if (v) for (const t of [-1, 0, 1]) C(add(ha, mv(SP, [t * 1.6, 0, 1.6])), add(ha, mv(SP, [t * 3.6, 0.4, 10.4])), 1.4, 1.3, g, 'finger', boneM);   // (a fan of bone over the hand: post cuts the V out of it)
     }
     for (const [hip, kn, an, g] of [[S.hipL, S.knL, S.anL, GR.LEGL], [S.hipR, S.knR, S.anR, GR.LEGR]]) {
       E(hip, SP, [1.8, 1.8, 1.8], g, 'joint', boneM); C(hip, kn, 1.15, 1.05, g, 'th', boneM); E(kn, SP, [1.95, 1.95, 1.95], g, 'joint', boneM);
@@ -214,7 +246,7 @@ export const BARON = {
     const mote = (k) => (Q) => { Q.e = [205, 246, 255, 120 + 125 * k]; Q.k += 0.5; return COVERT; };
     for (const s of [-1, 1]) {
       const root = add(S.chest, mv(S.SP, [s * 2.6, -4.9, 4.4]));
-      const F = mm(S.SP, mm(rZ(s * w.back), rY(-s * w.up)));
+      const F = mm(S.SP, mm(mm(rZ(s * w.back), rY(-s * w.up)), rX(w.tilt || 0)));
       const at = (u, v, y = 0) => add(root, mv(F, [s * u, y, v]));
       const arch = (t) => [L * t, L * 0.27 * Math.sin(Math.PI * 0.85 * Math.pow(t, 0.85))];
       const el = arch(EL), cb = Math.cos(w.bend), sb = Math.sin(w.bend);
@@ -253,6 +285,7 @@ export const BARON = {
       const hx = AX + hp.c[0], hy = AY + hp.c[1] * SA - hp.c[2] * CA, rx = Math.max(hp.r[0], hp.r[1]) + 0.5, ry = Math.hypot(hp.r[1] * SA, hp.r[2] * CA) + 0.5;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = part(x, y); if (p === 'ear' || p === 'nose') PID[y * w + x] = ((x - hx) / rx) ** 2 + ((y - hy) / ry) ** 2 > 1 ? -1 : fig.head; }
     }
+    this.vee(PID, w, h, gx, gy, part);
     this.thin(PID, prims, w, h, gx, gy, n);
     // ---- 1. the logo's colours: bone by how light the renderer made it, the wings by theirs; then each art pixel one
     // tone where its four were two neighbouring ones
@@ -296,6 +329,22 @@ export const BARON = {
     for (let by = gy; by + 1 < h; by += 2) for (let bx = gx; bx + 1 < w; bx += 2) if (kind(bx, by) === 2 && (kind(bx - 2, by) === 1 || kind(bx + 2, by) === 1 || kind(bx, by - 2) === 1 || kind(bx, by + 2) === 1)) ink.push(bx, by);
     for (let i = 0; i < ink.length; i += 2) cell(ink[i], ink[i + 1], LINE, (p) => WINGP.has(p));
     this.ribP = this.jawP = null;
+  },
+  // ---- the peace sign's two fingers: cut out of the fan of bone over the hand, in art pixels - in each row the fan's
+  // two outer ones are kept and what is between them goes, so a V stands over the hand from the front and the back and
+  // a single finger from the side
+  vee(PID, w, h, gx, gy, part) {
+    const is = (bx, by) => { let m = 0; for (let q = 0; q < 4; q++) if (part(bx + (q & 1), by + (q >> 1)) === 'finger') m++; return m >= 2; };
+    const cut = (bx, by) => { for (let q = 0; q < 4; q++) { const x = bx + (q & 1), y = by + (q >> 1); if (part(x, y) === 'finger') PID[y * w + x] = -1; } };
+    let pa = -1, pb = -1;   // (the row under this one: where its two fingers are - each stays joined to its own, edge to edge)
+    for (let by = gy + 2 * Math.floor((h - 2 - gy) / 2); by >= 0; by -= 2) {   // (from the hand up)
+      let a = -1, b = -1;
+      for (let bx = gx; bx + 1 < w; bx += 2) if (is(bx, by)) { if (a < 0) a = bx; b = bx; }
+      if (a < 0) { pa = pb = -1; continue; }
+      const la = pa >= a && pa <= b ? pa : a, rb = pb >= a && pb <= b ? pb : b;   // (the left one: a .. la; the right one: rb .. b)
+      if (b - a >= 4 && rb - la >= 4) { for (let bx = la + 2; bx < rb; bx += 2) cut(bx, by); pa = a; pb = b; } else { pa = a; pb = b; }
+      for (const bx of [a - 2, b + 2]) cut(bx, by);   // (and the odd pixel outside them)
+    }
   },
   // ---- a long bone's shaft is one art pixel wide: where it fell across two (the grid's luck), the fuller one is kept -
   // so a shaft is a line and the knob at each joint stands out from it. Across a row for a bone that stands, down a
