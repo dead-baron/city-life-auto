@@ -69,9 +69,11 @@ export const EMOTES = {
   angry: { n: 'Angry', tab: 'emote', b: 'anger', text: 'is angry', me: 'are angry' },
   // (fo: the founder's own, in his Dead Baron look only - server chat.js; the picker shows them to him alone: client/emotes.js.
   // Peace: the logo's peace sign, held up till he moves - its pose is his model's, client/art2/baron.js bpeace. Wings: no
-  // emote on the body - his wings out on the ground, or tucked away: server founder.js wings)
+  // emote on the body - his wings out on the ground, or tucked away: server founder.js wings. Sparkles: nor this - the
+  // trail of them behind him as he flies, on or off: founder.js sparkles)
   peace: { n: 'Peace', tab: 'emote', hold: 1, log: 1, fo: 1, text: 'holds up a peace sign', me: 'hold up a peace sign' },
   wings: { n: 'Wings', tab: 'emote', fo: 1, text: 'spreads his wings', me: 'spread your wings' },
+  sparkles: { n: 'Sparkles', tab: 'emote', fo: 1, text: 'sparkles', me: 'sparkle' },
   dance: { n: 'Dance', log: 1, text: 'started dancing', me: 'started dancing' },   // (the Dances tab, the dance button)
   sit: { n: 'Sit', tab: 'pose', hold: 1, log: 1, text: 'sat down', me: 'sat down' },
   lie: { n: 'Lie down', tab: 'pose', hold: 1, log: 1, text: 'lay down', me: 'lay down' },

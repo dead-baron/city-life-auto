@@ -2925,6 +2925,7 @@ export class World2 {
   // particle onto its set, the frame by its age). A frame not made yet is skipped (they are asked for as soon
   // as the workers start, so that is the first second at most).
   _particles(F) {
+    this.Pd && this.Pd.baronFx(this, F);
     const fx = F.fx, E = this.E, o = this.opts, A = this.A && this.A.fxKey && this.A.v1ParticleFx ? this.A : null;
     if (!A) return;
     const x0 = this.vx0 - 40, x1 = this.vx1 + 40, y0 = this.vy0 - 40, y1 = this.vy1 + 120;

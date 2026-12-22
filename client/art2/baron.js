@@ -8,7 +8,8 @@
 // walking around"; "a unique emote of giving a peace sign like the logo does"; 12-22 00:18: the peace sign "looks a lot
 // like waving ... a more classic holding up a peace symbol pose with slight idle"; flying not at "the perfect side
 // angle ... the same top down 3/4 angle as the rest of the game"; "a transition animation between taking off to fly or
-// coming down to land"; "being able to activate my wings or to tuck the away and hide them".
+// coming down to land"; "being able to activate my wings or to tuck the away and hide them"; 08:02: "similar blue and
+// pink colored sparkles that I can toggle on and off that trail behind when I fly" (trail, below).
 //
 // people.js gives the rig - the joints of every pose the game has - and nothing else of him is its drawing:
 //   strip(D)      the standard body's shapes shrunk to nothing, once the pose is solved (the polish pass's dress hook)
@@ -28,6 +29,8 @@
 // Loaded the first time he is drawn (game/peds.js loadBaron; a bake worker: game/worker.js); nobody else's figure runs
 // any of it; in no budget of the page's and not in the art's hash (the bake never loads it).
 import { CLOSE, cloth, POSES, MORE_POSES } from './people.js';
+import { GBuf, F_NOCAST, ART_PX } from './gbuf.js';
+import { SKY_LIFT } from '../../shared/constants.js';
 
 const { SA, CA } = CLOSE;
 // the logo's palette
@@ -99,6 +102,17 @@ const boneM = () => BONE_M;
 const LINE = [34, 44, 78];   // (the line between a bone and a feather behind it)
 const INK = [0.13, 62, 0.07, 42];   // (the outline round him - peoplepolish.js ol: a dark plum line, lighter on the lit side)
 export const WING_LIGHT = [0.3, 0.8, 1];   // (the light they throw on the ground at night: host.js _lights)
+// his sparkles (trail, below): the logo's blue and its pink, each [the arms, the core]; a shape's art pixels [x, y, tone]
+// about its middle - tone 0 the arms' colour, 1 the core's, 2 white hot - from the flare one is shed as, down to a point
+export const SPARK_COL = [[WING[2], WING[3]], [RIM[1], RIM[2]]];
+const SPARK_SHAPE = [
+  [[0, 0, 2], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-2, 0, 0], [2, 0, 0], [0, -2, 0], [0, 2, 0]],   // 0 a flare
+  [[0, 0, 1], [-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0]],                                                  // 1 a star
+  [[0, 0, 1], [0, -1, 0], [0, 1, 0]],                                                                         // 2 a glint, upright
+  [[0, 0, 1]],                                                                                                // 3 a point
+  [[0, 0, 0]],                                                                                                // 4 and dying
+];
+const SPARK_KEY = [0, 1].map((c) => SPARK_SHAPE.map((_, f) => `bspk|${c}|${f}`)), SPARK_MAKE = [0, 1].map((c) => SPARK_SHAPE.map((_, f) => () => BARON.spark(c, f)));
 
 export const BARON = {
   HEAD: 1.3,
@@ -168,7 +182,13 @@ export const BARON = {
   // its list for the frame (boomL).
   TAKEOFF_S: 0.5, LAND_S: 0.56, SHOW_S: 0.32,
   pose(sky, pose, p, now, wpn, host) {
-    const st = sky ? 2 : p.d && p.d.app && p.d.app.fd > 1 ? 1 : 0;   // (2 in the air, 1 out on the ground, 0 tucked away)
+    const fd = p.d && p.d.app ? p.d.app.fd | 0 : 0;   // (the look's switches, less 1: bit 0 his wings out on the ground, bit 1 no sparkles - server founder.js FD)
+    const st = sky ? 2 : fd && (fd - 1) & 1 ? 1 : 0;   // (2 in the air, 1 out on the ground, 0 tucked away)
+    if (host) {   // (where he is this frame, for his sparkles: trail)
+      const on = fd > 0 && !((fd - 1) & 2), lit = on && p._bs === false, e = this.em;
+      p._bs = on;
+      if (on && (sky || lit)) { e.n = 1; e.fly = !!sky; e.x = p.rx; e.y = p.ry; e.z = (p.rsky || p.sky || 0) * SKY_LIFT; if (lit) e.b = 1; }
+    }
     if (st !== (p._bo | 0)) { p._bw = p._bo | 0; p._bo = st; p._b0 = now; p._bg = (p.rsky || p.sky || 0) < 24; }   // (_bg: off the ground - the server holds him there for the crouch, baronfly.js windS; first seen high up, he is flying already)
     const t = now - (p._b0 || 0), was = p._bw | 0, fresh = p._b0 !== undefined;
     if (st && host && host.boomL) { const L = host.boomL[host.nBoomL] || (host.boomL[host.nBoomL] = [0, 0, 0, 0, 0, 0]); L[0] = p.rx; L[1] = p.ry; L[2] = (p.rsky || p.sky || 0) + 30; L[3] = st === 2 ? 170 : 110; L[4] = st === 2 ? 0.85 : 0.5; L[5] = WING_LIGHT; host.nBoomL++; }
@@ -186,6 +206,70 @@ export const BARON = {
     if (fresh && was !== 2 && t < this.SHOW_S) return [st ? 'bshow' : 'bfold', Math.min(3, Math.floor(t * 4 / this.SHOW_S))];
     const s = Math.floor(now * 1.1 + (p.id % 13) * 0.37);
     return ['bidle', s % 9 === 4 ? 2 : s & 1];
+  },
+  // ---- sparkles behind him as he flies (the owner, 12-22 08:02: "similar blue and pink colored sparkles that I can
+  // toggle on and off that trail behind when I fly"): the logo's blue and its pink, on until he turns them off (his
+  // Sparkles entry in the emote picker - the look's fd, server founder.js FD.plain). A pool of SPK.n, nothing made while
+  // he flies: one for every SPK.per px he covers and SPK.idle a second where he hangs in the air, shed across his wings'
+  // span and left where they fell from - drifting a little, sinking, twinkling from a flare down to a point as they
+  // die; a burst of them round him as he turns them on. The renderer runs this once a frame (game/host.js _particles,
+  // by game/peds.js baronFx), not his figure - so the tail of a trail burns out by itself when he has left the view.
+  // Each is a sprite of a few art pixels that lights itself (spark). F: the frame (now, dt, fx - Settings' "fewer
+  // particles" halves them). Returns how many are alight.
+  SPK: { n: 128, per: 8, idle: 9, life: 0.6, more: 0.7, sink: 15, drift: 16, span: 15, back: 6, lo: 12, hi: 42, burst: 18 },
+  em: { n: 0, b: 0, fly: false, x: 0, y: 0, z: 0, x0: 0, y0: 0, t0: -9, acc: 0 },   // (the one who sheds them: there is one of him)
+  spk: null, spkI: 0,
+  shed(x, y, z, vx, vy, rand) {
+    const K = this.SPK, P = this.spk || (this.spk = Array.from({ length: K.n }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, life: 0, max: 1, c: 0, s: 0 })));
+    const o = P[this.spkI = (this.spkI + 1) % K.n];   // (all alight: the oldest goes)
+    o.on = true; o.x = x; o.y = y; o.z = z; o.vx = vx; o.vy = vy; o.max = o.life = K.life + rand() * K.more; o.c = rand() < 0.5 ? 0 : 1; o.s = rand();
+  },
+  // which shape one shows now (-1: a blink): a flare as it is shed, flashing between a star and a glint, then a point
+  twinkle(q, now) {
+    const u = 1 - q.life / q.max, k = (Math.floor(now * 12) + ((q.s * 16) | 0)) & 3;
+    return u < 0.1 ? 0 : u < 0.5 ? (k === 0 ? 0 : k === 2 ? 2 : 1) : u < 0.78 ? (k & 1 ? 3 : 1) : k === 0 ? -1 : k === 2 ? 3 : 4;
+  },
+  trail(host, F, rand = Math.random) {
+    const K = this.SPK, now = F.now, dt = Math.min(0.1, Math.max(0, F.dt || 0.016)), e = this.em;
+    if (e.n) {   // (he was drawn this frame: pose)
+      e.n = 0;
+      if (e.b) { e.b = 0; for (let i = 0; i < K.burst; i++) { const a = rand() * TAU, r = 5 + rand() * 13; this.shed(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.5, e.z + K.lo + rand() * (K.hi - K.lo), Math.cos(a) * 30, Math.sin(a) * 15, rand); } }
+      if (e.fly) {
+        if (now - e.t0 > 0.3 || now < e.t0) { e.x0 = e.x; e.y0 = e.y; e.acc = 0; }   // (new in the air, or back in view)
+        const dx = e.x - e.x0, dy = e.y - e.y0, d = Math.hypot(dx, dy), ux = d > 0.5 ? dx / d : 0, uy = d > 0.5 ? dy / d : 0;
+        e.acc = Math.min(18, e.acc + (d / K.per + dt * K.idle) * (F.fx && F.fx.thin ? 0.5 : 1));
+        for (; e.acc >= 1; e.acc -= 1) {
+          const u = rand(), w = (rand() - 0.5) * 2 * K.span, bk = d > 0.5 ? K.back + rand() * 6 : (rand() - 0.5) * 8;   // (across the wings, a little behind; hovering: under them)
+          this.shed(e.x0 + dx * u - ux * bk - uy * w + (d > 0.5 ? 0 : w), e.y0 + dy * u - uy * bk + ux * w + (d > 0.5 ? 0 : bk), e.z + K.lo + rand() * (K.hi - K.lo), (rand() - 0.5) * K.drift - ux * 12, (rand() - 0.5) * K.drift - uy * 12, rand);
+        }
+        e.x0 = e.x; e.y0 = e.y; e.t0 = now;
+      }
+    }
+    const P = this.spk, E = host && !F.sub && host.E, o = E && host.opts;   // (F.sub: the tunnel's own frame - none of the street's down there)
+    if (!P) return 0;
+    if (o) { o.alpha = 1; o.flash = 0; o.xray = false; o.shadow = false; o.tint = null; o.flipX = false; o.air = true; }
+    const damp = Math.pow(0.03, dt);
+    let n = 0;
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i]; if (!q.on) continue;
+      q.life -= dt; q.z -= K.sink * dt;
+      if (q.life <= 0 || q.z < 3) { q.on = false; continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= damp; q.vy *= damp;
+      n++;
+      const f = E ? this.twinkle(q, now) : -1;
+      if (f < 0) continue;
+      const key = host._conv(SPARK_KEY[q.c][f], SPARK_MAKE[q.c][f], true);
+      if (key) { E.drawSprite(key, q.x, q.y, q.z, o); if (host.n) host.n.drawn++; }
+    }
+    if (o) { o.air = false; o.shadow = true; }
+    return n;
+  },
+  // one's sprite: colour c (0 blue, 1 pink) in shape f - art pixels that light themselves and cast no shadow
+  spark(c, f) {
+    const G = new GBuf(5, 5), col = SPARK_COL[c], up = [0, 0, 1];
+    G.ap = ART_PX; G.ax = 2; G.ay = 2;
+    for (const [x, y, t] of SPARK_SHAPE[f]) { const k = t === 2 ? GLINT : col[t]; G.put(2 + x, 2 + y, k, up, 1, [k[0], k[1], k[2], t === 2 ? 255 : t ? 235 : f === 4 ? 130 : 195], F_NOCAST); }
+    return G;
   },
   // ---- the standard body, shrunk away (peoplepolish.js dress: after the pose is solved, before a shape is made)
   strip(D) {

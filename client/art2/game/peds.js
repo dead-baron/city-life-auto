@@ -100,7 +100,7 @@ export function adaptApp(app, ar = null, opt = {}) {
   ar = ar || a.ar || 'casual';
   if (typeof ar === 'string' && ar.startsWith('pet:')) return { pet: ar.slice(4), seed: 1 };
   // the founder's look (server net.js app.fd)
-  if (a.fd) return a.fd > 1 ? FOUNDER_W : FOUNDER;   // (fd 2: he has his wings out on the ground - server founder.js wings)
+  if (a.fd) return (a.fd - 1) & 1 ? FOUNDER_W : FOUNDER;   // (fd - 1, bit 0: his wings out on the ground - server founder.js FD)
   // a player's look (shared/look.js): its code says it all
   if (a.lk) { const L = decodeLook(a.lk); if (L) return lookArt(L, { code: a.lk }); }
   const H = seedOf(a, ar), r = (k) => hash(H & 0xfffff, k, 131), pick = (arr, k) => arr[Math.floor(r(k) * arr.length) % arr.length];
@@ -270,7 +270,7 @@ function art2Key(A) {
   return k;
 }
 export function appKey(app, opt = {}) {
-  if (app && app.fd) return app.fd > 1 ? 'F;wout=1' : 'F';
+  if (app && app.fd) return (app.fd - 1) & 1 ? 'F;wout=1' : 'F';
   if (app && app.lk && app.top === undefined) return 'L' + app.lk;
   if (isServer(app)) return 'S' + [app.s, app.h, app.hc, app.t, app.tc, app.tc2, app.l, app.sh, app.ht, app.htc, app.b, app.bd, app.bandana ? 1 : 0, opt.ar || app.ar || ''].join(',');
   return art2Key(app || {});
@@ -290,6 +290,7 @@ export const loadBaron = (url) => (!PLM ? Promise.resolve() : BRN || (BRN = impo
 export const baronIn = () => !PLM || BRD;
 // (his wings' beat and his flying are poses of his own: the pose and frame he is drawn in now - host.js _ped)
 export const baronPose = (sky, pose, p, now, wpn, h) => (PLON && PLM.baron ? PLM.baron.pose(sky, pose, p, now, wpn, h) : null);
+export const baronFx = (h, F) => PLM && PLM.baron && PLM.baron.trail(h, F);   // (his sparkles: host.js _particles)
 // Blinking (the polish pass; the owner, 11-20: "natural ... not on a loop"): each person's own moments, from their id - time
 // in slots of 0.9 s, a blink in about one slot in four at its own point in the slot (so 1 to 15 s apart, 3.7 on average),
 // now and then a second one straight after. 1: the eyes are shut now; 2: they will be within the second (ask for the sprite).
