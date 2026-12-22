@@ -1310,6 +1310,7 @@ function rasterRoads(m) {
   const isWet = (t) => t === T.WATER || t === T.DEEP;
   const ground = m.edges.filter((e) => e.lvl === 0);
   for (const e of m.edges) e.walk = e.lvl === 0 ? edgeWalk(m, e) : 0;
+  const past = OPTS?.roadEnds?.(m);   // (World v3)
   // sidewalks first (roads win where they overlap); none out in the country (a road on its way through a town has its
   // pavement there only). A beach district's county road (art) has its pavement only through its towns too - where the
   // town's streets run (8-tile cells with one in them, and the cells round them): World v3's coasts are long and mostly
@@ -1349,6 +1350,7 @@ function rasterRoads(m) {
       if (i < 0) return;
       const t = m.tiles[i];
       if (d > hwT && !isWet(t) && t !== T.BRIDGE) return;
+      if (past?.(e, tx, ty, t)) return;
       if (isWet(t) || t === T.BRIDGE) { m.tiles[i] = T.BRIDGE; e.bridge = true; } else m.tiles[i] = T.ROAD;
       m.roadAxis[i] |= horiz ? 2 : 1;
       m.roadRank[i] = Math.max(m.roadRank[i], e.kind === 'alley' ? 1 : e.kind === 'hwy' ? 3 : 2);
@@ -1448,6 +1450,7 @@ function rampGores(m) {
     const groundA = e.za < 0.5, gnode = m.nodes[groundA ? e.a : e.b];
     const road = gnode.edges.map((id) => m.edges[id]).find((o) => o.lvl === 0 && o !== e);
     if (!road) continue;
+    if (OPTS?.noGore?.(gnode, e, road)) continue;
     const pts = [];
     for (let s = 0; s < e.len; s += 12) {
       const sr = groundA ? s : e.len - s;

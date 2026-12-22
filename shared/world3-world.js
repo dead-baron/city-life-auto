@@ -19,7 +19,7 @@ import { measure } from './geom.js';
 import { ISLANDS, PIECES, ARTERIALS, PORT_WESTPORT } from './world3-skeleton.js';
 import { WATER3, TERRAIN3 } from './world3-land.js';
 import { joinPlace } from './world3-crossings.js';
-import { layRoads, roadTunnels, liftRampsOverStreets } from './world3-roads.js';
+import { layRoads, roadTunnels, liftRampsOverStreets, climbsClearOfMouths, squareEnds3, noGore3 } from './world3-roads.js';
 import { mainLineLoops, clearRailDressing, seatStationHouses, elFurniture, buryStubs, lowByPlatforms } from './world3-rail.js';
 import { beachStreets, beachFront, clearBeachFront } from './world3-beach.js';
 import { groundOf3, dress3, terrain3, skeletonRoom, dressedBy3, pineAt3, peakHeight, SNOW_LINE, SNOW_CLS } from './world3-biomes.js';
@@ -109,6 +109,7 @@ import { shops3, stationAtms3, seatAtms3 } from './world3-shops.js';   // (v3b: 
 import { lots3, lotPoisLast } from './world3-lots.js';
 import { towers3 } from './world3-towers.js';
 import { openBlocks3 } from './world3-openblocks.js';   // (the big plain footprints broken into buildings with alleys and courtyards - the owner, 11-14)   // (the big plain towers split into towers, wings, podiums of shops - the owner, 11-06)   // (Southside's lots on a street: rough small shops; dice down a passage)
+import { laneBays3 } from './world3-lanes.js';
 import { clearClutter3, handLaid, PAVEMENT3, clearSteps3 } from './world3-clutter.js';   // (v3b: nothing blocking on the streets, the pavements, the tracks, the doors)
 import { kerbStreets3, kerbBays3 } from './world3-kerbs.js';   // (notes 2: street parking in some neighbourhoods)
 import { streetGreens3, sightlines3 } from './world3-greens.js';   // (notes 2: trees off the signs, more than palms)
@@ -398,6 +399,7 @@ export function worldOpts(asked) {
       m.world3.boatsAfloat = boatsAfloat3(m);   // (every canoe and rowboat a real boat in the water beside where it lay - the owner, 11-17, the audit's deadBoat: world3-boats.js)
       m.world3.railTrim = railTrim3(m);   // (no railing or fence out over open water - the audit's railOverWater: world3-railtrim.js)
       m.world3.badBays = badBays3(m);   // (no parking space whose car would stand on a pavement, a lawn or a pier - the audit's parked: parkcheck.js)
+      m.world3.laneBays = laneBays3(m);   // (nor one in a traffic lane - Consolidated Freight's trucks out on the boulevard: the road review, 12-12, world3-lanes.js)
       m.world3.farmsOffBeach = farmsOffBeach3(m);   // (the farms back from the beach - the owner, 11-22 16:45: world3-croptidy.js)
       m.world3.stripsOffShore = stripsOffShore3(m);   // (the art pass, 11-24: no planted row on the sand or at the sea's edge - world3-croptidy.js)
       m.world3.cropScraps = cropScraps3(m);   // (no stray crop scrap in a town or by a beach - the audit's cropInTown: world3-croptidy.js)
@@ -430,7 +432,8 @@ export function worldOpts(asked) {
     specials: REGIONAL ? [...TOWN_SPECIALS, ...MESA_SPECIALS, ...DESERT_SPECIALS] : [],   // (the towns' clinics, sheriffs, stores and places: world3-towns.js)
     styles: REGIONAL ? { ...TOWN_STYLES, ...MESA_STYLES, ...DESERT_STYLES, ...(city ? NORTH_STYLES : {}) } : {},   // (the towns' own building styles and the beach towns' sparser one, by district: world3-towns.js, 8.13.1)
     tunnels: (m) => roadTunnels(m),
-    liftRamps: (m) => { let n = 0; for (let k = 0, l; k < 3 && (l = liftRampsOverStreets(m).length); k++) n += l; if (m.world3) m.world3.rampsLifted = n; },   // (again, for a street the first lift brought into the ramp's way down)   // (a ramp over a street that passes under it stays up till it's past - world3-roads.js)   // (the skeleton's tunnels on the built edges: shared/world3-roads.js)
+    roadEnds: squareEnds3, noGore: noGore3,   // (the road review, 12-12: a highway's stub at a ramp junction ends square; no gore where a ramp crosses its road)
+    liftRamps: (m) => { let n = 0; for (let k = 0, l; k < 3 && (l = liftRampsOverStreets(m).length); k++) n += l; if (m.world3) { m.world3.rampsLifted = n; m.world3.climbsHeld = climbsClearOfMouths(m).length; } },   // (again, for a street the first lift brought into the ramp's way down)   // (a ramp over a street that passes under it stays up till it's past - world3-roads.js)   // (the skeleton's tunnels on the built edges: shared/world3-roads.js)
     rails: (m) => { if (REGIONAL) { beachFront(m, L); const tf = townsFront(m); if (m.world3?.towns) m.world3.towns.front = tf; if (m.world3?.mesa) m.world3.mesa.lots = mesaLots(m); } const loops = [...stationsOnTiles(m), ...subwayLoops(m)]; const stubs = buryStubs(m, loops); if (m.world3) m.world3.railStubs = stubs; return loops; },     // (the beach towns' promenade, car parks and lifeguard towers before the blocks - world3-beach.js, 8.14; the main line: each service both ways, double track - shared/world3-rail.js, 8.10)
     lines(lines, m) {
       const out = { split: 0, offFrame: 0 };

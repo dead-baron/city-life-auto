@@ -16,7 +16,7 @@
 //   tunnel whose mouth at the edge is closed (CLOSURES).
 // The ends meet the places' streets by the generator's own repair (a dead end within reach joins the nearest road).
 // Generator-only: nothing live imports it (the page never builds the v3 world).
-import { TILE } from './constants.js';
+import { TILE, T } from './constants.js';
 import { pointAt as ptAt, measure } from './geom.js';
 import { edgeZ } from './roadcore.js';
 import { HIGHWAYS, ARTERIALS, INTERCHANGES, CLOSURES, LANDMARKS, MAIN_LINE, RADIUS, linePath, pointAt, nearestOnPath, stretchRanges, inRanges, skeletonLines, skeletonCrossings } from './world3-skeleton.js';
@@ -478,11 +478,60 @@ function layInterchanges(lines, sites, paths, out) {
   }
 }
 
+// A highway's stub at a junction that only ramps join - an interchange's far foot, where the road below the deck stops
+// (World v3's trumpets: layInterchanges) - ends square with the ramps' outer edge, not in the round end every
+// road's line has (the road review, 12-12: "the road's end is drawn as a half circle 11 tiles across, into the grass or
+// the sea"): n.square = { e (the road that ends), cap (px past the node it reaches: the ramps' half width), nx, ny (the
+// unit vector square to the ramps' line, out past the end) } - shared/map.js rasterRoads lays no tile past it, the art
+// (client/art2/game/groundbake.js roadField) no asphalt. World v3's build only (its roadEnds hook, before the roads are
+// laid on the tiles; it hands back the stamp's test): today's city has no such stub and stays as it is, bit for bit.
+export function squareEnds3(m) {
+  for (const n of m.nodes) {
+    n.square = null;   // (every node carries it: one shape)
+    if (n.lvl !== 0 || n.edges.length < 2) continue;
+    const E = n.edges.map((id) => m.edges[id]), own = E.filter((e) => e.lvl === 0);
+    if (own.length !== 1 || own[0].kind !== 'hwy' || !E.every((e) => e === own[0] || e.kind === 'ramp')) continue;
+    const e = own[0], P = e.pts, a = e.a === n.id ? P[0] : P[P.length - 1], b = e.a === n.id ? P[1] : P[P.length - 2];
+    let ox = a.x - b.x, oy = a.y - b.y;   // (out past the end, along the road's own line)
+    const ol = Math.sqrt(ox * ox + oy * oy) || 1; ox /= ol; oy /= ol;
+    // the ramps' line through the node (they run in to it and out of it on one line: their run-outs), square to it
+    let rx = 0, ry = 0;
+    for (const r of E) {
+      if (r === e) continue;
+      const Q = r.pts, c = r.a === n.id ? Q[0] : Q[Q.length - 1], d = r.a === n.id ? Q[1] : Q[Q.length - 2];
+      let dx = d.x - c.x, dy = d.y - c.y; const dl = Math.sqrt(dx * dx + dy * dy) || 1; dx /= dl; dy /= dl;
+      if (dx * rx + dy * ry < 0) { dx = -dx; dy = -dy; }
+      rx += dx; ry += dy;
+    }
+    const rl = Math.sqrt(rx * rx + ry * ry);
+    let nx = ox, ny = oy;
+    if (rl > 1e-6) { let px = -ry / rl, py = rx / rl; if (px * ox + py * oy < 0) { px = -px; py = -py; } if (px * ox + py * oy >= 0.5) { nx = px; ny = py; } }   // (ramps that cross it within 60 degrees of square: else square to the road itself)
+    n.square = { e: e.id, cap: Math.max(...E.filter((r) => r !== e).map((r) => r.hw)), nx, ny };
+  }
+  // (for rasterRoads' stamp: whether road e lays no tile at (tx, ty) - past its square end; a land tile 14 px short of it,
+  // as at the road's sides, a tile over the water - t: what is there now - right up to it)
+  return (e, tx, ty, t) => [e.a, e.b].some((id) => {
+    const n = m.nodes[id], q = n.square;
+    return !!q && q.e === e.id && ((tx + 0.5) * TILE - n.x) * q.nx + ((ty + 0.5) * TILE - n.y) * q.ny > q.cap - (t === T.WATER || t === T.DEEP || t === T.BRIDGE ? 0 : 14);
+  });
+}
+// A ramp that comes in to its junction across the road - an interchange's foot: World v3's ramps run in square to the
+// road below the deck - has no painted gore (shared/map.js rampGores, the build's noGore hook): the strip between two lines
+// that cross is the junction's own box, and its chevrons were diagonal hatching over most of it (the road review, 12-12,
+// the causeway's "hatched junction boxes"). GORE_ALONG: the cosine of the angle between the two at the junction - nearer
+// than 45 degrees to the road's line is beside it. Today's city keeps its own.
+export const GORE_ALONG = 0.7;
+export const noGore3 = (n, ramp, road) => Math.abs(Math.cos(n.dirs[ramp.id] - n.dirs[road.id])) < GORE_ALONG;
+
 // (the owner's 11-17 / 11-28 note, the lint's rampCrossesRoad: an on-ramp laid across a city street a third of the deck's
 // height up) A ramp's edge (zr: the stretch of it, 0..1 from end a, over which it climbs or comes down) kept at least RAMP_OVER of
 // the deck's height over any ground-level road it crosses that doesn't meet it, with at least RAMP_DOWN px left to come
 // down in - else left as laid. -> the ramps changed
 const RAMP_OVER = 0.92, RAMP_DOWN = 10 * TILE, RAMP_MIN = 4 * TILE;   // (the climb as laid where there's room; never steeper than RAMP_MIN)
+// (the road review, 12-12: "some ramps reach their junction still above the ground" - a slip ramp pushed towards its foot
+// by a street it passes over keeps FOOT_LEVEL of level road at the junction - its stop line on the ground, clear of the
+// junction's box - where FOOT_CLIMB is still left for the climb)
+const FOOT_LEVEL = 9 * TILE, FOOT_CLIMB = 7 * TILE;
 // A highway's straight way down (or up) whose foot is too near a street it passes over: the foot - a node joining it to
 // the highway's own ground stretch, nothing else - moved out along that stretch so the whole climb fits beyond the street
 // (RAMP_DOWN of it, the ground stretch kept at least 8 tiles): the ramp's zr for its new length, or null (no room)
@@ -504,6 +553,49 @@ function lengthen(m, e, down, at) {
   e.len = measure(e.pts); g.len = measure(g.pts);
   (m.world3 ||= {}).rampsLengthened = (m.world3.rampsLengthened || 0) + 1;
   return down ? [at / e.len, 1] : [0, (at + d) / e.len];
+}
+// a ramp's points every 64 px along it (its pieces - shared/levels.js - short enough to follow its climb)
+function finePieces(e) {
+  const P = [];
+  for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 64)); for (let k = 0; k < n; k++) P.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n }); }
+  P.push(e.pts[e.pts.length - 1]);
+  e.pts = P.map((q) => ({ x: q.x, y: q.y }));
+  measure(e.pts);
+}
+// (the road review, 12-12: "Arts Bridge runs into the highway's wall" - the arterial joins the West Loop at the foot of its
+// climb, 42 degrees off the highway's line on the climb's side: its first twelve tiles lay under the rising deck and its
+// side wall) A highway's own climb whose foot is a junction another road comes into on the slant beside it stays on the
+// ground while the two roads' asphalt is within a tile of each other (CLIMB_SLANT or more of the climb: a road square
+// across the foot is the junction's own box), and climbs in what is left - never less than CLIMB_LEAST of it. The
+// junction, the roads, their numbers and everything built along them stay as they are: only where the deck starts to
+// rise moves. (Meeting it square, or the highway run on at grade past the junction, each changed the network or Old
+// Town's rows - and with them the numbers of buildings, homes and places the players' saves hold.) -> the climbs changed
+const CLIMB_LEAST = 8 * TILE, CLIMB_SLANT = 6 * TILE;
+export function climbsClearOfMouths(m) {
+  const out = [];
+  const dLine = (P, x, y) => { let best = Infinity; for (let j = 1; j < P.length; j++) { const a = P[j - 1], b = P[j], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1; let w = ((x - a.x) * dx + (y - a.y) * dy) / l2; w = w < 0 ? 0 : w > 1 ? 1 : w; const d = Math.hypot(a.x + dx * w - x, a.y + dy * w - y); if (d < best) best = d; } return best; };
+  for (const e of m.edges) {
+    if (!e || e.kind !== 'hwy' || e.lvl !== 'ramp' || !(e.len > CLIMB_LEAST) || e.za === e.zb) continue;
+    const up = e.za < e.zb, F = m.nodes[up ? e.a : e.b];   // (up: it climbs from its end a - the foot)
+    if (!F || F.lvl !== 0 || F.edges.length < 3) continue;
+    let need = 0;
+    for (const id of F.edges) {
+      const o = m.edges[id];
+      if (!o || o === e || o.lvl !== 0 || o.name === e.name || !o.pts) continue;
+      // (how far up the climb the two roads' asphalt is within a tile of each other: the climb's edges against the other's width)
+      for (let d = 16; d <= e.len; d += 16) {
+        const q = ptAt(e.pts, up ? d : e.len - d);
+        if ([-e.hw, 0, e.hw].some((v) => dLine(o.pts, q.x - q.ty * v, q.y + q.tx * v) < o.hw + TILE)) need = Math.max(need, d); else if (d > need + 96) break;
+      }
+    }
+    if (need < CLIMB_SLANT) continue;   // (a road square across the foot is the junction's own box: the climb as laid)
+    const flat = Math.min(need, e.len - CLIMB_LEAST) / e.len, [z0, z1] = e.zr || [0, 1];
+    const zr = up ? [Math.max(z0, flat), z1] : [z0, Math.min(z1, 1 - flat)];
+    if (zr[1] - zr[0] < RAMP_MIN / e.len || (zr[0] === z0 && zr[1] === z1)) continue;
+    e.zr = zr; out.push(e.id);
+    finePieces(e);
+  }
+  return out;
 }
 export function liftRampsOverStreets(m) {
   const C = 512, grid = new Map(), out = [];
@@ -534,16 +626,19 @@ export function liftRampsOverStreets(m) {
     if (hi < lo) continue;
     const [z0, z1] = e.zr || [0, 1], room = RAMP_DOWN / e.len, least = RAMP_MIN / e.len;
     let zr = null;
-    if (down) { const a0 = Math.max(z0, hi), a1 = Math.min(1, Math.max(z1, a0 + room)); if (a1 - a0 >= least) zr = [a0, a1]; }
-    else { const a1 = Math.min(z1, lo), a0 = Math.max(0, Math.min(z0, a1 - room)); if (a1 - a0 >= least) zr = [a0, a1]; }
+    const foot = FOOT_LEVEL / e.len, climb = FOOT_CLIMB / e.len;
+    if (down) { const a0 = Math.max(z0, hi), a1 = Math.max(z1, Math.min(Math.min(1, Math.max(z1, a0 + room)), Math.max(1 - foot, a0 + climb))); if (a1 - a0 >= least) zr = [a0, a1]; }
+    else { const a1 = Math.min(z1, lo), a0 = Math.min(z0, Math.max(Math.max(0, Math.min(z0, a1 - room)), Math.min(foot, a1 - climb))); if (a1 - a0 >= least) zr = [a0, a1]; }
     // (no room left past the street for the way down - a highway's own: West Loop's over Sunset Bridge, North Spur's
     // over 1st Street, 12-04: its foot moved out along the highway's ground stretch beyond it, the way down laid there)
     if (!zr && !e.zr) zr = lengthen(m, e, down, down ? hi * e.len : lo * e.len);
     if (!zr || (e.zr && zr[0] === e.zr[0] && zr[1] === e.zr[1])) continue;
     e.zr = zr; out.push(e.id);
     // (a straight one - a highway's own way down, two points: points every 64 px along it, so the levels' pieces built
-    // from them - shared/levels.js - follow its new climb, not a straight line from end to end)
-    if (e.pts.length < 8) { const P = []; for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 64)); for (let k = 0; k < n; k++) P.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n }); } P.push(e.pts[e.pts.length - 1]); e.pts = P.map((q) => ({ x: q.x, y: q.y })); measure(e.pts); }
+    // from them - shared/levels.js - follow its new climb, not a straight line from end to end; and a slip ramp's long
+    // pieces - its level run-out, two points 10 tiles apart: a piece is a straight slope between its ends' heights, so
+    // one that the new climb starts in was a ramp all the way into the junction - the low wall and the step there, 12-12)
+    if (e.pts.length < 8 || e.pts.some((q, i) => i > 0 && Math.hypot(q.x - e.pts[i - 1].x, q.y - e.pts[i - 1].y) > 96)) finePieces(e);
   }
   return out;
 }

@@ -20,6 +20,10 @@
 //   a track's centre line (a log or a fence along its whole length); a station's platform: lamps only.
 // - a door (a building's door tile, a walk-in's doorway, the spot in front of a door a place's map point stands on):
 //   nothing solid on it.
+// - a traffic lane (shared/world3-lanes.js: a street's roadway within a lane's width of a lane's line, off the alleys):
+//   nothing solid and no seat, a handcrafted plan's own and a painted block's lamp included (the road review, 12-12; the
+//   owner, 12-21). A lamp, a pole, a mailbox or a yard's forklift moves to the nearest kerb; anything else goes; a plan's
+//   fence or railing is cut back to where it is off the lane.
 // ATMs always stay (their POIs are kept by index). The fields' rail fences (the renderer draws one along each field's
 // north edge: client/art2/game/statics.js) are laid as runs over open ground only (field.fence), the hay bales and the
 // scarecrow left out where they would stand on a road (field.bales, field.crow).
@@ -31,6 +35,7 @@ import { TILE, T } from './constants.js';
 import { dcos, dsin } from './dmath.js';
 import { DISTRICTS, WILD_STYLES } from './mapcore.js';
 import { signBlocker } from './world3-greens.js';
+import { laneIndex, inLane, SEAT, RUN_TOL } from './world3-lanes.js';
 
 export const FURNITURE = new Set(['lamp', 'sigpole', 'upole', 'hydrant', 'hydrant_y', 'trashcan', 'bench_a', 'bench_b', 'bench_m', 'pbench', 'mailbox', 'phonebox',
   'news_a', 'news_b', 'news_c', 'planter_g', 'planter_sq', 'planter_fl', 'potted', 'bollard', 'bikerack', 'busstop', 'atmw', 'atm', 'foodcart', 'foodcart_b',
@@ -48,6 +53,10 @@ export const PAVEMENT3 = {
 };
 // what moves to the kerb rather than going
 const MOVES = new Set(['lamp', 'sigpole', 'upole', 'mailbox']);
+// ...and out of a traffic lane, of a plan's own: a plaza's lamp, and a forklift - a yard's forklift is where the forklift
+// job's yard is (shared/loadbays.js yardSites): gone, the yard and its job would go with it (the warehouses' docks on
+// Central Avenue and Midtown Boulevard: theirs stand on the pavement by their doors)
+const LANE_MOVES = new Set(['plamp', 'forklift']);
 // px from a track's centre line that a prop's body keeps clear of (a train is 76 px wide: 38 either side)
 export const TRACK_CLEAR = 38;
 const POLE_GROUND = new Set([T.SIDEWALK, T.PLAZA, T.GRASS, T.LOT, T.DIRT, T.SAND]);
@@ -155,15 +164,20 @@ function context(m) {
     const o = p.outside || p, tx = Math.floor(o.x / TILE), ty = Math.floor(o.y / TILE);
     if (m.inside(tx, ty) && m.tiles[m.idx(tx, ty)] !== T.BUILDING && m.tiles[m.idx(tx, ty)] !== T.FLOOR) door(tx, ty);
   }
-  return { trackD, onPlatform, doors, dirtBed, aprons };
+  return { trackD, onPlatform, doors, dirtBed, aprons, lane: laneIndex(m) };
 }
 
 // why prop p may not stand where it is (null: it may)
 function judge(m, X, p, solidR, hand = null) {
-  if (p.t === 'atmw' || p.t === 'atm' || p.t === 'fuelpump' || MARKS.has(p.t)) return null;   // (a filling station's pump: where its forecourt is - map.js forecourts, world3-world.js pumpProps3)
+  if (p.t === 'atmw' || p.t === 'atm' || p.t === 'fuelpump' || p.t === 'painted') return null;   // (a filling station's pump: where its forecourt is - map.js forecourts, world3-world.js pumpProps3)
+  // (a traffic lane: nothing solid, no seat - a plan's own and a painted block's lamp too, which the rules below leave
+  // where they are; a plan's runs are cut: cutHandRuns. Anything else on a roadway is 'road', below, as before)
+  const mine = !!hand && hand.has(p);
+  if ((mine || MARKS.has(p.t)) && (solidR > 0 || SEAT.test(p.t)) && !HAND_RUNS.has(p.t) && inLane(X.lane(p.x, p.y))) return 'lane';
+  if (MARKS.has(p.t)) return null;
   // (a handcrafted district's own dressing - its medians' palms, the lights strung over its streets, its market stalls,
   // its yards' fences - stands where its plan put it: only something solid on a door goes)
-  if (hand && hand.has(p)) { if (solidR > 0) { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE); if (m.inside(tx, ty) && X.doors.has(m.idx(tx, ty))) return 'door'; } return null; }
+  if (mine) { if (solidR > 0) { const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE); if (m.inside(tx, ty) && X.doors.has(m.idx(tx, ty))) return 'door'; } return null; }
   // (street furniture by where it stands - its foot; anything else by its whole body: a log's or a fence's length, a
   // rock's bulk)
   if (GROWS.test(p.t)) {   // (what grows: by its foot)
@@ -243,8 +257,9 @@ export function clearClutter3(m, H, hand = m.handProps || null) {
     if (!p) return;
     const e = S.get(i), r = e && !e.off ? e.r : 0, why = judge(m, X, p, r, hand);
     if (!why) return;
-    if (why === 'road' && MOVES.has(p.t)) {
-      const to = kerb(m, p.x, p.y);
+    if ((why === 'road' || why === 'lane') && (MOVES.has(p.t) || (why === 'lane' && LANE_MOVES.has(p.t)))) {
+      // (a forklift: to the middle of the pavement's tile, all of it off the roadway)
+      const k = kerb(m, p.x, p.y), to = k && p.t === 'forklift' ? [Math.floor(k[0] / TILE) * TILE + TILE / 2, Math.floor(k[1] / TILE) * TILE + TILE / 2] : k;
       if (to) {
         const [nx, ny] = to, ox = p.x, oy = p.y;
         p.x = nx; p.y = ny;
@@ -281,7 +296,7 @@ export function clearClutter3(m, H, hand = m.handProps || null) {
   // stop at a street: cut back to their longest stretch off the roadway, or gone when that's under HAND_RUN_MIN px (the
   // owner, 10-23: "fences still spawning in the middle of the street" - a promenade's railing carried on across the road
   // where it bridges the water)
-  if (hand) out.cut = cutHandRuns(m, hand, solidOf(m), H);   // (the solids by prop index again: the drops above re-indexed them)
+  if (hand) out.cut = cutHandRuns(m, hand, solidOf(m), H, X);   // (the solids by prop index again: the drops above re-indexed them)
   // the fields' fences: runs over open ground only; the bales and the scarecrow kept off the roads
   const openAt = (x, y) => { const t = m.tileAtPx(x, y); return t !== T.ROAD && t !== T.BRIDGE && t !== T.SIDEWALK && t !== T.WATER && t !== T.DEEP && t !== T.BUILDING && t !== T.WALL && t !== T.DOCK && X.trackD(x, y) >= TRACK_CLEAR + 6; };
   for (const f of m.fields || []) {
@@ -312,7 +327,7 @@ export function clearClutter3(m, H, hand = m.handProps || null) {
   return out;
 }
 export const HAND_RUNS = new Set(['rail', 'hedgerun', 'chainfence', 'yfence', 'fenceline']), HAND_RUN_MIN = 24;
-function cutHandRuns(m, hand, S, H) {
+function cutHandRuns(m, hand, S, H, X) {
   let cut = 0;
   const gone = new Set();
   m.props.forEach((p, i) => {
@@ -327,7 +342,7 @@ function cutHandRuns(m, hand, S, H) {
     for (let j = 0; j <= n; j++) {
       const x = B.ax + (B.bx - B.ax) * j / n, y = B.ay + (B.by - B.ay) * j / n, tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
       const i = m.inside(tx, ty) ? m.idx(tx, ty) : -1, road = i >= 0 && (m.tiles[i] === T.ROAD || m.tiles[i] === T.BRIDGE) && m.roadRank[i] > 0;
-      ok.push(!(road && (m.roadAxis[i] & 3) !== along));
+      ok.push(!(road && ((m.roadAxis[i] & 3) !== along || inLane(X.lane(x, y), RUN_TOL))));   // (nor in a traffic lane, running along the road or not: Skyview Loop's yard fence started out in its bend, 12-12)
     }
     if (ok.every(Boolean)) return;
     let best = [-1, -1], a = -1;

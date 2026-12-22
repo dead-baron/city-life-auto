@@ -632,7 +632,13 @@ function edgeInfo(M, e) {
       if (!w && s0 >= 0) { wet.push([Math.max(0, s0 - 26), Math.min(L, s + 18)]); s0 = -1; }
     }
   }
-  e._gb = { bb: [x0, y0, x1, y1], aligned, city, walk, R: e.hw + walk + (city ? 20 : 4), L, t0, t1, linked, wet, sp: simplify(P, 0.3) };
+  // (the road review, 12-12, under the East Island Link at 3955-4010, 2513: "lane dashes of uneven length between the two
+  // junctions, and its median in short pieces") flush: a ground stretch of highway between two junctions that ramps join -
+  // the road below an interchange's deck - has no kerbed median: its two yellow lines on the asphalt, nothing standing
+  // out from under the deck in stubs
+  const feet = (n) => !!n && n.edges.some((id) => M.edges[id] && M.edges[id].kind === 'ramp');
+  const flush = e.kind === 'hwy' && e.lvl === 0 && feet(na) && feet(nb);
+  e._gb = { bb: [x0, y0, x1, y1], aligned, city, walk, R: e.hw + walk + (city ? 20 : 4), L, t0, t1, linked, wet, flush, sp: simplify(P, 0.3) };
   return e._gb;
 }
 // Douglas-Peucker: the polyline with points dropped while it stays within tol px of the original (the distance
@@ -670,6 +676,10 @@ function roadField(C) {
     const k = C.E.length, ramp = e.lvl === 'ramp';
     C.E.push(e);
     const P = I.sp, hw = e.hw;
+    // (its square end - n.square, shared/world3-roads.js squareEnds3: no asphalt past the line square across it there, the distance
+    // to its edge a box's, not the round end's)
+    let SQ = null;
+    for (const id of [e.a, e.b]) { const nd = M.nodes[id], q = nd && nd.square; if (q && q.e === e.id) (SQ ||= []).push({ x: nd.x, y: nd.y, nx: q.nx, ny: q.ny, cap: q.cap }); }
     for (let n = 0; n + 1 < P.length; n++) {
       const a = P[n], c = P[n + 1], sx = c.x - a.x, sy = c.y - a.y, L2 = sx * sx + sy * sy || 1e-6, sl = Math.sqrt(L2), nx = -sy / sl, ny = sx / sl;
       const bx0 = Math.max(0, Math.floor(Math.min(a.x, c.x) - R - WX0)), bx1 = Math.min(WN - 1, Math.ceil(Math.max(a.x, c.x) + R - WX0));
@@ -680,8 +690,10 @@ function roadField(C) {
         for (let px = bx0, i = py * WN + bx0; px <= bx1; px++, i++) {
           const X = WX0 + px + 0.5 - a.x;
           let t = (X * sx + Y * sy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-          const dx = X - sx * t, dy = Y - sy * t, d = Math.sqrt(dx * dx + dy * dy), val = d - hw;
-          if (val >= b.rD[i] || d >= R) continue;
+          const dx = X - sx * t, dy = Y - sy * t, d = Math.sqrt(dx * dx + dy * dy);
+          let val = d - hw;
+          if (SQ) for (const q of SQ) { const past = (WX0 + px + 0.5 - q.x) * q.nx + (WY0 + py + 0.5 - q.y) * q.ny; if (past > 0) val = Math.max(Math.abs(X * nx + Y * ny) - hw, past - q.cap); }
+          if (val >= b.rD[i] || val + hw >= R) continue;
           // a ramp is road only while it is still on the ground; under its lifted part lies plain ground
           if (ramp && edgeZ(e, e.a, a.s + t * sl) * DECK_LIFT > 3) { if (val < 0 && b.rD[i] >= 0) b.aux[i] |= A_UNDER; continue; }
           b.rD[i] = val; b.rE[i] = k; b.rS[i] = a.s + t * sl; b.rV[i] = X * nx + Y * ny;
@@ -1348,6 +1360,17 @@ const TILEW = MAT.concrete;
 const WHITE = MAT.paintWhite, YELLOW = ramp('#d6c24e', 4, 2, { dark: 0.4 });
 function setC(G, gi, c) { const j = gi * 4; G.col[j] = c[0]; G.col[j + 1] = c[1]; G.col[j + 2] = c[2]; }
 function darken(G, gi, k) { k = k < 0 ? 0 : k > 1 ? 1 : k; const j = gi * 4; G.col[j] *= k; G.col[j + 1] *= k; G.col[j + 2] *= k * 1.03; }
+// Whether a dashed line (on px of paint, off px of gap) is painted s px along a road whose marked stretch - between its
+// two junctions' boxes - is t0..t1. A short stretch (under SHORT_DASH): whole dashes only, the row centred in it - a dash
+// cut off at each box read as dashes of uneven length (the road review, 12-12, under the East Island Link). A long one
+// keeps its dashes where they were laid, by the distance along the road.
+const SHORT_DASH = 24 * TILE;
+export function dashAt(s, t0, t1, on, off) {
+  const per = on + off, span = t1 - t0;
+  if (span >= SHORT_DASH) return (((s % per) + per) % per) < on;
+  const nd = Math.floor((span + off) / per), u = s - t0 - (span - (nd * per - off)) / 2;
+  return u >= 0 && u < nd * per - off && u % per < on;
+}
 function lineSpec(e) {
   const L = [], hw = e.hw, k = e.kind;
   const add = (o, w, colr, on = 0, off = 0, a = 1) => L.push([o, w / 2, colr, on, off, a]);
@@ -1386,7 +1409,7 @@ function markings(C, G) {
       if (k < 0) continue;
       const e = C.E[k], I = e._gb, s = b.rS[ri], v = b.rV[ri];
       if (e.kind === 'hwy' || e.kind === 'ramp') wear = Math.min(wear, 0.12);
-      if (e.kind === 'hwy' && Math.abs(v) < e.median / 2 - 4 && s > I.t0 - 6 && s < I.t1 + 6) {     // the concrete median
+      if (e.kind === 'hwy' && !I.flush && Math.abs(v) < e.median / 2 - 4 && s > I.t0 - 6 && s < I.t1 + 6) {     // the concrete median
         const av = Math.abs(v), edge = av > e.median / 2 - 6;
         setC(G, gi, sd(MEDIAN, edge ? 0.3 : 0.55 + (hh(X >> 2, Y, C.seed) - 0.5) * 0.12, X, Y, 0.3)); G.z[gi] = (m === M_.DECK || m === M_.DECKF ? G.z[gi] : 0) + (edge ? 2 : 4); putN(G, gi, 0, edge ? 0.8 : 0);   // (on a bridge: up on its deck - at 4 it was under it, a swimmer seen through it)
         continue;
@@ -1419,7 +1442,7 @@ function markings(C, G) {
         for (let n = 0; n < Ls.length; n += 6) {
           const o = Ls[n], h = Ls[n + 1], on = Ls[n + 3], off = Ls[n + 4], al = Ls[n + 5], dv = v - o;
           if (dv > h || dv < -h) continue;
-          if (on && (((s % (on + off)) + on + off) % (on + off)) >= on) continue;
+          if (on && !dashAt(s, I.t0, I.t1, on, off)) continue;
           if (e.kind === 'blvd' && o < 6 && o > -6) continue;
           if (hh(X, Y, seed + 41) > 0.97 - wear * 0.3 || (al < 0.8 && Math.abs(dv) > h - 0.5 && hh(X, Y, seed + 45) > al)) continue;   // worn paint
           setC(G, gi, sd(Ls[n + 2] ? YELLOW : WHITE, 0.55 + (hh(X, Y, seed + 43) - 0.5) * 0.3, X, Y, 0));
