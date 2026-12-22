@@ -1,17 +1,20 @@
 // The founder's Dead Baron look, drawn to his logo (the owner, 12-21: "make my dead Baron character that I'm able to
 // switch to much more polished and on character with my dead Baron logo" - assets/deadbaron.png: a big cream skull in
 // round goggles - a pink rim, violet lenses, a plum strap - a dark nose, a row of teeth, a ribcage with dark gaps, a peace
-// sign, pale blue feathered wings). The figure is people.js's own (FOUNDER: its rig, its poses, its wings - every pose
-// the game has); this is his pass over it at the game's size, in art pixels (one art pixel = 2 x 2 world px, the grid
-// anchored to the feet):
+// sign, pale blue feathered wings). The figure is people.js's own (FOUNDER: its rig and every pose the game has); this
+// is his pass over it at the game's size, in art pixels (one art pixel = 2 x 2 world px, the grid anchored to the feet):
 //   BARON.dims(D)   a skull a third bigger on the same small frame, limbs as thin as bones, hands that show
 //   BARON.post(cx)  cx: peoplepolish.js post()'s - the logo's colours for bone and feather; the skull shaded as one round
 //                   shape with its face drawn round the head's own points, from every side; the ribs laid on the grid
 //                   with a breastbone or a spine; the waist open but for the spine; the wings' feathers
+//   BARON.wings(HX) his wings (20:16: "more wing like and animated and glowing"), in place of people.js's own pair:
+//                   built through the hair's hook (install) from the figure's own shapes - app(pose, frame) is his look
+//                   with them held as the pose holds them (HELD); and his poses in the air (bhover, bfly), which the
+//                   game picks by pose(): he flies (server/systems/baronfly.js)
 // Loaded the first time his look is drawn (game/peds.js loadBaron; a bake worker: game/worker.js) and handed to the polish
 // pass as POLISH.baron - nobody else's figure runs any of it, and it is in no budget of the page's. Not in the art's
 // hash (tools/stamp-version.mjs: the bake never loads it).
-import { CLOSE } from './people.js';
+import { CLOSE, cloth, POSES, MORE_POSES } from './people.js';
 
 const { SA, CA } = CLOSE;
 // the logo's palette
@@ -22,11 +25,113 @@ const STRAP = BONE[1], GAP = BONE[0];
 const lum = (r, g, b) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
 const HEADP = new Set(['head', 'jaw', 'nose', 'ear']), WINGP = new Set(['wing', 'wing2', 'wing3']), RIBP = new Set(['chest', 'shb']);
 const rad = (a) => a * Math.PI / 180;
+// (people.js's own frames: x right, y forward, z up; a matrix's columns are a part's axes)
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mv = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+const mm = (A, B) => { const C = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; return C; };
+const rX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; };   // (pitch forward)
+const rY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };   // (roll right)
+const rZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; };   // (yaw right)
+const TAU = Math.PI * 2;
+// The wings (the owner, 12-21 20:16: "more wing like and animated and glowing"): how they are held in each pose -
+// up: the angle the wing's leading edge is raised to (0 level, the beat round it: amp, at frame / n of a beat);
+// back: swept back by this much; open: 1 the feathers fanned wide, less folded; len: the leading edge's length (world px).
+// His own poses' frames are the beat's (FRAMES).
+const FRAMES = { bidle: 4, bhover: 6, bfly: 6 };
+const HELD = {
+  rest: { up: 0.55, amp: 0, n: 1, back: 0.6, open: 0.62, len: 18 },
+  bidle: { up: 0.55, amp: 0.1, n: 4, back: 0.6, open: 0.62, len: 18 },
+  walk: { up: 0.5, amp: 0.15, n: 6, back: 0.6, open: 0.66, len: 18 },
+  bhover: { up: 0.14, amp: 0.5, n: 6, back: 0.2, open: 1, len: 23 },
+  bfly: { up: 0.1, amp: 0.36, n: 6, back: 0.32, open: 1, len: 23 },
+  flat: { up: 0.2, amp: 0, n: 1, back: 0.35, open: 0.8, len: 18 },
+};
+const FLAT = /^(dead|down|emlie|emsleep|emfaceplant|swim)/;
+const FEATHER = cloth('#63c0da'), COVERT = cloth('#a9e9f5'), GLOW = [110, 222, 255];
 
 export const BARON = {
   HEAD: 1.3, LIMB: 0.74,
   EYE_AZ: 28, EYE_Z: 0.5, NOSE_Z: 0.04, TEETH_Z: -0.3,   // (the face, on the skull: the lenses' bearing from straight ahead, and heights in the head's own)
-  dims(D) {
+  // the game's sprite code brings it in (game/peds.js loadBaron): his wings come in by the hair's way - a style of his
+  // own with no hair to it - and his poses join the game's
+  install(POLISH, PED_POSES) {
+    POLISH.hairLN.baron = [9, 9, 9, 9, 9];
+    Object.assign(POSES, FRAMES); if (PED_POSES) Object.assign(PED_POSES, FRAMES);
+    const stand = (P) => { P.hands = (S) => { P.hR = add(S.shR, mv(S.SP, [7.6, 1.6, 8.0])); P.elR = [1, 0, -0.6]; P.peace = 1; }; };
+    MORE_POSES.bidle = (D, P) => stand(P);   // (standing, the peace sign up: people.js's idle of his - the wings alone move)
+    // in the air, upright: the legs hang, one knee a little up, the hands out from the sides; the body rides the beat
+    MORE_POSES.bhover = (D, P, f) => {
+      const b = Math.sin(TAU * (f / 6 - 0.2));
+      P.pel = [0, 0, D.pelZ + 1 + b * 0.9]; P.lean = -0.04; P.acc = false;
+      P.fL = [-D.hipX * 0.7, -1.6, D.ank + 1.2]; P.fR = [D.hipX * 0.8, 1.4, D.ank + 4.2]; P.toeL = P.toeR = 0.9;
+      P.hands = (S) => { P.hL = add(S.shL, mv(S.SP, [-6.2, 1.2, -6.4 + b * 0.5])); P.hR = add(S.shR, mv(S.SP, [6.2, 1.2, -6.4 + b * 0.5])); P.openL = P.openR = 1; };
+    };
+    // flying: stretched out face down, a fist out ahead, the other arm along the side, the legs trailing
+    MORE_POSES.bfly = (D, P, f) => {
+      const b = Math.sin(TAU * (f / 6 - 0.2));
+      P.acc = false; P.headPitch = -0.95; P.lean = 0;
+      P.fL = [-D.hipX * 0.8, -1.2 + b * 0.3, D.ank]; P.fR = [D.hipX * 0.8, -0.6 - b * 0.3, D.ank]; P.toeL = P.toeR = 0.9;
+      P.hands = (S) => { P.hR = add(S.shR, [-0.9, 3.0, 15.0]); P.hL = add(S.shL, [-1.2, -1.6, -12.4]); P.elR = [1, 0, -0.2]; P.elL = [-1, 0, -0.2]; };
+      P.root = rX(1.2);
+    };
+  },
+  // his look for one pose and frame: the game's FOUNDER with these wings in place of people.js's own
+  app(A, pose, f) {
+    const k = pose + '|' + f;
+    let B = this.apps.get(k);
+    if (!B || B.of !== A) {
+      const H = HELD[pose] || (/^(walk|move|carry|cuffed)/.test(pose) ? HELD.walk : FLAT.test(pose) ? HELD.flat : HELD.rest);
+      B = { ...A, wings: null, hair: { style: 'baron', color: A.hair && A.hair.color }, of: A, wing: { ...H, up: H.up + H.amp * Math.sin(TAU * f / H.n), ph: f / H.n } };
+      if (this.apps.size > 400) this.apps.clear();
+      this.apps.set(k, B);
+    }
+    return B;
+  },
+  apps: new Map(),
+  // the pose and frame he is drawn in now (game/host.js _ped, by game/peds.js baronPose): in the air his own two - hovering,
+  // or stretched out once he is going somewhere - their frames the wings' beat; standing with empty hands, the beat too
+  pose(sky, pose, p, now, wpn) {
+    if (sky) {
+      const dt = now - (p._bt || 0);
+      if (dt > 0.08 || dt < 0) { if (dt > 0 && dt < 0.5) p._bv = Math.hypot(p.rx - p._bx, p.ry - p._by) / dt; p._bx = p.rx; p._by = p.ry; p._bt = now; }
+      p._bf = (p._bv || 0) > (p._bf ? 50 : 110);
+      return p._bf ? ['bfly', Math.floor(now * 11) % 6] : ['bhover', Math.floor(now * 8) % 6];
+    }
+    return pose === 'idle' && !wpn ? ['bidle', Math.floor(now * 3) % 4] : null;
+  },
+  // ---- the wings: a leading edge rising from the shoulder blade, a row of long feathers fanned under it - near the
+  // back hanging down, at the tip pointing out - and a row of short pale ones over their roots; every feather glows,
+  // more toward its tip. Shapes of people.js's own kind (HX: the hair's builders), so they turn, hide and shade with him.
+  wings({ E, C, S, D, GR }) {
+    const w = D.baron && D.baron.wing;
+    if (!w) return true;
+    const L = w.len, lag = Math.cos(TAU * (w.ph || 0)) * (w.amp || 0);   // (the tip trails the beat)
+    const feather = (R, lo, hi) => (Q) => { const t = (Q.l0 + 1) / 2; Q.e = [GLOW[0], GLOW[1], GLOW[2], t > 0.82 ? hi : lo + (hi * 0.6 - lo) * t]; if (Math.abs(Q.l2) > 0.72) Q.k -= 0.22; else if (t > 0.6) Q.k += 0.12; return R; };
+    for (const s of [-1, 1]) {
+      const root = add(S.chest, mv(S.SP, [s * D.chestR[0] * 0.4, -(D.chestR[1] + 1.2), 4.2]));
+      const F = mm(S.SP, mm(rZ(s * w.back), rY(-s * w.up)));
+      const at = (u, v) => add(root, mv(F, [s * u, 0, v]));
+      const edge = (t) => [L * t, L * 0.3 * Math.sin(Math.PI * 0.85 * Math.pow(t, 0.85)) - lag * L * 0.5 * t * t];
+      // the leading edge
+      for (let i = 0; i < 4; i++) { const a = edge(i / 4), b = edge((i + 1) / 4); C(at(a[0], a[1]), at(b[0], b[1]), 2.0 - i * 0.2, 1.8 - i * 0.2, GR.ACC, 'wing3', feather(COVERT, 30, 70)); }
+      // the long feathers
+      const N = 8;
+      for (let i = 0; i < N; i++) {
+        const t = 0.1 + 0.9 * i / (N - 1), e = edge(t), psi = rad(6 + (54 * Math.pow(t, 1.25) - 6) * w.open) + lag * t, len = L * (0.58 + 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+        const Ff = mm(F, rY(Math.PI / 2 - s * psi)), c = [e[0] + Math.sin(psi) * len / 2, e[1] - Math.cos(psi) * len / 2];
+        E(at(c[0], c[1]), Ff, [len / 2, 1.5, 2.3 - t * 0.5], GR.ACC, i & 1 ? 'wing2' : 'wing', feather(FEATHER, 25, 200));
+      }
+      // the short ones over their roots
+      for (let i = 0; i < 5; i++) {
+        const t = 0.06 + 0.72 * i / 4, e = edge(t), psi = rad(4 + (48 * t) * w.open), len = L * (0.3 + 0.1 * t);
+        const Ff = mm(F, rY(Math.PI / 2 - s * psi)), c = [e[0] + Math.sin(psi) * len / 2, e[1] - Math.cos(psi) * len / 2];
+        E(at(c[0], c[1]), Ff, [len / 2, 2.0, 2.0], GR.ACC, 'wing3', feather(COVERT, 30, 70));
+      }
+    }
+    return true;
+  },
+  dims(D, A) {
+    D.baron = A;
     D.head = D.head.map((v) => v * this.HEAD);
     D.headUp = D.head[2] + 2.2;   // (a short neck of bone under the skull)
     for (const k of ['armR', 'foreR', 'thighR', 'shinR']) D[k] = D[k].map((v) => v * this.LIMB);
@@ -41,7 +146,7 @@ export const BARON = {
     for (let i = 0; i < w * h; i++) {
       const k = PID[i]; if (k < 0 || k >= n) continue;
       const p = prims[k].part, L = lum(CR[i], CG[i], CB[i]);
-      T[i] = WINGP.has(p) ? 8 + (L > 0.8 ? 3 : L > 0.52 ? 2 : L > 0.34 ? 1 : 0) : L > 0.94 ? 5 : L > 0.7 ? 4 : L > 0.48 ? 3 : L > 0.3 ? 2 : L > 0.17 ? 1 : 0;
+      T[i] = WINGP.has(p) ? 8 + Math.max(0, (L > 0.8 ? 3 : L > 0.52 ? 2 : L > 0.34 ? 1 : 0) - (p === 'wing2' ? 1 : 0)) : L > 0.94 ? 5 : L > 0.7 ? 4 : L > 0.48 ? 3 : L > 0.3 ? 2 : L > 0.17 ? 1 : 0;
     }
     for (let by = gy - 2; by < h; by += 2) for (let bx = gx - 2; bx < w; bx += 2) {
       let lo = 99, hi = -1, s = 0, c = 0;

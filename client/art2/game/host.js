@@ -1856,8 +1856,8 @@ export class World2 {
   // whatever it takes when you have no figure yet (this.meNone: _ped)
   _now(key, args) {
     const fn = this.Pd && this.Pd.pedSprite, est = this.est.ped;
+    if (key[1] === 'F' && key[0] === '~' && this.Pd && this.Pd.baronIn && !this.Pd.baronIn()) { this.Pd.loadBaron(new URL('../baron.js', import.meta.url).href); return false; }   // (the founder's look: its own drawing first - peds.js loadBaron; before the lane's word: this page picks his poses by it, _ped)
     if (this.laneOn) return false;   // (the sprite lane makes them: nothing on this thread)
-    if (key[1] === 'F' && key[0] === '~' && this.Pd && this.Pd.baronIn && !this.Pd.baronIn()) { this.Pd.loadBaron(new URL('../baron.js', import.meta.url).href); return false; }   // (the founder's look: its own drawing first - peds.js loadBaron)
     if (!fn || (this.sprPrio === -3 ? !this.meNone && est > Math.max(OWN_MS, this.syncLeft) : this.syncLeft <= 0 || est > this.syncLeft)) return false;
     const t = performance.now();
     let G = null;
@@ -2071,6 +2071,7 @@ export class World2 {
     if ((p.d.gt || p.d.sb) && (!wpn || (p.d.gt === 'dance' && p.d.dm !== undefined) || p.d.gt === 'emote') && Pd.personaPose) { const q = Pd.personaPose(p.d, ppose); if (q !== ppose) { ppose = q; pf = q === 'dance' ? Math.floor(now * 3.4 + p.id * 0.37) % 4 : q === 'sitx' && Pd.sitFrame ? Pd.sitFrame(p.d, p.id, now) : q === 'sit' && Pd.actSitFrame ? Pd.actSitFrame(p.d, p.id, now) : q === 'pushup' || q === 'situp' ? repFrame(p, now) : q === 'cue' && Pd.cueFrame ? Pd.cueFrame(p, p.id) : Pd.pedFrame(q, L.fr); } }   // (a dance move: danced whatever's in hand - task #394)
     if (Pd.isDance && Pd.isDance(ppose)) { pf = Pd.danceFrame(p.d.dm, p.id, now); d8 = Pd.danceDir(p.d.dm, d8, pf); }   // (a dance move, task #394: on the beat; the spin goes round)
     if (Pd.emoteAt && Pd.emoteAt(p, ppose, now)) { ppose = p._emQ; pf = p._emF; }   // (an emote on the body - its way in, its beats, its way out: art2/poses.js)
+    if (A1 && A1.founder && Pd.baronPose) { const q = Pd.baronPose(sky && !p.chute, ppose, p, now, wpn); if (q) { ppose = q[0]; pf = q[1]; } }   // (the Dead Baron's wings beat, and he flies: art2/baron.js)
     const bo = bladeOpt(p, wpn);   // (a plasma blade in its owner's colour)
     this.meNone = me && !(p._v2k && E.hasSprite(p._v2k));
     if (me && this.warming && World2.X) World2.X.warmMe(this, A2, wpn, bo);

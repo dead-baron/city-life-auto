@@ -197,7 +197,7 @@ export const POLISH = {
     // (a big build's back is a back: the waist no deeper than the chest - the belly is its own shape in front, people.js)
     if (b.belly >= 1.2) D.waistR[1] = Math.min(D.waistR[1], D.chestR[1] * 1.04);
     D.pelZ = D.ank + (D.shin + D.thigh) * 0.985 + 1.0;
-    if (this.baron && A.founder) this.baron.dims(D);   // (the founder's Dead Baron look: art2/baron.js, loaded when he is drawn)
+    if (this.baron && A.founder) this.baron.dims(D, A);   // (the founder's Dead Baron look: art2/baron.js, loaded when he is drawn)
   },
   // the nose: a shadow on the side away from the light (the light's from the left), on the row under the eyes
   nose(cx, n) {
@@ -614,6 +614,7 @@ export const POLISH = {
   // hangs; twin buns and puffs are balls apart at the top corners; pigtails stand out from the sides; a mohawk is a
   // crest two art pixels wide. Returns true when it drew the style (people.js hairPrims then leaves its own shape out).
   hairRe(ex, { E, C, at, nk, sw, lock, W, hr, HD, backY, GR, hatOn }) {
+    if (ex === 'baron') return !this.baron || this.baron.wings(arguments[1]);   // (the Dead Baron's wings, in shapes of their own: art2/baron.js)
     // (a hair band is neutral - charcoal, or a pale grey on hair too dark to show it: the owner, 11-20; it was red)
     const BAND = lum(W.hairR[3]) < 0.24 ? '#a8a2ac' : '#2a2226';
     const M = W.hairM, ball = (c, r) => E(at(c), HD, r, GR.HAIR, 'bun', M), tie = (c, r) => E(at(c), HD, r, GR.HAIR, 'tie', () => cloth(BAND));

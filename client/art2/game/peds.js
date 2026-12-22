@@ -286,8 +286,10 @@ export function usePolish(on) { PLON = !!on && !!PLM; setPolish(PLON ? PLM : nul
 // (the founder's Dead Baron look, drawn to his logo - art2/baron.js, the owner 12-21: loaded the first time he is to be
 // drawn, and the polish pass runs it over his figure. baronIn: nothing more to wait for - a load that failed leaves him as he was)
 let BRN = null, BRD = false;
-export const loadBaron = (url) => (!PLM ? Promise.resolve() : BRN || (BRN = import(url).then((m) => { PLM.baron = m.BARON; BRD = true; }, () => { BRD = true; })));
+export const loadBaron = (url) => (!PLM ? Promise.resolve() : BRN || (BRN = import(url).then((m) => { m.BARON.install(PLM, PED_POSES); PLM.baron = m.BARON; BRD = true; }, () => { BRD = true; })));
 export const baronIn = () => !PLM || BRD;
+// (his wings' beat and his flying are poses of his own: the pose and frame he is drawn in now - host.js _ped)
+export const baronPose = (sky, pose, p, now) => (PLON && PLM.baron ? PLM.baron.pose(sky, pose, p, now) : null);
 // Blinking (the polish pass; the owner, 11-20: "natural ... not on a loop"): each person's own moments, from their id - time
 // in slots of 0.9 s, a blink in about one slot in four at its own point in the slot (so 1 to 15 s apart, 3.7 on average),
 // now and then a second one straight after. 1: the eyes are shut now; 2: they will be within the second (ask for the sprite).
@@ -342,7 +344,7 @@ export function pedSprite(app, pose, dir8, frame, weapon, opt = {}) {
   const A = isServer(app) ? adaptApp(app, opt.ar || app.ar, opt) : app || {};
   const d = (8 - flatDir(normPose(pose), dir8)) % 8;
   const k = weaponItem(weapon);
-  const G = person(A, d, normPose(pose), frame | 0, k ? { held: k, tight: true, blink: opt.bl } : { tight: true, blink: opt.bl });
+  const G = person(PLON && PLM.baron && A.founder ? PLM.baron.app(A, normPose(pose), frame | 0) : A, d, normPose(pose), frame | 0, k ? { held: k, tight: true, blink: opt.bl } : { tight: true, blink: opt.bl });
   if (opt.bc && k === 'energyBlade') recolorBlade(G, opt.bc);
   return opt.cut ? cutGBuf(G, opt.cut, 7) : G;   // (cut in two by the plasma blade: one half, a little apart from the other, the edge seared)
 }
