@@ -5474,7 +5474,7 @@ function drawWorldLabels(peds, vehs, now, z, only = null) {   // (only: the came
     if (p.flags & PF.INVEH) py = tagY(p, vehs, py, z);
     // (every overhead label hangs from the top of the head at any zoom - the owner, 11-22: names, BRUTE / TOUGH and the
     // brawl bar sat over the face and chest. hd: the head's top; tagged: a player whose name shows - the marks over it go higher)
-    const hd = p.flags & PF.INVEH ? py - 22 / z : py - SKULL_HEAD,   // (in a vehicle: tagY's spot over it, the name where it was)
+    const hd = p.flags & PF.INVEH ? py - 22 / z : py - SKULL_HEAD - (p.d.app?.fd ? 6 : 0),   // (in a vehicle: tagY's spot over it, the name where it was; fd: the Dead Baron's bigger skull, art2/baron.js)
       tagged = p.d.pl && p.d.n && p.id !== S.myPedId, tagUp = tagged ? (p.d.np && p.d.np.t ? 26 : 15) / z : 0;
     // (clear above the head at any zoom: the head's top is ~46 world px up; then a gap and half the skull, in screen px)
     if ((!only || only.marks) && p.d.bt && p.blink !== 3 && !(p.flags & PF.DEAD) && !(S.launch && S.launch.chat.balloonOn(p.id))) drawSkull(p.rx, hd - tagUp - ((p.flags & PF.FLARE) ? 46 : 16) / z, z, now);

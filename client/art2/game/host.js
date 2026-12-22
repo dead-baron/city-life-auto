@@ -1857,6 +1857,7 @@ export class World2 {
   _now(key, args) {
     const fn = this.Pd && this.Pd.pedSprite, est = this.est.ped;
     if (this.laneOn) return false;   // (the sprite lane makes them: nothing on this thread)
+    if (key[1] === 'F' && key[0] === '~' && this.Pd && this.Pd.baronIn && !this.Pd.baronIn()) { this.Pd.loadBaron(new URL('../baron.js', import.meta.url).href); return false; }   // (the founder's look: its own drawing first - peds.js loadBaron)
     if (!fn || (this.sprPrio === -3 ? !this.meNone && est > Math.max(OWN_MS, this.syncLeft) : this.syncLeft <= 0 || est > this.syncLeft)) return false;
     const t = performance.now();
     let G = null;

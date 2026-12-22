@@ -197,6 +197,7 @@ export const POLISH = {
     // (a big build's back is a back: the waist no deeper than the chest - the belly is its own shape in front, people.js)
     if (b.belly >= 1.2) D.waistR[1] = Math.min(D.waistR[1], D.chestR[1] * 1.04);
     D.pelZ = D.ank + (D.shin + D.thigh) * 0.985 + 1.0;
+    if (this.baron && A.founder) this.baron.dims(D);   // (the founder's Dead Baron look: art2/baron.js, loaded when he is drawn)
   },
   // the nose: a shadow on the side away from the light (the light's from the left), on the row under the eyes
   nose(cx, n) {
@@ -666,6 +667,7 @@ export const POLISH = {
       else if (this.lnL && !legs && L > 0.3) { const s = Math.max(L * (L > 0.7 ? 0.82 : 0.74), Math.min(L * 0.94, 0.39)) / L, warm = CR[i] > CB[i] + 40; CR[i] *= s; CG[i] *= s * (warm ? 0.9 : 0.95); CB[i] *= s * (warm ? 0.82 : 1.04); }   // (people.js: a line as dark as the colour's own deep shade)
       else { CR[i] = CR[i] * 0.52 + 8; CG[i] = CG[i] * 0.48 + 6; CB[i] = CB[i] * 0.56 + 14; }
     }
+    if (this.baron && A.founder) this.baron.post(arguments[0]);
   },
   // skinLine(SK, r, g, b): a line's color on bare skin, where (r, g, b) is one of the skin ramp's own tones - half way between
   // the tone under it and the one under that, and never under the ramp's second tone. null: not a tone of this skin.

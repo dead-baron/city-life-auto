@@ -283,6 +283,11 @@ export const flatDir = (pose, dir8) => { const d = ((dir8 | 0) % 8 + 8) % 8; ret
 let PLM = null, PLON = false;
 export const loadPolish = (url) => (PLM ? Promise.resolve() : import(url).then((m) => { PLM = m.POLISH; }));
 export function usePolish(on) { PLON = !!on && !!PLM; setPolish(PLON ? PLM : null); }
+// (the founder's Dead Baron look, drawn to his logo - art2/baron.js, the owner 12-21: loaded the first time he is to be
+// drawn, and the polish pass runs it over his figure. baronIn: nothing more to wait for - a load that failed leaves him as he was)
+let BRN = null, BRD = false;
+export const loadBaron = (url) => (!PLM ? Promise.resolve() : BRN || (BRN = import(url).then((m) => { PLM.baron = m.BARON; BRD = true; }, () => { BRD = true; })));
+export const baronIn = () => !PLM || BRD;
 // Blinking (the polish pass; the owner, 11-20: "natural ... not on a loop"): each person's own moments, from their id - time
 // in slots of 0.9 s, a blink in about one slot in four at its own point in the slot (so 1 to 15 s apart, 3.7 on average),
 // now and then a second one straight after. 1: the eyes are shut now; 2: they will be within the second (ask for the sprite).
