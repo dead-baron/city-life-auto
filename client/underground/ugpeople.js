@@ -8,7 +8,7 @@
 // and drawn at the game's pixel with its feet where you stand. The dark and the lamps are the view's, over everything.
 // A figure takes a few ms to make the first time: one a frame; till it's made, the last one of that person stands in.
 //   createUgPeople(api) -> { draw(g, p, now) -> true when it drew p (false: the caller's old figure), frame() }
-import { pedSprite, pedKey, adaptApp, pedFrame, idleFrame, loadPolish, usePolish, loadBaron, baronIn } from '../art2/game/peds.js';
+import { pedSprite, pedKey, adaptApp, pedFrame, idleFrame, loadPolish, usePolish, loadBaron, baronIn, baronPose } from '../art2/game/peds.js';
 import { PF } from '../../shared/constants.js';
 import { WEAPONS } from '../../shared/items.js';
 
@@ -68,6 +68,7 @@ export function createUgPeople(api) {
     if (p.d.ch && L.upright) { ppose = 'swing'; pf = p.d.ch === 4 ? 1 + (Math.floor(now * 14) & 1) : pedFrame('swing', Math.floor(now * 6 + p.id) % 4); }   // (felling, mining: the tool swung)
     const wpn = phone ? (p.d.ph === 2 ? 'phoneUp' : p.d.ph === 3 ? 'phoneSelfie' : 'phone') : p.d.ch ? (p.d.ch === 4 ? 'chainsaw' : p.d.ch === 5 ? 'pickaxe' : 'axe') : (p.extra | 0) || (p.d.fl === 1 ? 'flashlight' : p.d.fl === 4 ? 'lantern' : 0);
     const A = appOf(p), opt = wpn === PLASMA_I && p.d.bc ? { bc: p.d.bc } : undefined;
+    if (A.founder) { const q = baronPose(false, ppose, p, now, wpn, null); if (q) { ppose = q[0]; pf = q[1]; } }   // (the Dead Baron stands as he does up top: art2/baron.js)
     const key = pedKey(A, ppose, d8, pf, wpn, opt);
     let f = made.get(key);
     if (!f && key[1] === 'F' && key[0] === '~' && !baronIn()) loadBaron(new URL('../art2/baron.js', import.meta.url).href);   // (the founder's look: its own drawing first - peds.js)

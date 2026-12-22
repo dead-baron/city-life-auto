@@ -289,7 +289,7 @@ let BRN = null, BRD = false;
 export const loadBaron = (url) => (!PLM ? Promise.resolve() : BRN || (BRN = import(url).then((m) => { m.BARON.install(PLM, PED_POSES); PLM.baron = m.BARON; BRD = true; }, () => { BRD = true; })));
 export const baronIn = () => !PLM || BRD;
 // (his wings' beat and his flying are poses of his own: the pose and frame he is drawn in now - host.js _ped)
-export const baronPose = (sky, pose, p, now) => (PLON && PLM.baron ? PLM.baron.pose(sky, pose, p, now) : null);
+export const baronPose = (sky, pose, p, now, wpn, h) => (PLON && PLM.baron ? PLM.baron.pose(sky, pose, p, now, wpn, h) : null);
 // Blinking (the polish pass; the owner, 11-20: "natural ... not on a loop"): each person's own moments, from their id - time
 // in slots of 0.9 s, a blink in about one slot in four at its own point in the slot (so 1 to 15 s apart, 3.7 on average),
 // now and then a second one straight after. 1: the eyes are shut now; 2: they will be within the second (ask for the sprite).

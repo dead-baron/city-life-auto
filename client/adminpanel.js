@@ -61,8 +61,9 @@ function draw(body, ctx) {
   const top = document.createElement('div'); top.className = 'adm-top'; body.appendChild(top);
   const btn = (parent, text, cls, run) => { const b = document.createElement('button'); b.textContent = text; if (cls) b.className = cls; b.onclick = run; parent.appendChild(b); return b; };
   if (D.founder) {
-    const f = btn(top, D.founder.on ? '♛ Dead Baron look: ON' : '♛ Dead Baron look: off', D.founder.on ? 'on dev-top' : 'dev-top', () => act(ctx, body, 'founder', { on: !D.founder.on }, (r) => (r.data.on ? 'Dead Baron look on - everyone sees it until you switch it off or log out. Wings: stand still and press Roll to fly; hold a heading to gather speed; Roll or the action button lands.' : 'Dead Baron look off - your own character.')));
-    f.title = 'Your Dead Baron outfit, for fun: off again when you switch it off or next log in. With it on you can fly: stand still and press Roll; Roll or the action button lands';
+    window.CLA_FD = !!D.founder.on;   // (his own emote shows in the picker while the look is on: client/emotes.js)
+    const f = btn(top, D.founder.on ? '♛ Dead Baron look: ON' : '♛ Dead Baron look: off', D.founder.on ? 'on dev-top' : 'dev-top', () => act(ctx, body, 'founder', { on: !D.founder.on }, (r) => ((window.CLA_FD = !!r.data.on) ? 'Dead Baron look on - everyone sees it until you switch it off or log out. To fly: stand still and press Roll (the wings come out); hold a heading to gather speed; Roll or the action button lands. Emotes has your own: Peace.' : 'Dead Baron look off - your own character.')));
+    f.title = 'Your Dead Baron outfit, for fun: off again when you switch it off or next log in. With it on you can fly - stand still and press Roll; Roll or the action button lands - and Emotes has Peace';
   }
   btn(top, '📊 Open the console', '', () => ctx.staffPage('console').then((r) => { if (r && !r.ok) ctx.toast(r.err || 'Not available.', 'warn'); }));
   btn(top, '🎥 Free camera', '', () => ctx.spectate());

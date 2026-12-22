@@ -67,6 +67,9 @@ export const EMOTES = {
   salute: { n: 'Salute', tab: 'emote', text: 'salutes', me: 'salute' },
   sorry: { n: 'Sorry', tab: 'emote', b: 'sweat', text: 'apologizes', me: 'apologize' },
   angry: { n: 'Angry', tab: 'emote', b: 'anger', text: 'is angry', me: 'are angry' },
+  // (fo: the founder's own, in his Dead Baron look only - server chat.js; the picker shows it to him alone: client/emotes.js;
+  // its pose is his model's, client/art2/baron.js bpeace - the logo's peace sign, his wings out behind him)
+  peace: { n: 'Peace', tab: 'emote', s: 3.2, log: 1, fo: 1, text: 'throws up a peace sign', me: 'throw up a peace sign' },
   dance: { n: 'Dance', log: 1, text: 'started dancing', me: 'started dancing' },   // (the Dances tab, the dance button)
   sit: { n: 'Sit', tab: 'pose', hold: 1, log: 1, text: 'sat down', me: 'sat down' },
   lie: { n: 'Lie down', tab: 'pose', hold: 1, log: 1, text: 'lay down', me: 'lay down' },

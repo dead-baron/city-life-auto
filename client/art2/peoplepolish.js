@@ -148,6 +148,7 @@ export const POLISH = {
   mouthOn: false,   // (pass 3, the owner 11-19: the concepts' small figures have no mouth - off; true draws pass 1's. Painted lips - lipstick, glam, goth, a clown's - always show)
   noseK: 1.0,
   dims(D, A, b) {
+    if (this.olB) { this.ol = this.olB; this.olB = null; }   // (the outline's own tones back, after the Dead Baron's: art2/baron.js post)
     // (a slim build, the owner 11-20: "a big step back" - at four fifths of an average build's width the chunky body was six art
     // pixels across under a head of ten, its trunk no deeper than its arm: from the side an arm and nothing else. Slim is an
     // average build an art pixel narrower: three fifths of the way back to it)
@@ -294,6 +295,7 @@ export const POLISH = {
   // paint black and navy (a slate mid-tone, a blue-grey light) - so folds, lapels and the arm over the chest have
   // tones to be drawn in; a dark top over dark bottoms gets a waist line, dark shoes a lighter sole.
   dress(W, A, D, T, TF) {
+    if (this.baron && A.founder && A.wing !== undefined) this.baron.strip(D);   // (his own model in place of the standard body: art2/baron.js)
     const keep = new Set([W.skin, W.hairR]), fix = (R) => (Array.isArray(R) && Array.isArray(R[0]) && !keep.has(R) ? relit(R) : R);
     const wrap = (k, f) => { const o = W[k]; if (o) W[k] = (Q) => f(o(Q), Q); };
     W.holes = !!((A.top && (A.top.torn || A.top.mesh)) || T.crop || T.bikini || T.bare || (A.bottom && A.bottom.pattern === 'ripped') || (A.under && A.under.lace));   // (pieces made to show skin through them: people.js render() leaves their specks of skin)
@@ -614,7 +616,7 @@ export const POLISH = {
   // hangs; twin buns and puffs are balls apart at the top corners; pigtails stand out from the sides; a mohawk is a
   // crest two art pixels wide. Returns true when it drew the style (people.js hairPrims then leaves its own shape out).
   hairRe(ex, { E, C, at, nk, sw, lock, W, hr, HD, backY, GR, hatOn }) {
-    if (ex === 'baron') return !this.baron || this.baron.wings(arguments[1]);   // (the Dead Baron's wings, in shapes of their own: art2/baron.js)
+    if (ex === 'baron') return !this.baron || this.baron.build(arguments[1]);   // (the Dead Baron's own model, bone by bone: art2/baron.js)
     // (a hair band is neutral - charcoal, or a pale grey on hair too dark to show it: the owner, 11-20; it was red)
     const BAND = lum(W.hairR[3]) < 0.24 ? '#a8a2ac' : '#2a2226';
     const M = W.hairM, ball = (c, r) => E(at(c), HD, r, GR.HAIR, 'bun', M), tie = (c, r) => E(at(c), HD, r, GR.HAIR, 'tie', () => cloth(BAND));
@@ -668,7 +670,7 @@ export const POLISH = {
       else if (this.lnL && !legs && L > 0.3) { const s = Math.max(L * (L > 0.7 ? 0.82 : 0.74), Math.min(L * 0.94, 0.39)) / L, warm = CR[i] > CB[i] + 40; CR[i] *= s; CG[i] *= s * (warm ? 0.9 : 0.95); CB[i] *= s * (warm ? 0.82 : 1.04); }   // (people.js: a line as dark as the colour's own deep shade)
       else { CR[i] = CR[i] * 0.52 + 8; CG[i] = CG[i] * 0.48 + 6; CB[i] = CB[i] * 0.56 + 14; }
     }
-    if (this.baron && A.founder) this.baron.post(arguments[0]);
+    if (this.baron && A.founder) this.baron.post(arguments[0], this);
   },
   // skinLine(SK, r, g, b): a line's color on bare skin, where (r, g, b) is one of the skin ramp's own tones - half way between
   // the tone under it and the one under that, and never under the ramp's second tone. null: not a tone of this skin.

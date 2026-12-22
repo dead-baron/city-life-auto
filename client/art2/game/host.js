@@ -2071,7 +2071,7 @@ export class World2 {
     if ((p.d.gt || p.d.sb) && (!wpn || (p.d.gt === 'dance' && p.d.dm !== undefined) || p.d.gt === 'emote') && Pd.personaPose) { const q = Pd.personaPose(p.d, ppose); if (q !== ppose) { ppose = q; pf = q === 'dance' ? Math.floor(now * 3.4 + p.id * 0.37) % 4 : q === 'sitx' && Pd.sitFrame ? Pd.sitFrame(p.d, p.id, now) : q === 'sit' && Pd.actSitFrame ? Pd.actSitFrame(p.d, p.id, now) : q === 'pushup' || q === 'situp' ? repFrame(p, now) : q === 'cue' && Pd.cueFrame ? Pd.cueFrame(p, p.id) : Pd.pedFrame(q, L.fr); } }   // (a dance move: danced whatever's in hand - task #394)
     if (Pd.isDance && Pd.isDance(ppose)) { pf = Pd.danceFrame(p.d.dm, p.id, now); d8 = Pd.danceDir(p.d.dm, d8, pf); }   // (a dance move, task #394: on the beat; the spin goes round)
     if (Pd.emoteAt && Pd.emoteAt(p, ppose, now)) { ppose = p._emQ; pf = p._emF; }   // (an emote on the body - its way in, its beats, its way out: art2/poses.js)
-    if (A1 && A1.founder && Pd.baronPose) { const q = Pd.baronPose(sky && !p.chute, ppose, p, now, wpn); if (q) { ppose = q[0]; pf = q[1]; } }   // (the Dead Baron's wings beat, and he flies: art2/baron.js)
+    if (A1 && A1.founder && Pd.baronPose) { const q = Pd.baronPose(sky && !p.chute, ppose, p, now, wpn, this); if (q) { ppose = q[0]; pf = q[1]; } }   // (the Dead Baron's wings beat, and he flies: art2/baron.js)
     const bo = bladeOpt(p, wpn);   // (a plasma blade in its owner's colour)
     this.meNone = me && !(p._v2k && E.hasSprite(p._v2k));
     if (me && this.warming && World2.X) World2.X.warmMe(this, A2, wpn, bo);
@@ -2145,7 +2145,7 @@ export class World2 {
       const x = p.rx + ca * h[0] - sa * h[1] * s, y = p.ry + sa * h[0] + ca * h[1] * s * BOOM_SIDE_Y, key = this._conv(`bhand|${k}`, () => handGlow(k), true);
       if (key) { E.drawSprite(key, x, y + BOOM_LIFT, z0 + h[2] + BOOM_LIFT, o); this.n.drawn++; }
       const L = this.boomL[this.nBoomL] || (this.boomL[this.nBoomL] = [0, 0, 0, 0, 0]);
-      L[0] = x; L[1] = y; L[2] = z0 + h[2]; L[3] = k === 2 ? 150 : 64; L[4] = k === 2 ? 1.5 : 0.7; this.nBoomL++;
+      L[0] = x; L[1] = y; L[2] = z0 + h[2]; L[3] = k === 2 ? 150 : 64; L[4] = k === 2 ? 1.5 : 0.7; L[5] = 0; this.nBoomL++;
     }
     o.air = false; o.sky = false; o.shadow = true;
   }
@@ -3188,7 +3188,7 @@ export class World2 {
     for (let j = 0; j < hs.length; j += 2) { const h = hs[j], i = hs[j + 1], c = h.L[i]; this._light(c[0] + h.nx * 8, c[1] + h.ny * 8, c[2], 56, SIG_RGB01[i], sigK); }
     for (const h of S.sigHeads || []) if (!this._liveAt(h.x, h.y)) this._light(h.x, h.y, 44, 56, h.rgb01 || (h.rgb01 = rgbOf(h.c).map((v) => v / 255)), sigK);
     for (let j = 0; j < this.nfL; j++) { const L = this.fLights[j]; this._light(L.x, L.y, L.z, L.r, L.col, L.k); }
-    for (let j = 0; j < (this.nBoomL | 0); j++) { const L = this.boomL[j]; this._light(L[0], L[1], L[2], L[3], BOOM_COL, L[4]); }   // (the Boom Tester's hands)
+    for (let j = 0; j < (this.nBoomL | 0); j++) { const L = this.boomL[j]; this._light(L[0], L[1], L[2], L[3], L[5] || BOOM_COL, L[4]); }   // (the Boom Tester's hands; L[5]: the Dead Baron's wings, their own colour - art2/baron.js)
     // flashlights: police on foot after dark (switched on as it gets dark, eased); a player's whenever it's
     // switched on (d.fl), brightest at night
     const copK = smooth((night - 0.25) / 0.3);
