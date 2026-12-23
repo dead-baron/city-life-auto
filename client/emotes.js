@@ -45,6 +45,7 @@ const ICONS = {
   question: ['....bbbb....', '...bllbbb...', '...bb..bbx..', '.......bbx..', '......bbx...', '.....bbx....', '.....bx.....', '............', '.....bb.....', '.....bx.....'],
   anger: ['............', '...r....r...', '...rr..rr...', '.rrdr..rdrr.', '..dd....dd..', '............', '..dd....dd..', '.rrdr..rdrr.', '...rr..rr...', '...r....r...'],
   sweat: ['......b.....', '.....bb.....', '.....blb....', '....bllbb...', '....blbbb...', '...bbbbbbx..', '...bbbbbbx..', '....bbbbx...', '.....xxx....', '............'],
+  lol: ['............', '............', 'k...kkk.k...', 'k...k.k.k...', 'k...k.k.k...', 'k...k.k.k...', 'kkk.kkk.kkk.', '............', '............', '............'],   // (round 3, 12-23)
   haha: ['..k.k.kkk...', '..kkk.k.k...', '..k.k.kkk...', '..k.k.k.k...', '............', '....k.k.kkk.', '....kkk.k.k.', '....k.k.kkk.', '....k.k.k.k.', '............'],
   zzz: ['......nnnnn.', '.........n..', '........n...', '.......n....', '......nnnnn.', '.nnnn.......', '...n........', '..n.........', '.nnnn.......', '............'],
   wave: ['....k.k.k...', '...kpkpkpk..', '.b.kpkpkpk.b', 'b..kpppppkkk', 'b..kpppppkpk', 'b..kppppppk.', '.b.kqpppppkb', '...kqqpppk..', '....kkkkk...', '............'],
@@ -78,7 +79,7 @@ export function balloonUrl(id, part = '') {
 // how each balloon behaves over a head: its one small expression while it holds (an animation of the icon, played once,
 // SNES-stepped) and how it goes - 'pop' (a puff of sparkles: the happy ones) or 'shrink' (into the tail's point)
 export const MOTION = {
-  heart: ['beat', 'pop'], haha: ['laugh', 'pop'], idea: ['light', 'pop'],
+  heart: ['beat', 'pop'], haha: ['laugh', 'pop'], lol: ['laugh', 'pop'], idea: ['light', 'pop'],
   exclaim: ['jolt', 'shrink'], question: ['tilt', 'shrink'], anger: ['throb', 'shrink'], sweat: ['slide', 'shrink'],
   zzz: ['drift', 'shrink'], wave: ['wave', 'shrink'], thumbs: ['pump', 'shrink'], here: ['here', 'shrink'],
 };

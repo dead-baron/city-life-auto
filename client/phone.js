@@ -40,7 +40,7 @@ const KIND_NOTE = {
 };
 
 const FEED_ICON = { soccer: '⚽', snatch: '👜', drop: '📦', shootout: '💥', robbery: '🚨', arrest: '🚓', bounty: '🎯', wanted: '★', pet: '🐾', fight: '👊', faint: '🚑', wallet: '👛', streetrace: '🏁', copchase: '🚓', armored: '🚚', cargo: '📦', dock: '🚢' };
-const CAL_ICON = { armored: '🚚', dock: '🚢', gangwar: '💥', crackdown: '🚓', racenight: '🏁', soccercup: '⚽' };   // (the event calendar: server calendar.js)
+const CAL_ICON = { armored: '🚚', dock: '🚢', gangwar: '💥', crackdown: '🚓', racenight: '🏁', soccercup: '⚽', derby: '🎣', skatejam: '🛹' };   // (the event calendar: server calendar.js)
 
 // line icons (24 x 24, the stroke in the text's colour): the apps and the quick actions
 const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

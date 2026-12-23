@@ -50,7 +50,7 @@ export const DEV_SECTIONS = [
   ] },
   { id: 'skate', title: '🛹 Skateboarding', items: [
     ['🛹 A skateboard, and on it', 'skate', { k: 'on' }], ['🛹 My own skateboard, beside me', 'skate', { k: 'mine' }], ['🛹 The nearest skate park\'s rack of boards', 'skate', { k: 'rack' }],
-    ['🛹 The nearest skate spot, on your board', 'skate', { k: 'spot' }], ['🕹 Into the nearest arcade', 'arcade', { k: 'in' }], ['🎟 500 arcade tickets', 'arcade', { k: 'tickets' }],
+    ['🛹 The nearest skate spot, on your board', 'skate', { k: 'spot' }], ['🕹 Into the nearest arcade', 'arcade', { k: 'in' }], ['🎟 500 arcade tickets', 'arcade', { k: 'tickets' }], ['🚶 Play JAYWALKER (new, 12-23)', 'arcade', { k: 'game', g: 'jaywalk' }],
     ['⏱ A skate session there (5 min, goals, a high score)', 'skate', { k: 'session' }],
     ['🛤 Lined up on the nearest ledge, flat bar or bench (grind it)', 'skate', { k: 'rail' }],
     ['📐 Lined up on the nearest kicker, quarter pipe or pyramid', 'skate', { k: 'ramp' }],
@@ -123,11 +123,11 @@ export const DEV_SECTIONS = [
     ['🚂 The mail train (on the desert run if one is)', 'train', { mail: 1 }], ['🎁 Contraband drop', 'drop', { n: 4 }], ['👜 Snatch-and-grab nearby', 'snatch'], ['👊 A street fight nearby', 'happen', { k: 'fight' }], ['🔫 A robber holds up the shop nearest you', 'npcrob'], ['🏦 A bank robbery (the bank nearest you)', 'npcrob', { bank: 1 }], ['🏃 A streaker (across the pitch if a match is on)', 'streaker'], ['⛓️ Prison (5 minutes)', 'jail', { s: 300 }], ['👮 A fight the police break up', 'happen', { k: 'fight', cops: 1 }], ['🚑 Someone collapses nearby', 'happen', { k: 'faint' }], ['👛 Someone drops a wallet nearby', 'happen', { k: 'wallet' }],
   ] },
   { id: 'fun', title: '🎉 Events & sport', items: [
-    ['🐶 Lost pet nearby', 'pet'], ['🏁 Water race start (craft waiting)', 'near', { k: 'race' }], ['🏐 Field or court', 'near', { k: 'venue' }],
+    ['🐶 Lost pet nearby', 'pet'], ['🐕 A dog of your own', 'pet', { own: 'dog_golden' }], ['🐈 A cat of your own', 'pet', { own: 'cat_ginger' }], ['🐾 The rescue stand', 'pet', { stand: 1 }], ['🏁 Water race start (craft waiting)', 'near', { k: 'race' }], ['🏐 Field or court', 'near', { k: 'venue' }],
     ['🎬 Drive-in', 'near', { k: 'drivein' }], ['🏎 Raceway', 'near', { k: 'raceway' }], ['🪩 Club', 'near', { k: 'club' }],
     ['🎾 Tennis court', 'near', { k: 'tennis' }], ['🏄 A surf break (with a board)', 'near', { k: 'surf' }], ['🕹 Arcade', 'near', { k: 'arcade' }], ['♨ Bathhouse', 'near', { k: 'bathhouse' }], ['⚽ Car soccer: the arena\'s gate', 'near', { k: 'carsoccer' }], ['🚗 Car soccer: a match now', 'soccer'], ['🎱 Pool table (Rusty Spur)', 'near', { k: 'pooltable' }],
     ['🎰 Casino', 'near', { k: 'casino' }], ['🎲 Street dice', 'near', { k: 'dice' }],
-    ['🏁 Street race nearby', 'street', { k: 'race' }], ['🚓 Police chase nearby', 'street', { k: 'chase' }], ['🚚 Armored truck nearby', 'street', { k: 'armored' }], ['💰 Calendar: armored truck run', 'street', { k: 'calarmored' }], ['🚢 Calendar: dock shipment', 'street', { k: 'caldock' }], ['🔫 Calendar: gang war', 'street', { k: 'calgangwar' }], ['🚔 Calendar: district crackdown', 'street', { k: 'calcrackdown' }], ['🏎️ Calendar: street race night', 'street', { k: 'calracenight' }], ['⚽ Calendar: car soccer cup', 'street', { k: 'calsoccercup' }],
+    ['🏁 Street race nearby', 'street', { k: 'race' }], ['🚓 Police chase nearby', 'street', { k: 'chase' }], ['🚚 Armored truck nearby', 'street', { k: 'armored' }], ['💰 Calendar: armored truck run', 'street', { k: 'calarmored' }], ['🚢 Calendar: dock shipment', 'street', { k: 'caldock' }], ['🔫 Calendar: gang war', 'street', { k: 'calgangwar' }], ['🚔 Calendar: district crackdown', 'street', { k: 'calcrackdown' }], ['🏎️ Calendar: street race night', 'street', { k: 'calracenight' }], ['⚽ Calendar: car soccer cup', 'street', { k: 'calsoccercup' }], ['🎣 Calendar: fishing derby', 'street', { k: 'calderby' }], ['🛹 Calendar: skate jam', 'street', { k: 'calskatejam' }],
   ] },
   { id: 'shops', title: '🏪 Shops & services', items: [
     ['🏥 Hospital', 'near', { k: 'hospital' }], ['💊 Pharmacy', 'near', { k: 'pharmacy' }], ['👕 Clothing', 'near', { k: 'clothing' }],

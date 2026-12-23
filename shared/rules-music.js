@@ -26,6 +26,10 @@ export const RHYTHM = { setS: 48, leadS: 1.6, perfectMs: 50, greatMs: 100, goodM
 // (rating - tipFrom) x tipK), dropping tip[0]..tip[1] dollars (more the better it is); a performer's tips are capped at
 // tipCapHour an hour; the hat lies there hatKeepS s once nobody's performing by it
 export const CROWD = { drawPx: 360, everyS: 1.6, max: 12, sizes: [[0.85, 12], [0.65, 7], [0.45, 4], [0, 1]], jumpAt: 0.8, filmAt: 0.7, leaveAt: 0.42, booAt: 0.3, againS: 90, tipEveryS: 3, tipFrom: 0.55, tipK: 0.3, tip: [1, 6], tipCapHour: 300, hatKeepS: 240, standPx: [58, 120] };
+// A tip from another player (the owner, 11-22: "NPCs react, tip; players can tip"): the action button by the hat of
+// someone playing or dancing drops amt dollars in it, from your wallet - no more often than everyS s, and at most dayCap
+// a real day (UTC) from one player (money between players has its own door at the bank: rules.js SEND_MONEY)
+export const PLAYER_TIP = { amt: 5, everyS: 2, dayCap: 200 };
 // Freestyle (dancing on your mat without the game, the dance button for the next move): its rating is base, plus perMove
 // for each different move in the last windowS s, up to max - enough for a small crowd, never a big one
 export const FREESTYLE = { base: 0.4, perMove: 0.06, max: 0.66, windowS: 20 };

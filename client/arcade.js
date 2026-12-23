@@ -14,7 +14,7 @@ let G = null;   // the game running, or null
 // Other screens on this one (12-14: the TV at home - a film on it, client/hometv.js; its own game, client/volley.js).
 // The page's 'arcade' case loads this module for any game it has no name for (main.js), so they come through here:
 // loaded the first time, started, and stopped with the screen - and the page's start code is not a byte longer.
-const OTHER = { tv: () => import('./hometv.js'), volley: () => import('./volley.js') };
+const OTHER = { tv: () => import('./hometv.js'), volley: () => import('./volley.js'), jaywalk: () => import('./jaywalk.js') };
 let SUB = null;   // { o, mod } while one of them is up (mod: once it has loaded)
 
 // ---- the pixels ------------------------------------------------------------------------------------------------------

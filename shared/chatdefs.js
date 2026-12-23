@@ -55,6 +55,11 @@ export const EMOTES = {
   wave: { n: 'Wave', tab: 'emote', b: 'wave', text: 'waves', me: 'wave' },
   cheer: { n: 'Cheer', tab: 'emote', text: 'cheers', me: 'cheer' },
   laugh: { n: 'Laugh', tab: 'emote', b: 'haha', text: 'laughs', me: 'laugh' },
+  // (round 3, 12-23 - "LOL/LMAO/ROFL": a chuckle behind the hand; doubled over, the hands on the knees; down on the back,
+  // kicking)
+  lol: { n: 'LOL', tab: 'emote', b: 'lol', text: 'chuckles', me: 'chuckle' },
+  lmao: { n: 'LMAO', tab: 'emote', s: 3, b: 'haha', text: 'is doubled over laughing', me: 'are doubled over laughing' },
+  rofl: { n: 'ROFL', tab: 'emote', s: 4, b: 'haha', text: 'is rolling on the floor laughing', me: 'are rolling on the floor laughing' },
   thumbs: { n: 'Thumbs up', tab: 'emote', b: 'thumbs', text: 'gives a thumbs up', me: 'give a thumbs up' },
   love: { n: 'Love', tab: 'emote', b: 'heart', text: 'loves it', me: 'love it' },
   huh: { n: 'Huh?', tab: 'emote', b: 'question', text: 'is puzzled', me: 'are puzzled' },
@@ -90,6 +95,36 @@ export const EMOTES = {
   watch: { n: 'Check watch', tab: 'pose', s: 2.5, text: 'checks the time', me: 'check the time' },
   guitar: { n: 'Air guitar', tab: 'pose', s: 3, text: 'plays air guitar', me: 'play air guitar' },
   stretch: { n: 'Stretch', tab: 'pose', s: 3, text: 'stretches', me: 'stretch' },
+};
+// NPC emotes (round 3, 12-23; server/systems/npcemote.js): the people near answer a player's emote with one of their
+// own. replies[e]: { to: 'faced' (the one you are turned to, within facePx and faceRad of the way you face - or anyone
+// within closePx) | 'near' (up to `most` of those within nearPx), p: the odds each answers, e: what with (one of them),
+// cop: what an officer answers with instead }. An answer comes afterS s later and lasts s; nobody answers twice within
+// gapS s.
+export const NPC_EMOTES = {
+  nearPx: 150, facePx: 230, faceRad: 0.7, closePx: 60, most: 2, gapS: 10, afterS: [0.45, 1.1], s: 2.2,
+  replies: {
+    wave: { to: 'faced', p: 0.75, e: ['wave'] },
+    thumbs: { to: 'faced', p: 0.5, e: ['thumbs'] },
+    salute: { to: 'faced', p: 0.2, e: ['salute'], cop: { p: 0.9, e: ['salute'] } },
+    point: { to: 'faced', p: 0.35, e: ['huh'] },
+    angry: { to: 'faced', p: 0.6, e: ['sorry', 'huh', 'shrug'] },
+    sorry: { to: 'faced', p: 0.5, e: ['thumbs', 'wave'] },
+    love: { to: 'faced', p: 0.3, e: ['love', 'laugh', 'wave'] },
+    huh: { to: 'faced', p: 0.3, e: ['shrug'] },
+    shrug: { to: 'faced', p: 0.3, e: ['shrug'] },
+    laugh: { to: 'near', p: 0.35, e: ['laugh', 'lol'] },
+    lol: { to: 'near', p: 0.3, e: ['lol', 'laugh'] },
+    lmao: { to: 'near', p: 0.4, e: ['laugh', 'lol', 'huh'] },
+    rofl: { to: 'near', p: 0.45, e: ['laugh', 'huh', 'point'] },
+    cheer: { to: 'near', p: 0.35, e: ['cheer', 'clap'] },
+    clap: { to: 'near', p: 0.35, e: ['clap'] },
+    wow: { to: 'near', p: 0.25, e: ['huh'] },
+    faceplant: { to: 'near', p: 0.5, e: ['laugh', 'lol', 'wow', 'point'] },
+    flex: { to: 'near', p: 0.3, e: ['clap', 'laugh', 'thumbs'] },
+    guitar: { to: 'near', p: 0.3, e: ['clap', 'cheer'] },
+    cry: { to: 'faced', p: 0.3, e: ['sorry', 'huh'] },
+  },
 };
 // an emote's old ids, still taken (a page from before, a typed /beckon): the emote it became
 export const EMOTE_ALIAS = { beckon: 'overhere' };

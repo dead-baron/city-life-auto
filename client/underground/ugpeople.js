@@ -9,6 +9,7 @@
 // A figure takes a few ms to make the first time: one a frame; till it's made, the last one of that person stands in.
 //   createUgPeople(api) -> { draw(g, p, now) -> true when it drew p (false: the caller's old figure), frame() }
 import { pedSprite, pedKey, adaptApp, pedFrame, idleFrame, loadPolish, usePolish, loadBaron, baronIn, baronPose } from '../art2/game/peds.js';
+import { animalSprite, ANIMAL_FRAMES } from '../art2/game/actors.js';   // (the street's dogs and cats: a pet down here with its owner - 12-23)
 import { PF } from '../../shared/constants.js';
 import { WEAPONS } from '../../shared/items.js';
 
@@ -80,11 +81,32 @@ export function createUgPeople(api) {
     }
     return { f, L, lying };
   };
+  // a pet (a dog or a cat: not the caves' bears, which keep the view's own drawing): the street's sprite for what it is
+  // doing - running, walking, hopping up happy, sat once it has stood a moment (host.js _pet)
+  const PETS = /^pet:(dog_|cat_|cat[A-Z]|husky|bulldog|terrier|dalmatian)/;
+  const pet = (g, p, now) => {
+    const sp = p.as || 0, happy = ((p.extra || 0) & 31) === 21, still = now - (p.stillSince ?? now) > 1.2;
+    const pose = sp > 70 ? 'run' : sp > 12 ? 'walk' : !still || happy ? 'idle' : 'sit';
+    const n = ANIMAL_FRAMES[pose] || 1, fr = Math.floor(now * (pose === 'run' ? 14 : pose === 'walk' ? 8 : pose === 'idle' ? (happy ? 12 : 3) : 1.5) + p.id) % n;
+    const key = `~pet|${p.d.ar}|${pose}|${dir8(p.ra)}|${fr}`;
+    let f = made.get(key);
+    if (!f && budget > 0) { budget--; const G = animalSprite(p.d.ar, pose, dir8(p.ra), fr); f = shade(G); f.s = G.ap || 1; made.set(key, f); }
+    f = f || p._ugFig;
+    if (!f) return false;
+    p._ugFig = f;
+    const s = f.s || 1, x = Math.round(p.rx), y = Math.round(p.ry) - (happy && pose === 'idle' ? Math.round(Math.abs(Math.sin(now * 9 + p.id)) * 5) : 0);
+    g.save(); g.imageSmoothingEnabled = false;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(Math.round(p.rx) + 1, Math.round(p.ry) + 1, 9, 4, 0, 0, 6.283); g.fill();
+    g.drawImage(f.cv, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+    g.restore();
+    return true;
+  };
   return {
     frame() { budget = 1; },   // (once a frame: how many figures may be made in it)
     get made() { return made.size; },
     draw(g, p, now) {
-      if (failed > 3 || !p.d || (p.flags & PF.INVEH) || (p.d.ar && p.d.ar.startsWith('pet:')) || p.blink === 3) return false;
+      if (failed > 3 || !p.d || (p.flags & PF.INVEH) || p.blink === 3) return false;
+      if (p.d.ar && p.d.ar.startsWith('pet:')) { if (!PETS.test(p.d.ar) || (p.flags & PF.DEAD)) return false; try { return pet(g, p, now); } catch (e) { if (!failed++) console.warn('[underground] a pet', e); return false; } }
       let q;
       try { q = figure(p, now); } catch (e) { if (!failed++) console.warn('[underground] a figure', e); return false; }
       const f = q.f || p._ugFig;   // (the last one of theirs while this one's made)

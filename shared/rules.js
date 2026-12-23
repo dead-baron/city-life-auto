@@ -981,6 +981,8 @@ export const EVENTS = [
   { id: 'crackdown', title: 'District crackdown', periodS: 86400, offsetS: 61200, durationS: 3600, on: true },   // (17:00 UTC daily)
   { id: 'racenight', title: 'Street race night', periodS: 86400, offsetS: 3600, durationS: 1800, on: true },     // (01:00 UTC: evening in the Americas)
   { id: 'soccercup', title: 'Car soccer cup', periodS: 604800, offsetS: 237600, durationS: 3600, on: true },     // (Saturdays 18:00 UTC)
+  { id: 'derby', title: 'Fishing derby', periodS: 21600, offsetS: 9000, durationS: 1200, on: true },           // (4 a day: 02:30, 08:30, 14:30, 20:30 UTC)
+  { id: 'skatejam', title: 'Skate jam', periodS: 21600, offsetS: 19800, durationS: 600, on: true },            // (4 a day: 05:30, 11:30, 17:30, 23:30 UTC)
 ];
 export const EVENT_GRACE_S = 90;
 // The armored truck run: `gold` carbon-gold crates from one bank to another runPx apart by road (on the same land),
@@ -1017,6 +1019,12 @@ export const RACENIGHT_EVENT = { races: 3, gapS: 600, signupS: 150, grid: 6, sta
 // win `rounds` matches in a row while it's on to lift the cup (a tie replays the round, a loss knocks you out). Each
 // round won pays roundPay; the cup, prize into the bank and xp of your main career (toward the week's goal).
 export const SOCCERCUP_EVENT = { rounds: 2, roundPay: 400, prize: 3000, xp: 80 };
+// The fishing derby and the skate jam (server/systems/tourneys.js; DECISIONS "Life-sim ideas: ... fishing/skate
+// tournaments", 11-03): open to everyone in town for the event's length, nothing to sign - `prizes` to the first three.
+//   the derby: your best fish - how big it is for its kind (0-100) and rarePts for each step of rarity above common
+//   the jam: your best single combo banked at a skate spot, minPts or more
+export const DERBY_EVENT = { prizes: [600, 300, 150], rarePts: 15 };
+export const SKATEJAM_EVENT = { prizes: [500, 250, 125], minPts: 1000 };
 
 // Vehicle damage (task #402; the owner: "weapons damage vehicles (strong ones significantly); lightsabers destroy a
 // vehicle in a few hits"). What a weapon does to a vehicle, as a multiple of what it does to a person (then divided by
@@ -1392,9 +1400,11 @@ export const WORKOUT = { minGap: 0.75, maxGap: 3.5, set: 10, drain: 8 };
 // tv"): onTv films are on the air each game day, for anyone; a film you own - a DVD - plays any day. dvd / grand: a new
 // one at the Grand Theatre's counter, that many of its films a day; pawn / used: a pawn shop's shelf has that many
 // second-hand ones a day (the drive-in's features among them), at that price.
+// (12-23: and JAYWALKER, client/jaywalk.js - its score no faster than jaywalk.maxRate points a second of the server's
+// own clock, and none for a game under jaywalk.minS s)
 // games: what the console plays, free and for the high score - the arcade's STARFALL and pinball, and VOLLEY, the TV's
 // own (client/volley.js: first to volley.to; minS: the quickest a set can honestly be won).
-export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball'], volley: { to: 7, minS: 20 },
+export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball', 'jaywalk'], volley: { to: 7, minS: 20 }, jaywalk: { maxRate: 120, minS: 5 },
   theater: { buffS: 300, slackS: 3 } };   // (a film watched to its end from a home theater's own seats: refreshed - stamina back faster this long, as after a hot spring; slackS: the screen may shut this much short of the film's length by the server's clock, which a slow tick holds back; the owner, 12-15: "Let's give the home theater room a function")
 export const ARCADE = {
   price: 2, perTicket: 100, maxTickets: 40, maxRate: 60, pool: 1,   // (pool: a frame at the Rusty Spur's table, $)
@@ -1410,6 +1420,12 @@ export const ARCADE = {
   match: { win: 30, cpu: 15 },
   prizes: [{ item: 'glowstick', t: 25 }, { item: 'energy', t: 50 }, { item: 'flare', t: 60 }, { decor: 'art', t: 150 }, { item: 'headlamp', t: 200 }, { decor: 'turntable', t: 400 }, { board: 1, t: 500 }],
 };
+// A stake on a game of pool (server/systems/poolmatch.js; DECISIONS "Arcade leftovers: ... pool stakes", 11-07): whoever
+// sits down first names it - one of `amounts` a side, put up when it is named and by whoever sits in; the winner takes
+// both. A regular at a bar's table will play for one too, up to cpuMax, and plays the better for it (cpuSkill by the
+// stake: pool.js cpuShot's skill, the plain game's is 0.6); an arcade's machine plays for none. dayCap: the most one
+// player can lose at it in a real day (UTC) - money between players has its own door at the bank (SEND_MONEY).
+export const POOL_STAKES = { amounts: [0, 50, 100, 250, 500], cpuMax: 100, cpuSkill: { 50: 0.72, 100: 0.82 }, dayCap: 5000 };
 // NPCs playing pool at a table out in the world (server/systems/poolnpc.js; activities.js fills the table): the chance a
 // table has a game on when someone comes near, by day and after dark - the Rusty Spur's the likeliest, a bar's table
 // now and then (the owner, 2026-11-13: "Don't need NPCs at every table, just cool to have sometimes at some tables"),

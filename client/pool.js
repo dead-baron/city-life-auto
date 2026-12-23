@@ -117,7 +117,8 @@ function press(b) { if (b.a === 'leave') G.o.close(); else G.o.send({ t: 'pool',
 // the choice on the screen: waiting (the computer, a frame alone), a game over (a rematch), always a way out
 function buttons() {
   const S = G.S, list = [];
-  if (S && S.st === 'wait' && S.me === 0) list.push({ a: 'cpu', t: 'PLAY THE COMPUTER' }, { a: 'solo', t: 'A FRAME ALONE' });
+  // (12-23: a stake - whoever waits names it, each press the next amount he can put up, round to none; the server's)
+  if (S && S.st === 'wait' && S.me === 0) list.push({ a: 'stake', t: S.stake ? `STAKE $${S.stake}` : 'NO STAKE' }, { a: 'cpu', t: 'PLAY THE COMPUTER' }, { a: 'solo', t: 'A FRAME ALONE' });
   if (S && S.st === 'over' && S.me >= 0 && S.seats[0] && S.seats[1]) list.push({ a: 'again', t: 'REMATCH' });
   if (S && (S.st !== 'play' || S.me < 0)) list.push({ a: 'leave', t: S.me < 0 ? 'STOP WATCHING' : 'LEAVE' });
   let x = W / 2 - list.reduce((w, b) => w + b.t.length * 4 + 14, -6) / 2;
@@ -314,8 +315,9 @@ function hudMatch(g) {
     const left = G.balls.filter((b) => !b.in && groupOf(b.n) === gp).map((b) => b.n);
     left.forEach((n, k) => blit(g, ballSprite(colOf(n), 3, { stripe: n > 8 }), i ? x - w - 10 - k * 7 : x + w + 3 + k * 7, 1));
   });
-  text(g, S.watch ? `8-BALL - ${S.watch} WATCHING` : '8-BALL', W / 2, 3, '#c8a050', 1, 'c');
-  if (S.st !== 'play') banner(g, W, H / 2 - 22, S.st === 'wait' && S.me === 0 ? 'Waiting for a player - or:' : G.msg || S.line, S.st === 'over' ? '#ffd23a' : '#fff');   // (a choice to make, a game over: across the middle)
+  const game = S.stake && S.st !== 'wait' ? `8-BALL - $${S.stake} A SIDE` : '8-BALL';
+  text(g, S.watch ? `${game} - ${S.watch} WATCHING` : game, W / 2, 3, '#c8a050', 1, 'c');
+  if (S.st !== 'play') banner(g, W, H / 2 - 22, S.st === 'wait' && S.me === 0 ? `Waiting for a player${S.stake ? `, $${S.stake} a side` : ''} - or:` : G.msg || S.line, S.st === 'over' ? '#ffd23a' : '#fff');   // (a choice to make, a game over: across the middle)
   else if (G.msgT > 0) line(g, G.msg);
   G.btns.forEach((b, i) => { panel(g, b.x, b.y, b.w, b.h, i === G.sel ? '#ffd23a' : '#c8a050', i === G.sel ? 'rgba(60,40,10,.92)' : undefined); text(g, b.t, b.x + 4, b.y + 4, i === G.sel ? '#ffd23a' : '#f4f2ea'); });
 }

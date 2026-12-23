@@ -277,7 +277,7 @@ export function appKey(app, opt = {}) {
 }
 const normPose = (p) => (p && p.startsWith('move') ? 'walk' + (p[4] || '0') : p || 'idle');
 // lying flat straight up/down the screen reads as standing: drawn on the diagonal (the owner, 11-15)
-const FLAT = new Set(['emfaceplant', 'emlie', 'emsleep', 'empushups', 'downF', 'downB', 'deadF', 'deadS', 'dead']);
+const FLAT = new Set(['emfaceplant', 'emlie', 'emsleep', 'emrofl', 'empushups', 'downF', 'downB', 'deadF', 'deadS', 'dead']);
 export const flatDir = (pose, dir8) => { const d = ((dir8 | 0) % 8 + 8) % 8; return (d & 3) === 0 && FLAT.has(pose) ? d + 1 : d; };
 // (the staged polish pass, docs/characters/NOTES.md: '~' starts a polished sprite's key)
 let PLM = null, PLON = false;

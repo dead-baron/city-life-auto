@@ -138,6 +138,20 @@ gesture('emlaugh', 6, (D, P, f) => {   // the head thrown back, the body shaking
   P.lean = k ? -0.18 : 0.08; P.headPitch = k ? -0.46 : -0.18; P.headYaw = s * 0.08; P.pel = [s * 0.4, 0, D.pelZ - (k ? 0.2 : 1.1)]; P.tilt = s * 0.05;
   P.hands = (S) => { P.hL = DCH(S, -3.0, 5.4, -6.6 + k * 0.6); P.hR = DCH(S, 3.0, 5.4, -6.0 + k * 0.6); P.openL = P.openR = 1; P.elL = [-1, -0.3, -0.5]; P.elR = [1, -0.3, -0.5]; };
 });
+// (round 3, 12-23: "LOL/LMAO/ROFL")
+gesture('emlol', 6, (D, P, f) => {   // a chuckle behind the hand: the right hand up at the mouth, the shoulders bobbing, the other hand on the belly
+  b0(P);
+  const k = f & 1, s = f < 2 ? 1 : -1;
+  P.lean = 0.07 + k * 0.06; P.headPitch = 0.08 - k * 0.16; P.headYaw = s * 0.07; P.tilt = s * 0.04; P.pel = [0, 0, D.pelZ - 0.2 - k * 0.6]; P.breath = k * 0.6;
+  P.hands = (S) => { P.hR = HEAD(S, 0.9, 5.4, -2.4 + k * 0.5); P.openR = 1; P.elR = [0.8, -0.3, -1]; P.hL = DCH(S, -2.6, 5.2, -6.2 + k * 0.5); P.openL = 1; P.elL = [-1, -0.3, -0.5]; };
+});
+gesture('emlmao', 7, (D, P, f) => {   // doubled over: bent at the waist, the hands on the knees, the whole body shaking, the head up for air and down again
+  b0(P);
+  const k = f & 1, s = f < 2 ? 1 : -1, b = 0.5 + k * 0.12;
+  P.lean = b; P.headPitch = 0.16 - k * 0.42; P.headYaw = s * 0.1; P.pel = [s * 0.4, -b * 2.2, D.pelZ - 1.8 - k * 0.6]; P.splay = 0.14;
+  P.fL = [-D.hipX - 2.0, 0.3, D.ank]; P.fR = [D.hipX + 2.0, 0.3, D.ank]; P.kneeL = [-0.3, 1, 0]; P.kneeR = [0.3, 1, 0];
+  P.hands = (S) => { const z = D.ank + (D.pelZ - D.ank) * 0.56; P.hL = [-D.hipX - 2.2, 2.6, z]; P.hR = [D.hipX + 2.2, 2.6, z]; P.openL = P.openR = 1; P.elL = [-1, -0.4, 0.2]; P.elR = [1, -0.4, 0.2]; };
+});
 gesture('emthumbs', 3, (D, P, f) => {   // the right fist held out high in front, nodding along
   b0(P);
   P.headPitch = [0, 0.14, 0, 0.1][f]; P.headYaw = 0.06; P.lean = -0.03;
@@ -308,6 +322,17 @@ const lieB = (v) => (D, P) => {
     if (v === 'chest') { P.hR = DCH(S, 1.2, 5.2, -1.2); P.openR = 1; P.elR = [1, 0, -0.2]; }
   };
 };
+// rolling on the floor laughing (round 3, 12-23): down on the back the way one lies down, then the knees up and kicking by
+// turns, the hands on the belly, the head rocking from side to side
+const roflB = (f) => (D, P) => {
+  lieB()(D, P);
+  const s = f < 2 ? 1 : -1, k = f & 1;
+  P.headYaw = s * 0.55; P.breath = k * 0.8; P.pel = [s * 0.9, -0.6, SEAT + 2.6 + k * 0.4];
+  P.fL = [-D.hipX - 1.4, s > 0 ? 5.6 : 9.8, D.ank + (s > 0 ? 5.0 : 0.6)]; P.fR = [D.hipX + 1.4, s > 0 ? 9.8 : 5.6, D.ank + (s > 0 ? 0.6 : 5.0)];
+  P.kneeL = [-0.3, 0.4, 1]; P.kneeR = [0.3, 0.4, 1];
+  P.hands = (S) => { P.hL = DCH(S, -2.4, 5.0, -5.4 + k * 0.7); P.hR = DCH(S, 2.4, 5.0, -5.0 + k * 0.7); P.openL = P.openR = 1; P.elL = [-1, -0.2, -0.3]; P.elR = [1, -0.2, -0.3]; };
+};
+def('emrofl', [toward(sitB(), 0.5), sitB(), elbowsB, roflB(0), roflB(1), roflB(2), roflB(3)], { in: [0, 1, 2], inS: 0.1, loop: [3, 4, 5, 6], fps: 6 });
 def('emlie', [toward(sitB(), 0.5), sitB(), elbowsB, lieB(), lieB('breath'), lieB('turn'), lieB('cross'), lieB('chest')], {
   in: [0, 1, 2], inS: 0.13, base: 3, p: 0.36, slot: 1.8,
   beats: [[[4, 1.1]], [[5, 2.2]], [[6, 4.4]], [[7, 3.2]], [[4, 1.0], [5, 1.6]]],
