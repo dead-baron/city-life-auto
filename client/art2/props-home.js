@@ -368,15 +368,20 @@ const TRIM = ['#c8263a', '#2a5ad8', '#e8b820', '#7a3ac8', '#1e9a6a', '#e8602a'];
 // the upright video cabinets side by side (STARFALL: client/arcade.js): the side art in its colour, the marquee lit
 // over the screen - the attract mode's waves of invaders in their rows, the ship below - the control deck's stick and
 // buttons, the coin door's lit slots
+// (12-23: every third of a run is a JAYWALKER machine - JAY, as shared/homelayout.js JAY_CAB has it for the server: a
+// yellow marquee, and on the screen the station's dark front, two trains on their tracks, the kerb, three lanes of
+// cars and the walker waiting to cross)
+const JAY = (i) => i % 3 === 2;
 export function arcade(w = 32, d = 32, tier = 3, on = 0) {
   const m = new Vox(w, d, 62), n = Math.max(1, Math.round(w / 32)), u = w / n;
   const blk = m.mat({ ramp: R('#16161c'), k: 2 }), deck = m.mat({ ramp: R('#2a2a34'), k: 3 }), cap = m.mat({ ramp: R('#3a3a46'), k: 3 });
   const bg = glow(m, '#0c1640', 60 + on * 60, 2), ship = glow(m, '#5ae0ff', 200), al = ['#ff5a8a', '#ffd23a', '#8aff6a'].map((c) => glow(m, c, 200));
   const coin = glow(m, '#ff8a2a', 160), stick = m.mat({ ramp: R('#e83a3a'), k: 3 });
+  const road = glow(m, '#34343e', 60 + on * 60, 2), pave = glow(m, '#8c8c96', 110), train = glow(m, '#e6e8f2', 190);
   for (let i = 0; i < n; i++) {
-    const x0 = i * u, tc = TRIM[(i * 5 + (seedOf(w) | 0)) % TRIM.length];
+    const x0 = i * u, jay = JAY(i), tc = jay ? '#3c414c' : TRIM[(i * 5 + (seedOf(w) | 0)) % TRIM.length];   // (a JAYWALKER machine: asphalt grey, the yellow marquee)
     const side = m.mat({ ramp: R(tc), k: 3, shade: (x, y, z) => (Math.round(z / 6 + y / 9) % 3 === 0 ? 0.7 : 0) }), body = m.mat({ ramp: R(tc, 6, 4), k: 1 });
-    const mq = glow(m, tc, 120 + on * 100, 4);
+    const mq = glow(m, jay ? '#f2c21b' : tc, 120 + on * 100, 4);
     m.box(x0 + 3, 4, 0, x0 + 6, d - 3, 60, side); m.box(x0 + u - 6, 4, 0, x0 + u - 3, d - 3, 60, side);   // the side panels, their art
     m.box(x0 + 6, 6, 0, x0 + u - 6, 22, 60, body);                       // the cabinet
     m.box(x0 + 6, 22, 0, x0 + u - 6, d - 4, 24, body);                   // the lower front, out toward you
@@ -391,6 +396,12 @@ export function arcade(w = 32, d = 32, tier = 3, on = 0) {
       if (sz >= 2 && sz < 9 && sz % 3 !== 1 && sx % 3 !== 2) c = al[Math.floor((sz - 2) / 3) % 3];
       if (sz === 14 && sx >= 6 && sx < 10) c = ship; if (sz === 13 && sx >= 7 && sx < 9) c = ship;
       if (c === bg && hash(sx, sz, i + 3) > 0.93) c = ship;   // (a star)
+      if (jay) {   // JAYWALKER's attract mode
+        c = sz <= 6 ? bg : sz === 7 || sz >= 14 ? pave : road;
+        if ((sz === 3 && sx >= 2 && sx < 11) || (sz === 5 && sx >= 6 && sx < 15)) c = train;
+        if (sz >= 8 && sz < 14 && !(sz & 1) && (sx + sz * 3) % 6 < 2) c = al[(sz >> 1) % 3];
+        if (sz === 14 && sx >= 7 && sx < 9) c = ship;
+      }
       m.set(x, 21, z, c);
     }
     m.box(x0 + 5, 18, 48, x0 + u - 5, 23, 57, mq);                       // the marquee, lit

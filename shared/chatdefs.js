@@ -60,6 +60,11 @@ export const EMOTES = {
   lol: { n: 'LOL', tab: 'emote', b: 'lol', text: 'chuckles', me: 'chuckle' },
   lmao: { n: 'LMAO', tab: 'emote', s: 3, b: 'haha', text: 'is doubled over laughing', me: 'are doubled over laughing' },
   rofl: { n: 'ROFL', tab: 'emote', s: 4, b: 'haha', text: 'is rolling on the floor laughing', me: 'are rolling on the floor laughing' },
+  // (round 3's dances, 12-23: the Dances tab, after the dance button's ten - held till you walk off; client/art2/poses.js)
+  twist: { n: 'Twist', tab: 'dance', hold: 1, log: 1, text: 'does the twist', me: 'do the twist' },
+  runman: { n: 'Running man', tab: 'dance', hold: 1, log: 1, text: 'does the running man', me: 'do the running man' },
+  roof: { n: 'Raise the roof', tab: 'dance', hold: 1, log: 1, text: 'raises the roof', me: 'raise the roof' },
+  armwave: { n: 'Arm wave', tab: 'dance', hold: 1, log: 1, text: 'does the arm wave', me: 'do the arm wave' },
   thumbs: { n: 'Thumbs up', tab: 'emote', b: 'thumbs', text: 'gives a thumbs up', me: 'give a thumbs up' },
   love: { n: 'Love', tab: 'emote', b: 'heart', text: 'loves it', me: 'love it' },
   huh: { n: 'Huh?', tab: 'emote', b: 'question', text: 'is puzzled', me: 'are puzzled' },

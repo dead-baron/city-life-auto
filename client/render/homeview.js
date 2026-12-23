@@ -5,7 +5,7 @@
 // you walking round it (predicted from your own inputs, as out in the street, so it answers at once), the thing in
 // reach outlined, your cars in the garage, the windows showing the time of day, the night passing while you sleep.
 // Loaded when you first go in (main.js 'home' message) - nothing of it is in the page until then.
-import { layout, stepInside, useAt, TILE_IN, CAR_IN } from '../../shared/homelayout.js';
+import { layout, stepInside, useAt, TILE_IN, CAR_IN, JAY_CAB } from '../../shared/homelayout.js';
 import { decorate, targetOf, canPlace, pieceAt, PIECES } from '../../shared/homedecor.js';
 import { HOME_IN } from '../../shared/rules.js';
 import { TICK_HZ } from '../../shared/constants.js';
@@ -622,7 +622,7 @@ function piece(b, p, P, L) {
     case 'G': box('#3a2a4a', x + 3, y + 2, w - 6, h - 4); box('#9ad8e8', x + 6, y + 5, w - 12, h - 10); for (let k = 0; k < Math.floor((h - 10) / 10); k++) for (let i = 0; i < 2; i++) box(['#e85a9a', '#f2c21b', '#3ad0e8', '#7ae86a'][(k + i) % 4], x + 8 + i * 9, y + 7 + k * 10, 6, 6); break;   // an arcade's prize counter, its prizes behind the glass
     case 'j': case '5': case '6': case '7': for (let i = 0; i < p.tw; i++) {   // (11-07) an arcade's machines side by side, a tile each: cabinets, pinball, claw machines, skee-ball lanes
       const xx = x + i * TILE_IN, c = ['#c8263a', '#2a5ad8', '#e8b820', '#7a3ac8'][(i + p.tx) % 4];
-      if (p.ch === 'j') { box(c, xx + 4, y + 4, 24, h - 8); box('#3ad0e8', xx + 9, y + 8, 14, 10); box('#e85a9a', xx + 8, y + 4, 16, 3); box('#141418', xx + 7, y + h - 10, 18, 4); }
+      if (p.ch === 'j') { const jw = JAY_CAB(i); box(c, xx + 4, y + 4, 24, h - 8); box(jw ? '#34343e' : '#3ad0e8', xx + 9, y + 8, 14, 10); box(jw ? '#f2c21b' : '#e85a9a', xx + 8, y + 4, 16, 3); box('#141418', xx + 7, y + h - 10, 18, 4); if (jw) { box('#e6e8f2', xx + 10, y + 10, 9, 2); box('#e83a3a', xx + 16, y + 14, 4, 2); } }   // (12-23: every third a JAYWALKER machine - a yellow marquee, a train and a car on its screen)
       else if (p.ch === '5') { box(c, xx + 4, y + 2, 24, h - 4); box('#1a1a5a', xx + 7, y + 14, 18, h - 22); box('#ff8a3a', xx + 12, y + 18, 8, 6); box('#ffd23a', xx + 9, y + h - 14, 14, 2); }
       else if (p.ch === '6') { box('#d83a7a', xx + 3, y + 3, 26, h - 6); box('#bfe6ee', xx + 6, y + 6, 20, h - 14); box('#ffd23a', xx + 3, y + 3, 26, 3); }
       else { box('#a8261e', xx + 2, y + 2, 28, h - 4); box('#d8a060', xx + 7, y + 34, 18, h - 40); b.strokeStyle = '#e8cc90'; b.lineWidth = 2; b.beginPath(); b.arc(xx + 16, y + 20, 8, 0, 6.28); b.stroke(); box('#ffd23a', xx + 4, y + 2, 24, 5); }

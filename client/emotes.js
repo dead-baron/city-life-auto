@@ -217,7 +217,7 @@ export function createEmotes(ctx) {
   const TABS = [['emote', 'Emotes'], ['dance', 'Dances'], ['pose', 'Poses']];
   let tab = 'emote';
   const tile = (attr, n, b, hold) => `<button class="emo-t${hold ? ' hold' : ''}" type="button" ${attr} aria-label="${esc(n)}">${b ? `<img alt="" src="${balloonUrl(b)}">` : ''}<span>${esc(n)}</span></button>`;
-  const tilesOf = (t, cls = 'emo-t') => (t === 'dance' ? DANCES.map((n, i) => tile(`data-d="${i}"`, n)) : Object.entries(EMOTES).filter(([, v]) => v.tab === t && (!v.fo || window.CLA_FD)).map(([k, v]) => tile(`data-e="${k}"`, v.n, v.b, v.hold))).join('').replace(/emo-t/g, cls);
+  const tilesOf = (t, cls = 'emo-t') => ((t === 'dance' ? DANCES.map((n, i) => tile(`data-d="${i}"`, n)) : []).concat(Object.entries(EMOTES).filter(([, v]) => v.tab === t && (!v.fo || window.CLA_FD)).map(([k, v]) => tile(`data-e="${k}"`, v.n, v.b, v.hold)))).join('').replace(/emo-t/g, cls);
   const veil = doc.createElement('div');
   veil.className = 'emo-veil';
   veil.hidden = true;

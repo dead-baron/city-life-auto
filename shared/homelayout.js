@@ -105,6 +105,10 @@ const PLANS = {
     '###D################',
   ],
 };
+// which of a run of upright cabinets (j) is a JAYWALKER machine - every third, the rest STARFALL (12-23: server
+// arcade.js machines, and the two painters - client/art2/props-home.js arcade, client/render/homeview.js). An arcade's
+// row of five has one, the flagship's rows of eight two each; a home's pair has none.
+export const JAY_CAB = (i) => i % 3 === 2;
 export const PLAN_KEYS = Object.keys(PLANS);   // (the homes' plans: the lobbies' and the arcade's come after)
 // (2026-10-24, the owner: "The Arcade should be a building that has an interior you walk into") an arcade's floor, every
 // arcade's door opening into one of its own (server/systems/arcade.js) - (11-07, the owner: "not just the same arcade

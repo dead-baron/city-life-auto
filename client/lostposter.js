@@ -58,7 +58,7 @@ function stand(g, ev, now) {
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + s * W + 2, y + 1, 6, 2.5, 0, 0, 6.283); g.fill();
     R(s * W - 1, -TOP - 2, 2, TOP + 2, '#6a7078'); R(s * W - 1, -TOP - 2, 1, TOP + 2, '#8e959e'); R(s * W - 3, -2, 6, 2, '#4a4f56'); R(s * W - 2, -TOP - 4, 4, 2, '#f2c14e');
   }
-  const sway = Math.round(Math.sin(now * 1.3 + x * 0.01) * 1);
+  const sway = 0;   // (12-23, his rule of 11-29: a banner hangs still where there's no wind to read - it bobbed a pixel, its flags fluttered)
   R(-W + 1, -TOP + sway + 1, W * 2 - 2, H, 'rgba(0,0,0,.18)');   // (the cloth's shadow on itself, a pixel down)
   R(-W + 1, -TOP + sway, W * 2 - 2, H, '#2fa39a'); R(-W + 1, -TOP + sway, W * 2 - 2, 2, '#57c4ba'); R(-W + 1, -TOP + sway + H - 2, W * 2 - 2, 2, '#1f7c75');
   // ADOPT, a paw either side
@@ -67,7 +67,7 @@ function stand(g, ev, now) {
   for (const s of [-1, 1]) { const px = s * 34 - 3; R(px, -TOP + sway + 8, 6, 4, '#f2c14e'); R(px - 1, -TOP + sway + 5, 2, 2, '#f2c14e'); R(px + 2, -TOP + sway + 3, 2, 2, '#f2c14e'); R(px + 5, -TOP + sway + 5, 2, 2, '#f2c14e'); }
   // the bunting under it, sagging to the middle
   for (let i = 0; i < 12; i++) {
-    const u = (i + 0.5) / 12, fx = Math.round(-W + 4 + u * (W * 2 - 12)), fy = -TOP + H + sway + Math.round(Math.sin(u * Math.PI) * 5) + (Math.sin(now * 2 + i) > 0.6 ? 1 : 0);
+    const u = (i + 0.5) / 12, fx = Math.round(-W + 4 + u * (W * 2 - 12)), fy = -TOP + H + sway + Math.round(Math.sin(u * Math.PI) * 5);
     g.fillStyle = FLAGS[i % 4]; g.fillRect(x + fx, y + fy, 6, 2); g.fillRect(x + fx + 1, y + fy + 2, 4, 2); g.fillRect(x + fx + 2, y + fy + 4, 2, 2);
   }
   g.restore();

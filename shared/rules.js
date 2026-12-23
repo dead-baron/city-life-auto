@@ -1415,6 +1415,9 @@ export const ARCADE = {
   hockey: { price: 1, to: 7, win: 20, perGoal: 2, minS: 20 },
   // pinball (client/pinball.js, NEON NIGHTS): a ticket for every pinball.perTicket points, no more than maxRate points a second
   pinball: { price: 1, perTicket: 1000, maxRate: 400, minS: 10 },
+  // JAYWALKER at an arcade's cabinet (client/jaywalk.js; 12-23): a ticket for every jaywalk.perTicket points - the score
+  // itself bounded as on the TV's console (HOME_TV.jaywalk: maxRate a second by the server's clock, minS at the least)
+  jaywalk: { price: 2, perTicket: 200 },
   // a game of pool against someone (server/systems/poolmatch.js): won in an arcade, match.win tickets against a player,
   // match.cpu against the computer (a table's game costs each player ARCADE.pool)
   match: { win: 30, cpu: 15 },

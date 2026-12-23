@@ -152,6 +152,41 @@ gesture('emlmao', 7, (D, P, f) => {   // doubled over: bent at the waist, the ha
   P.fL = [-D.hipX - 2.0, 0.3, D.ank]; P.fR = [D.hipX + 2.0, 0.3, D.ank]; P.kneeL = [-0.3, 1, 0]; P.kneeR = [0.3, 1, 0];
   P.hands = (S) => { const z = D.ank + (D.pelZ - D.ank) * 0.56; P.hL = [-D.hipX - 2.2, 2.6, z]; P.hR = [D.hipX + 2.2, 2.6, z]; P.openL = P.openR = 1; P.elL = [-1, -0.4, 0.2]; P.elR = [1, -0.4, 0.2]; };
 });
+// (round 3's dances, 12-23: the picker's Dances tab after the dance button's ten - shared/chatdefs.js EMOTES tab 'dance';
+// held till you walk off. Here and not in dances.js: that file is the renderer's, at its budget)
+gesture('emtwist', 6, (D, P, f) => {   // the twist: the knees bent, the hips one way and the shoulders the other, the feet swivelling on the spot
+  b0(P);
+  const s = [1, 0, -1, 0][f], k = f & 1;
+  P.lean = 0.1; P.tilt = s * 0.08; P.headYaw = -s * 0.16; P.pel = [s * 0.9, 0, D.pelZ - 1.5 - k * 0.3];
+  P.fL = [-D.hipX - 1.2 + s * 0.7, 0.3 + s * 1.0, D.ank]; P.fR = [D.hipX + 1.2 + s * 0.7, 0.3 - s * 1.0, D.ank]; P.kneeL = [-0.3 + s * 0.3, 1, 0]; P.kneeR = [0.3 + s * 0.3, 1, 0];
+  P.hands = (S) => { P.hL = DCH(S, -4.2 - s * 1.1, 3.6 - s * 1.8, -4.6); P.hR = DCH(S, 4.2 - s * 1.1, 3.6 + s * 1.8, -4.6); P.openL = P.openR = 0; P.elL = [-1, -0.3, -0.2]; P.elR = [1, -0.3, -0.2]; };
+});
+gesture('emrunman', 7, (D, P, f) => {   // the running man: a knee up and the other foot sliding back, then the other, the arms pumping
+  b0(P);
+  const up = !(f & 1), sd = f < 2 ? -1 : 1;
+  P.lean = 0.14; P.pel = [sd * (up ? -0.5 : 0), 0, D.pelZ - (up ? -0.3 : 1.2)]; P.headPitch = 0.05; P.tilt = up ? -sd * 0.05 : 0;
+  const hi = [sd * (D.hipX + 0.4), 3.2, D.ank + 6.8], lo = [-sd * D.hipX, up ? -2.6 : 0.3, D.ank];
+  if (up) { if (sd < 0) { P.fL = hi; P.fR = lo; } else { P.fR = hi; P.fL = lo; } } else { P.fL = [-D.hipX, 0.3, D.ank]; P.fR = [D.hipX, 0.3, D.ank]; }
+  P.kneeL = [-0.2, 1, up && sd < 0 ? 0.5 : 0]; P.kneeR = [0.2, 1, up && sd > 0 ? 0.5 : 0];
+  P.hands = (S) => {
+    const fwd = (x) => DCH(S, x * 3.0, 6.8, -0.4), back = (x) => DCH(S, x * 4.6, -0.8, -7.6), mid = (x) => DCH(S, x * 3.4, 4.0, -5.0);
+    P.hL = up ? (sd > 0 ? fwd(-1) : back(-1)) : mid(-1); P.hR = up ? (sd < 0 ? fwd(1) : back(1)) : mid(1);
+    P.openL = P.openR = 0; P.elL = [-1, -0.5, -0.3]; P.elR = [1, -0.5, -0.3];
+  };
+});
+gesture('emroof', 5, (D, P, f) => {   // raise the roof: both palms up over the shoulders, pushing up and up, a bounce in the knees
+  b0(P);
+  const up = !(f & 1), w = [0.5, 0, -0.5, 0][f];
+  P.pel = [w, 0, D.pelZ - (up ? 0.2 : 1.1)]; P.headPitch = up ? -0.25 : 0; P.tilt = w * 0.08;
+  P.kneeL = [-0.3, 1, 0]; P.kneeR = [0.3, 1, 0];
+  P.hands = (S) => { const z = up ? 14.2 : 11.2; P.hL = DUP(S, -1, 3.4, z); P.hR = DUP(S, 1, 3.4, z); P.openL = P.openR = 1; P.elL = [-1, -0.1, -0.4]; P.elR = [1, -0.1, -0.4]; };
+});
+gesture('emarmwave', 5, (D, P, f) => {   // the arm wave: both arms out, a wave running from one hand through the shoulders to the other
+  b0(P);
+  const zl = [4.6, 1.2, -1.8, 1.2][f], zr = [-1.8, 1.2, 4.6, 1.2][f], t = [-1, 0, 1, 0][f];
+  P.tilt = t * 0.09; P.headYaw = t * 0.2; P.pel = [t * 0.5, 0, D.pelZ - 0.4];
+  P.hands = (S) => { P.hL = vadd(S.shL, [-9.0, 1.8, zl]); P.hR = vadd(S.shR, [9.0, 1.8, zr]); P.openL = P.openR = 1; P.elL = [-0.4, 0, zl > 2 ? -1 : 1]; P.elR = [0.4, 0, zr > 2 ? -1 : 1]; };
+});
 gesture('emthumbs', 3, (D, P, f) => {   // the right fist held out high in front, nodding along
   b0(P);
   P.headPitch = [0, 0.14, 0, 0.1][f]; P.headYaw = 0.06; P.lean = -0.03;
