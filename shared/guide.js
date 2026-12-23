@@ -18,6 +18,7 @@ import {
   UPKEEP, INSURANCE, COSMETICS, SEASON, SEASONS, TOW_FEE, FEES, CREW, HIDEOUT, HEIST_JOB, TRACK, BIZ_RANK, STAFF, PENTHOUSE, ARMOR, K9_UNIT, COMMERCIAL,
   SEND_MONEY, QUIT, ARMS, TRUNK, VALET, BUG_REPORT, STARTER_WARDROBE, FORAGE_FENCE_GHOSTGLASS, WADE, SKATEBOARD_PRICE, OFFICE, JOBAD, NPC_ROB, STREAK, HOME_TV, ARMY, DECOR,
 } from './rules.js';
+import { SEWER, LOST } from './rules-sewers.js';
 import { SHOP_KINDS as DECOR_KINDS, AISLES as DECOR_AISLES, aisleOf as decorAisle, priceOf as decorPrice, looksOf as decorLooks } from './homedecor.js';
 import { GOLF_FEE, HOLE_IN_ONE_PRIZE, MAX_STROKES } from './golf.js';
 import { BOWL, BIG } from './bowling.js';
@@ -94,7 +95,9 @@ function sewersNote(map) {
   const where = `Under the streets round ${main.door.name} the sewers are one network: from the station's street${places.length ? ` to ${andList(places)}` : ''}${out ? ', and down to an outfall on the beach' : ''} - ${covers} manhole covers lead down to it${grates ? `, and an iron grate in ${grates === 1 ? 'one alley' : `${grates} alleys`} off the streets` : ''}. The map's Sewers row shows the tunnels and every way down.`;
   const ways = `Words painted on the walkways say where a tunnel leads, and each ladder tells you the street it comes up on. A service door under the station's street opens into ${main.door.name}${out ? '; at the outfall you walk out onto the sand, and back in by its stone arch' : ''}.`;
   const mine = drain ? ` Out at ${drain.name}, the drain under its main street ends in a grate you can squeeze through into ${drain.cave.name}'s cave - and back.` : '';
-  return `${where} ${down}. ${ways}${mine} ${dark}`;
+  // (12-22, their second part: what there is to do down there - server/systems/sewerlife.js)
+  const life = ` Things get lost down there: what glints on a walkway is anyone's to pick up, and a crate or a bag that glints has something in it. Three people are always below. Mags, by ${main.door.name}'s service door, looks for lost property and pays $${SEWER.lostPay * LOST.length + SEWER.lostDone} for her first ${LOST.length} things, then $${SEWER.lostDaily} for one a day. Inspector Voss of the Water Department wants ${SEWER.valves} valves opened against the clock: $${SEWER.valvePay} the first time, $${SEWER.roundPay} a round after, up to ${SEWER.roundsADay} a day. And down toward the water sits the Rat King, who is hungry, and has lost his crown.`;
+  return `${where} ${down}. ${ways}${mine}${life} ${dark}`;
 }
 export function guideSections(map = null) {
   const count = (kind) => (map ? (map.places || map.pois || []).filter((q) => q && q.kind === kind).length : 0);

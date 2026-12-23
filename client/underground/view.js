@@ -16,6 +16,7 @@
 import { undergroundOf, C, UG, UG_AMBIENT, LANTERN, SHAFT, cellAtPx, mouthsOf } from '../../shared/underground.js';
 import { bakeCave, glowThing, lantern, shaftBeam, find, drip, roostBats, exitBeam, exitGround, A } from './caveart.js';
 import { sewerCell, sewerKit, drawWater, drawThings, lights as sewerLights, glows as sewerGlows } from './sewerart.js';   // (the sewers' own art, 12-19)
+import * as life from './sewerlife.js';   // (what there is to do down there: things to pick up, the three who live there - 12-22)
 import { drainEnd } from '../../shared/caverns.js';   // (the caverns' layout, registered with it: the page doesn't carry it till you're near one)
 import { TILE, K, PF } from '../../shared/constants.js';
 import { VEHICLE_BY_INDEX } from '../../shared/vehicles.js';
@@ -208,6 +209,8 @@ class UgView {
     if (sew) drawWater(g, sew, sv, now);
     this.dressing(g, view, now, F);
     if (sew) drawThings(g, sew, sv, now);
+    const sl = sew && S.ugSew ? S.ugSew : null;
+    if (sl) { for (const [w, x, y] of sl.w) if (x > view.x0 - 90 && x < view.x1 + 90 && y > view.y0 - 90 && y < view.y1 + 90) life.home(g, w, x, y, now); life.under(g, sl, view, now); }
     this.veins(g, view, now);
     this.subway(g, view, F);
     this.critters(g, view, now, dt, F);
@@ -216,9 +219,11 @@ class UgView {
     peds.sort((a, b) => a.ry - b.ry);
     if (this.people) this.people.frame();
     for (const p of peds) if (this.people && this.people.draw(g, p, F.now ?? now)) continue; else if (this.api.drawPed) { g.save(); this.api.drawPed(p, F.now ?? now); g.restore(); } else this.ped(g, p, now);   // (the game's own characters and animals: main.js drawPed)
+    if (sl && sl.k) { const k = sl.w.find((q) => q[0] === 'king'); if (k) life.over(g, sl, F.peds.find((p) => p.id !== S.myPedId && Math.hypot(p.rx - k[1], p.ry - k[2]) < 6)); }
     this.effects(g, now, dt);
     this.darkness(g, F, W, H, DPR, now);
     this.glows(g, view, now, F);
+    if (S.fx && S.fx.drawTexts) { g.save(); g.setTransform(...S.worldTf); S.fx.drawTexts(g); g.restore(); }   // (what people say, over the dark: nobody's words showed down here till 12-22, in the caves either)
   }
 
   water(g, view, now) {
@@ -560,7 +565,7 @@ class UgView {
     // the street light coming down the sewer grates (the day's, or the street lamps' at night)
     const day = F.sky ? 1 - (F.sky.night || 0) : 1;
     if (ug === UG.SEWER) for (const gr of L.grates || []) hole(gr.x, gr.y, 90, 0.18 + 0.55 * day);
-    if (ug === UG.SEWER && this.kit) sewerLights(this.kit, hole, view, now);   // (the lamps, the fires, what glows)
+    if (ug === UG.SEWER && this.kit) sewerLights(this.kit, hole, view, now), S.ugSew && life.lights(S.ugSew, S.ugSew.w, hole, view, now);   // (the lamps, the fires, what glows)
     if (ug === UG.SEWER) for (const r of L.routes) if (r.out) hole(r.out.x, r.out.y + 30, 170, 0.3 + 0.65 * day);   // (the outfall's arch: the day comes in)
     // the glowing things
     if (ug === UG.CAVE) for (const K2 of L.caves || []) { for (const gl of K2.glow) hole(gl.x, gl.y, gl.r * 1.15, gl.k * (0.95 + 0.15 * Math.sin(now * 1.3 + gl.x * 0.01)), 0.7); for (const l of K2.lanterns || []) hole(l.x, l.y - 16, LANTERN.r * (l.big ? 1.25 : 1), LANTERN.k * (0.92 + 0.08 * Math.sin(now * 9 + l.x)), 0.8); }
@@ -607,7 +612,7 @@ class UgView {
   // the glowing things' own colour, added over the dark (soft blue-green halos); the light in at the caves' mouths
   glows(g, view, now, F) {
     const L = this.L, S = this.S;
-    if ((S.ugLayer || 0) === UG.SEWER && this.kit) sewerGlows(g, this.kit, view, now);
+    if ((S.ugLayer || 0) === UG.SEWER && this.kit) sewerGlows(g, this.kit, view, now), S.ugSew && life.glows(g, S.ugSew, S.ugSew.w, view, now);
     if ((S.ugLayer || 0) !== UG.CAVE || !L.caves || !L.caves.length) return;
     g.save();
     g.globalCompositeOperation = 'lighter';
