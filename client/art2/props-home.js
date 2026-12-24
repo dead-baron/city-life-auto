@@ -379,9 +379,9 @@ export function arcade(w = 32, d = 32, tier = 3, on = 0) {
   const coin = glow(m, '#ff8a2a', 160), stick = m.mat({ ramp: R('#e83a3a'), k: 3 });
   const road = glow(m, '#34343e', 60 + on * 60, 2), pave = glow(m, '#8c8c96', 110), train = glow(m, '#e6e8f2', 190);
   for (let i = 0; i < n; i++) {
-    const x0 = i * u, jay = JAY(i), tc = jay ? '#3c414c' : TRIM[(i * 5 + (seedOf(w) | 0)) % TRIM.length];   // (a JAYWALKER machine: asphalt grey, the yellow marquee)
+    const x0 = i * u, vr = n >= 5 && i === n - 1, jay = !vr && JAY(i), tc = vr ? '#2c1658' : jay ? '#3c414c' : TRIM[(i * 5 + (seedOf(w) | 0)) % TRIM.length];   // (a JAYWALKER machine: asphalt grey, the yellow marquee; the last of a row of five or more the VR rig - homelayout.js VR_CAB: deep violet, a magenta marquee, the two duellists and a bolt between them on its screen)
     const side = m.mat({ ramp: R(tc), k: 3, shade: (x, y, z) => (Math.round(z / 6 + y / 9) % 3 === 0 ? 0.7 : 0) }), body = m.mat({ ramp: R(tc, 6, 4), k: 1 });
-    const mq = glow(m, jay ? '#f2c21b' : tc, 120 + on * 100, 4);
+    const mq = glow(m, vr ? '#ff4ad2' : jay ? '#f2c21b' : tc, 120 + on * 100, 4);
     m.box(x0 + 3, 4, 0, x0 + 6, d - 3, 60, side); m.box(x0 + u - 6, 4, 0, x0 + u - 3, d - 3, 60, side);   // the side panels, their art
     m.box(x0 + 6, 6, 0, x0 + u - 6, 22, 60, body);                       // the cabinet
     m.box(x0 + 6, 22, 0, x0 + u - 6, d - 4, 24, body);                   // the lower front, out toward you
@@ -396,6 +396,7 @@ export function arcade(w = 32, d = 32, tier = 3, on = 0) {
       if (sz >= 2 && sz < 9 && sz % 3 !== 1 && sx % 3 !== 2) c = al[Math.floor((sz - 2) / 3) % 3];
       if (sz === 14 && sx >= 6 && sx < 10) c = ship; if (sz === 13 && sx >= 7 && sx < 9) c = ship;
       if (c === bg && hash(sx, sz, i + 3) > 0.93) c = ship;   // (a star)
+      if (vr) { c = bg; if (sz >= 7 && sz <= 9 && sx >= 1 && sx < 4) c = ship; else if (sz >= 7 && sz <= 9 && sx >= 12 && sx < 15) c = al[0]; else if (sz === 8 && sx >= 5 && sx < 11) c = train; else if (sz === 2 || sz === 14 || sx === 0 || sx === 15) c = road; }   // VR DUEL's
       if (jay) {   // JAYWALKER's attract mode
         c = sz <= 6 ? bg : sz === 7 || sz >= 14 ? pave : road;
         if ((sz === 3 && sx >= 2 && sx < 11) || (sz === 5 && sx >= 6 && sx < 15)) c = train;

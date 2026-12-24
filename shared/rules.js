@@ -1418,6 +1418,8 @@ export const ARCADE = {
   // JAYWALKER at an arcade's cabinet (client/jaywalk.js; 12-23): a ticket for every jaywalk.perTicket points - the score
   // itself bounded as on the TV's console (HOME_TV.jaywalk: maxRate a second by the server's clock, minS at the least)
   jaywalk: { price: 2, perTicket: 200 },
+  // VR DUEL at an arcade's rig (server/systems/vrduel.js, shared/vrduel.js; 12-23): the rig's price, each duel; a win pays match.win tickets against a player, match.cpu against the trainer
+  duel: { price: 2 },
   // a game of pool against someone (server/systems/poolmatch.js): won in an arcade, match.win tickets against a player,
   // match.cpu against the computer (a table's game costs each player ARCADE.pool)
   match: { win: 30, cpu: 15 },

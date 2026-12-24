@@ -13,6 +13,7 @@
 // - a faceplant: stiff as a board, over onto the face, and lying there - it stays down: only a small twitch now and then.
 import { POSES, MORE_POSES as GAITS2, SEATS, PERSON_CAM } from './people.js';
 import { EMOTE_FPS } from './dances.js';
+import { ITEMS } from './items.js';
 
 const vadd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const vlerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -186,6 +187,27 @@ gesture('emarmwave', 5, (D, P, f) => {   // the arm wave: both arms out, a wave 
   const zl = [4.6, 1.2, -1.8, 1.2][f], zr = [-1.8, 1.2, 4.6, 1.2][f], t = [-1, 0, 1, 0][f];
   P.tilt = t * 0.09; P.headYaw = t * 0.2; P.pel = [t * 0.5, 0, D.pelZ - 0.4];
   P.hands = (S) => { P.hL = vadd(S.shL, [-9.0, 1.8, zl]); P.hR = vadd(S.shR, [9.0, 1.8, zr]); P.openL = P.openR = 1; P.elL = [-0.4, 0, zl > 2 ? -1 : 1]; P.elR = [0.4, 0, zr > 2 ? -1 : 1]; };
+});
+// (12-23: digging for treasure - server/systems/treasure.js plays 'dig' while you dig; never in the picker. The shovel is
+// an item of this file's own, made of the pickaxe's wood and steel: items.js is the renderer's, at its budget)
+{
+  const [wood, dark, steel] = ITEMS.pickaxe.parts.map((q) => q.m);
+  ITEMS.shovel = { ia: -55, hs: 0.85, off: [-3, 0], parts: [
+    { t: 'c', a: [-4, 0], b: [15, 0], r: 1.05, r1: 1.05, m: wood },
+    { t: 'c', a: [-5.6, 0], b: [-3.8, 0], r: 1.7, r1: 1.7, m: dark },
+    { t: 'p', pts: [[14.2, -3.0], [19.4, -3.4], [22.4, -1.9], [23.4, 0], [22.4, 1.9], [19.4, 3.4], [14.2, 3.0]], m: steel, k: 0.08 },
+  ] };
+}
+gesture('emdig', 4, (D, P, f) => {   // the blade set in the ground, a foot on it, the handle levered back, the earth thrown aside
+  b0(P);
+  const lean = [0.3, 0.42, 0.2, 0.02][f], side = f === 3 ? 1 : 0;
+  P.lean = lean; P.headPitch = [0.3, 0.36, 0.2, 0][f]; P.headYaw = side * 0.35; P.tilt = side * 0.06;
+  P.pel = [0, -lean * 1.6, D.pelZ - [0.6, 1.5, 0.9, 0.2][f]]; P.splay = 0.1;
+  P.fL = [-D.hipX - 1.2, -0.6, D.ank]; P.fR = f === 1 ? [D.hipX + 0.4, 3.4, D.ank + 1.6] : [D.hipX + 1.2, 0.8, D.ank];
+  P.kneeL = [-0.3, 1, 0]; P.kneeR = [0.3, 1, 0];
+  const ax = [[0, 0.5, -0.87], [0, 0.42, -0.91], [0, 0.78, -0.62], [0.62, 0.62, -0.1]][f];
+  P.hands = (S) => { P.hR = DCH(S, [1.4, 1.2, 1.6, 3.4][f], [3.6, 4.2, 2.6, 3.0][f], [-1.0, -2.6, -4.6, -2.0][f]); P.openR = 0; P.elR = [1, -0.4, -0.2]; P.elL = [-1, -0.2, -0.4]; };
+  P.item = { kind: 'shovel', axis: ax, vdir: [0, -ax[2], ax[1]], two: true };
 });
 gesture('emthumbs', 3, (D, P, f) => {   // the right fist held out high in front, nodding along
   b0(P);

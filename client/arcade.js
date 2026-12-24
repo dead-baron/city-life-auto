@@ -14,7 +14,7 @@ let G = null;   // the game running, or null
 // Other screens on this one (12-14: the TV at home - a film on it, client/hometv.js; its own game, client/volley.js).
 // The page's 'arcade' case loads this module for any game it has no name for (main.js), so they come through here:
 // loaded the first time, started, and stopped with the screen - and the page's start code is not a byte longer.
-const OTHER = { tv: () => import('./hometv.js'), volley: () => import('./volley.js'), jaywalk: () => import('./jaywalk.js') };
+const OTHER = { tv: () => import('./hometv.js'), volley: () => import('./volley.js'), jaywalk: () => import('./jaywalk.js'), duel: () => import('./vrduel.js') };
 let SUB = null;   // { o, mod } while one of them is up (mod: once it has loaded)
 
 // ---- the pixels ------------------------------------------------------------------------------------------------------
@@ -94,6 +94,8 @@ export function start(o) {
   G.raf = requestAnimationFrame(tick);
 }
 
+// the server's word for a game with its own module that takes it (VR DUEL: client/vrduel.js - main.js routes it here)
+export function update(m) { if (SUB && SUB.mod && SUB.mod.update) SUB.mod.update(m); }
 export function stop() {
   if (SUB) {   // (another screen: its own stop tells the server; shut before it had loaded, the credit's just over)
     const s = SUB;
