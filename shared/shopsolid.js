@@ -149,6 +149,7 @@ export function ensureShopSolids(m, x, y, r, shopRoom) {
 // first: walked into, the collision eased you along them post by post and round the end.
 const TALL = 1;
 function walls(m, r) {
+  noteSolid(m, r);
   const F = fencesOf(m), h = FENCE_HALF, x0 = r.x0 + h, x1 = Math.max(x0, r.x1 - h), y0 = r.y0 + h, y1 = Math.max(y0, r.y1 - h);
   const sides = x1 - x0 < 1 ? [[x0, y0, x0, y1]] : y1 - y0 < 1 ? [[x0, y0, x1, y0]] : [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]];
   for (const [ax, ay, bx, by] of sides) {
@@ -169,6 +170,108 @@ function walls(m, r) {
   }
   if (F.mark.length < F.segs.length) { const mk = new Uint32Array(F.segs.length + 1024); mk.set(F.mark); F.mark = mk; }
 }
+// ---- a step never ends inside a fitting, nor crosses one ------------------------------------------------------------
+// The players' reports of 12-17 to 12-21 ("stuck in the shelf", "trapped ... between all the rows of stuff", five of them
+// in convenience stores): a dive roll is 15 px a tick and a fitting's wall holds a body 13 px off. The walk's collision
+// (fences.js fenceCollide) pushes a body away from the nearest point of a wall AFTER its step, so a roll straight at a
+// shelf from close by carried the body's middle across the wall's line and it was pushed out on the far side - into the
+// fitting, or into the gap behind it, with walls all round (60 convenience stores, a roll at each fitting from 14 to 24
+// px: 69 of 69 went through, 37 ended inside; a sprint, 11 px a tick, never). Here the fittings' rects are kept on a
+// grid of tiles beside the map, and guardShops wraps the walk's collision: a body's middle never goes into a fitting's
+// rect - a step that would is undone - and a body that is somehow in one already (a place saved before this, a move the
+// server made) is put out at its nearest side. fences.js itself is untouched (it is in the world's hash).
+const SOLIDS = new WeakMap();   // map -> Map(tile index -> [rect])
+function noteSolid(m, r) {
+  let g = SOLIDS.get(m);
+  if (!g) SOLIDS.set(m, (g = new Map()));
+  for (let ty = Math.floor(r.y0 / TILE) - 1; ty <= Math.floor(r.y1 / TILE) + 1; ty++) for (let tx = Math.floor(r.x0 / TILE) - 1; tx <= Math.floor(r.x1 / TILE) + 1; tx++) {
+    if (!m.inside(tx, ty)) continue;
+    const k = m.idx(tx, ty);
+    let l = g.get(k);
+    if (!l) g.set(k, (l = []));
+    l.push(r);
+  }
+}
+const inFit = (l, x, y) => { for (let i = 0; i < l.length; i++) { const r = l[i]; if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return r; } return null; };
+// the fitting whose rect (x, y) is in, on a map whose shops have been made solid - else null
+export function fittingAt(m, x, y) {
+  const g = SOLIDS.get(m);
+  if (!g) return null;
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  if (!m.inside(tx, ty)) return null;
+  const l = g.get(m.idx(tx, ty));
+  return l ? inFit(l, x, y) : null;
+}
+// a body squeezed into a fitting: its middle nearer a fitting's rect than the walk ever leaves it (11 px: the walls stand
+// FENCE_HALF inside the rect and hold a body PED_RADIUS + FENCE_HALF off) - a roll's long step into a gap too narrow for it
+const SQUEEZE = PED_RADIUS - 0.8;
+const squeezed = (l, x, y) => { for (let i = 0; i < l.length; i++) { const r = l[i]; if (x > r.x0 - SQUEEZE && x < r.x1 + SQUEEZE && y > r.y0 - SQUEEZE && y < r.y1 + SQUEEZE) return true; } return false; };
+const OUT = PED_RADIUS + FENCE_HALF + 0.5;   // (a body's middle, clear of a fitting's wall: the walls stand FENCE_HALF inside its rect)
+// out of fitting r at its nearest side whose landing is in no other fitting: -> [x, y] or null
+function putOut(l, r, x, y) {
+  const c = [[r.x0 - OUT + FENCE_HALF, y, x - r.x0], [r.x1 + OUT - FENCE_HALF, y, r.x1 - x], [x, r.y0 - OUT + FENCE_HALF, y - r.y0], [x, r.y1 + OUT - FENCE_HALF, r.y1 - y]].sort((a, b) => a[2] - b[2]);
+  for (const [px, py] of c) if (!inFit(l, px, py)) return [px, py];
+  return null;
+}
+const STEP_MAX = 48;   // px: further than this since its last step and the body was moved, not walked
+// F: the walk's fences (shared/fences.js FENCES, or the server's fencefast.js FAST_FENCES) -> the same, with the shops' guard
+export function guardShops(F) {
+  const LAST = new WeakMap();   // a walker's place after its last step (kept here: not a property every walker comes to carry)
+  return {
+    ...F,
+    collide(s, inp, m, mods, swim) {
+      F.collide(s, inp, m, mods, swim);
+      const g = SOLIDS.get(m);
+      if (!g) return;
+      const tx = Math.floor(s.x / TILE), ty = Math.floor(s.y / TILE);
+      const l = m.inside(tx, ty) ? g.get(m.idx(tx, ty)) : null;
+      if (!l) return;                                   // (no fitting within a tile: nothing to ask, nothing kept)
+      let w = LAST.get(s);
+      const walked = w && Math.abs(s.x - w.x) <= STEP_MAX && Math.abs(s.y - w.y) <= STEP_MAX;
+      const was = walked ? inFit(l, w.x, w.y) : null;
+      if (walked && !was) {
+        // the step's own line, every 3 px: into a fitting anywhere along it, and the step is undone
+        const dx = s.x - w.x, dy = s.y - w.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+        for (let k = 1; k <= n; k++) if (inFit(l, w.x + (dx * k) / n, w.y + (dy * k) / n)) { s.x = w.x; s.y = w.y; s.vx = 0; s.vy = 0; if (s.rollT > 0) s.rollT = 0; return; }
+        // nor into a gap between fittings too narrow for a body (the walls on its two sides would hold it there)
+        if (squeezed(l, s.x, s.y) && !squeezed(l, w.x, w.y)) { s.x = w.x; s.y = w.y; s.vx = 0; s.vy = 0; if (s.rollT > 0) s.rollT = 0; return; }
+      } else {
+        // in one already (or the first step seen here): out at its nearest side
+        const r = inFit(l, s.x, s.y);
+        if (r) { const to = putOut(l, r, s.x, s.y); if (to) { s.x = to[0]; s.y = to[1]; s.vx = 0; s.vy = 0; if (s.rollT > 0) s.rollT = 0; } }
+      }
+      if (!w) LAST.set(s, (w = { x: 0, y: 0 }));
+      w.x = s.x; w.y = s.y;
+    },
+  };
+}
+
+// ---- a way out of a shop for someone wedged in it -------------------------------------------------------------------
+// (a body pushed through a fitting before the guard could end up in a gap behind it with walls all round - not in any
+// fitting, and with nowhere to walk: the Unstuck's search for open ground knows tiles and props, not a shop's fittings,
+// and moved it 16 px along the same gap; so did waking up there after a restart. Reported 12-17 to 12-21.)
+// The room (x, y) is in, of the rooms made solid: -> its entry { R, rects, ... } or null
+function roomAt(m, x, y) {
+  const cells = ROOMS.get(m);
+  if (!cells) return null;
+  for (let i = Math.floor((x - 600) / CELL); i <= Math.floor((x + 600) / CELL); i++) for (let j = Math.floor((y - 600) / CELL); j <= Math.floor((y + 600) / CELL); j++) {
+    const list = cells.get(i * 65536 + j);
+    if (list) for (const q of list) if (q.R && x > q.R.X0 && x < q.R.X1 && y > q.R.Ya && y < q.R.Yb) return q;
+  }
+  return null;
+}
+// the place just inside the door of the shop (x, y) is in - open floor in the door's lane - or null (not in a shop made
+// solid). Where someone wedged among its fittings is put (server/systems/unstuck.js: its watch, and the player's own Unstuck).
+export function shopDoor(m, x, y) {
+  const q = roomAt(m, x, y);
+  if (!q) return null;
+  const R = q.R, lane = R.clear && R.clear[1];
+  if (!lane) return null;
+  const lx = (lane[0] + lane[2]) / 2;
+  for (let ly = Math.min(R.Yb - SHOP_BODY - 3, lane[3] - 4); ly > Math.max(R.Ya, lane[1]); ly -= 6) if (openFloor(R, q.rects, lx, ly, false)) return { x: lx, y: ly };
+  return null;
+}
+
 // a room's layout and fittings, worked out once (shared by the solids and the shoppers)
 function roomOf(m, q, shopRoom) {
   if (!q.R) { q.R = shopRoom(q.b, q.u, TILE, m); q.rects = solidRects(q.R); }

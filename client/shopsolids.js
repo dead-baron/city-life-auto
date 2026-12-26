@@ -6,8 +6,8 @@ export function shopSolidsTick(S, nowMs) {
   if (nowMs - last < 500 || !S.map || !S.pred || !S.pred.s) return;
   last = nowMs;
   if (!mod) {
-    loading ||= Promise.all([import('../shared/shopsolid.js'), import('../shared/shoprooms.js')])
-      .then(([a, b]) => { mod = { ensure: a.ensureShopSolids, shopRoom: b.shopRoom }; })
+    loading ||= Promise.all([import('../shared/shopsolid.js'), import('../shared/shoprooms.js'), import('../shared/fences.js'), import('../shared/physics.js')])
+      .then(([a, b, f, ph]) => { ph.setFences(a.guardShops(f.FENCES)); mod = { ensure: a.ensureShopSolids, shopRoom: b.shopRoom }; })   // (the guard: a roll never ends inside a shelf, as on the server)
       .catch((e) => { console.warn('[shopsolids]', e); });
     return;
   }
