@@ -58,8 +58,24 @@ export const TITLE_VEHICLE = {
   treasure: { 2: 'dirtbike', 3: 'sailboat' }, farmer: { 2: 'pickup', 3: 'horse' },
   thief: { 2: 'hothatch', 3: 'muscle' }, bounty: { 2: 'chopper', 3: 'convertible' },
 };
-export const TITLE_PAINT = 4;   // (the yellow gold of shared/vehicles.js PAINTS)
+export const TITLE_PAINT = 4;
+// A title's weapon (the owner, 12-27 09:03: "A titles weapon should stay at your locker or storage so you can always go
+// pick it up ... It doesn't stay on you when you respawn you still have to go pick it up from your storage"): at Skilled,
+// for the titles a weapon belongs to, one of the game's own (shared/items.js WEAPONS) comes to your stash with
+// TITLE_WEAPON_MAGS magazines - and it is yours for good: where you would lose it (you fall, you are booked) it goes
+// back to your stash instead, and it cannot be handed to anyone (server/systems/arms.js kept; profile.titleArms).
+export const TITLE_WEAPON = { hunter: 'firebow', bounty: 'revolver', thief: 'spistol', farmer: 'shotgun', treasure: 'sword' };
+export const TITLE_WEAPON_TIER = 1;
+export const TITLE_WEAPON_MAGS = 4;   // (the yellow gold of shared/vehicles.js PAINTS)
 export const TITLE_KEYS = Object.keys(TITLES);
+// A career's rank worn over your name has its symbol too (the owner, 12-27 09:03, of the police: "it should have title
+// symbols too"): the same 11 x 11, drawn in the metal of how far up the ladder the rank is (cosmetics.js plateOf).
+// The police: a shield with a star cut into it. (Crime and Business: none yet.)
+export const CAREER_SYM = {
+  police: ['###########', '###########', '#####.#####', '#####.#####', '##.......##', '####...####', '###..#..###', '.##.###.##.', '.#########.', '..#######..', '....###....'],
+};
+// the metal of rank r on a ladder whose top is `top`: a quarter of the ladder each (steel, bronze, silver, gold)
+export const careerMetal = (r, top) => Math.min(TIERS.length - 1, Math.floor((r * TIERS.length) / (top + 1)));
 export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the nameplate's `s`)
 
 // what feeds them (server/systems/titles.js, from the game's own progress events: careers.js note)

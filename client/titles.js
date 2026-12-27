@@ -29,7 +29,7 @@ export function render(el, D, ctx) {
       + `<i class="pbar"><i style="width:${pct}%"></i></i>`
       + `<small>${t.next ? `${t.xp.toLocaleString('en-US')} / ${t.next.toLocaleString('en-US')} XP to ${esc(t.nn)}` : `${t.xp.toLocaleString('en-US')} XP - the top`}</small>`
       + `<small>${esc(t.by)}</small>`
-      + (t.rw ? `<small class="tl-rw">${t.rw.map((q) => `<span class="${q.got ? 'got' : ''}">${esc(q.at)}: $${q.cash.toLocaleString('en-US')}${q.piece ? ` + the ${esc(q.piece)}` : ''}${q.veh ? ` + a ${esc(q.veh)} of your own` : ''}${q.got ? ' ✓' : ''}</span>`).join(' · ')}</small>` : '')
+      + (t.rw ? `<small class="tl-rw">${t.rw.map((q) => `<span class="${q.got ? 'got' : ''}">${esc(q.at)}: $${q.cash.toLocaleString('en-US')}${q.piece ? ` + the ${esc(q.piece)}` : ''}${q.wpn ? ` + ${/^[AEIOU]/.test(q.wpn) ? 'an' : 'a'} ${esc(q.wpn)} at your stash, yours for good` : ''}${q.veh ? ` + a ${esc(q.veh)} of your own` : ''}${q.got ? ' ✓' : ''}</span>`).join(' · ')}</small>` : '')
       + trialRow(t.tr)
       + (t.xp ? `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>` : '')
       + '</span></div>';
