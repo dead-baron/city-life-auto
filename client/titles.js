@@ -2,41 +2,98 @@
 // server/systems/titles.js panel, shared/rules-titles.js): every title - its symbol, the rank you hold, the bar to the
 // next, what feeds it - and the one you wear over your name. Loaded when the app first opens (client/phone.js).
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TIER_C = ['#aab2c0', '#d9a066', '#dfe6f0', '#ffcc33'];   // novice, skilled, expert, master
+const TIER_C = ['#aab2c0', '#d9a066', '#dfe6f0', 'url(#tl-ir)'];   // novice, skilled, expert, master
+// Master: iridescent platinum (the owner, 12-27 11:43: "even better looking that gold like maybe an iridescent platinum
+// super premium looking title") - a sheen of pale pink, ice blue and mint that crosses the symbol; client/namemarks.js
+// draws the same over a name
+const IRID = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tl-ir" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="11" y2="11" spreadMethod="reflect"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".3" stop-color="#ffd6f2"/><stop offset=".55" stop-color="#bfe9ff"/><stop offset=".8" stop-color="#c9ffe6"/><stop offset="1" stop-color="#f4f7fb"/><animateTransform attributeName="gradientTransform" type="translate" values="-11 -11;11 11;-11 -11" dur="5s" repeatCount="indefinite"/></linearGradient></defs></svg>';
+const num = (n) => n.toLocaleString('en-US');
 // a title's symbol: its dots, a square of them (eleven a row)
 export const symSvg = (s, c, px = 33) => { const n = Math.round(Math.sqrt(s.length)); return `<svg class="tl-sym" width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true">${[...s].map((d, i) => (d === '#' ? `<rect x="${i % n}" y="${(i / n) | 0}" width="1" height="1" fill="${c}"/>` : '')).join('')}</svg>`; };
 
-// the title's road (shared/rules-trials.js): the trial you are on - its count, what it gives - or what opens it
-const usd = (n) => `$${n.toLocaleString('en-US')}`;
-function trialRow(q) {
-  if (!q) return '';
-  const paid = q.pay ? ` Sponsor: ${usd(q.pay)} an XP${q.paid ? ` - ${usd(q.paid)} paid so far` : ''}.` : '';
-  if (!q.name) return `<small class="tl-tr" style="color:var(--gold)">All ${q.of} trials done ✓${esc(paid)}</small>`;
-  const gives = [`${q.xp} XP`, q.kit, q.to ? (q.pay ? `the retainer raised to ${usd(q.to)} an XP` : `a sponsor: ${usd(q.to)} to your bank for every XP after`) : ''].filter(Boolean).join(', ');
-  return `<small class="tl-tr" style="margin-top:4px"><b>Trial ${q.done + 1} of ${q.of} - ${esc(q.name)}</b>${q.open ? `: ${esc(q.what)} (${q.n.toLocaleString('en-US')} / ${q.need.toLocaleString('en-US')}).` : ` opens when you are ${esc(q.at)}: ${esc(q.what)}.`} It gives ${esc(gives)}.${esc(paid)}</small>`;
+// ---- the look (12-27 12:14, the owner: "less text based tracking ... visually you see all the different types of titles
+// condensed ... pressing/clicking into each title will expand it into a more visual progress bar ... like best practices
+// for season passes or battle passes ... what you've already earned, what you're currently working towards, and whats
+// next") - two views: the overview, a tile a title (symbol, rank, a bar, three small marks), and a title's own page: its
+// bar, three NOW cards with bars (today, the week, the trial), and the TRACK - every rank a card in a row you slide
+// along, had / next / to come, with what it gives in a word or two. The styles come with the module (tokens only).
+const CSS = `
+.tl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0; }
+.tl-tile { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s2); row-gap: 2px; align-items: center; text-align: left; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); color: var(--cream); font: inherit; cursor: pointer; }
+.tl-tile.on { border-color: var(--gold); }
+.tl-tile.off { opacity: .62; }
+.tl-tile b { font: 700 var(--fs-2)/1.1 var(--pixel); }
+.tl-tile small, .tl-card small, .tl-node small { color: var(--dim); }
+.tl-tile .pbar, .tl-tile .tl-m { grid-column: 1 / -1; }
+.tl-tile .pbar { height: 8px; }
+.tl-m { display: flex; gap: var(--s2); font: 500 var(--fs-1)/1 var(--ui); }
+.tl-m i { font-style: normal; color: var(--dim); }
+.tl-m i.y { color: var(--gold); }
+.tl-all { grid-column: 1 / -1; cursor: default; border-style: dashed; }
+.tl-head { display: grid; grid-template-columns: auto 1fr; gap: var(--s3); align-items: center; margin: var(--s2) 0; }
+.tl-head b { font: 700 var(--fs-4)/1.1 var(--pixel); display: block; }
+.tl-head span { color: var(--gold); font: 700 var(--fs-2)/1.3 var(--pixel); }
+.tl-head .pbar { display: block; margin: 3px 0; }
+.tl-card { display: grid; gap: 3px; padding: var(--s2); margin-bottom: var(--s2); background: var(--navy3); border-left: 4px solid var(--gold); }
+.tl-card.done { border-left-color: var(--line); opacity: .65; }
+.tl-card b { font: 700 var(--fs-1)/1 var(--pixel); color: var(--gold); letter-spacing: .04em; }
+.tl-card .pbar { height: 8px; }
+.tl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.tl-chips span { padding: 1px 5px; border: 1px solid var(--line); font: 600 var(--fs-1)/1.3 var(--ui); color: var(--cream); }
+.tl-track { display: flex; align-items: flex-start; gap: var(--s2); overflow-x: auto; padding: var(--s1) 0 var(--s2); scroll-snap-type: x proximity; }
+.tl-node { flex: 0 0 104px; display: grid; gap: 3px; align-content: start; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); scroll-snap-align: center; }
+.tl-node.got { opacity: .55; }
+.tl-node.next { border-color: var(--gold); }
+.tl-node.tier { border-top-width: 6px; }
+.tl-node b { font: 700 var(--fs-1)/1.1 var(--pixel); }
+.tl-node em { font: 700 var(--fs-1)/1 var(--pixel); font-style: normal; color: var(--gold); }
+`;
+let styled = 0;
+const css = () => { if (styled || typeof document === 'undefined') return; styled = 1; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
+const pct = (n, need) => Math.max(0, Math.min(100, Math.round(100 * n / Math.max(1, need))));
+const bar = (n, need) => `<i class="pbar"><i style="width:${pct(n, need)}%"></i></i>`;
+const chips = (a) => `<span class="tl-chips">${a.filter(Boolean).map((c) => `<span>${esc(c)}</span>`).join('')}</span>`;
+const rankOf = (t) => (t.xp ? t.rn.replace(`${t.n} `, '') : 'Not started');
+const symOf = (t, px) => symSvg(t.s, t.xp ? TIER_C[t.tier] : 'var(--dim)', px);
+
+// the overview: a tile a title - the ones you are climbing first - and the place kept for mastering them all
+function overview(D) {
+  const L = D.list.slice().sort((a, b) => (b.xp > 0) - (a.xp > 0) || b.xp - a.xp);
+  const tile = (t) => `<button class="tl-tile${D.w === t.k ? ' on' : ''}${t.xp ? '' : ' off'}" data-open="${esc(t.k)}">${symOf(t, 30)}<span><b>${esc(t.n)}</b><br><small>${esc(rankOf(t))}</small></span>`
+    + bar(t.xp - t.at, t.next ? t.next - t.at : 1)
+    + `<span class="tl-m"><i class="${t.dj.day.done ? 'y' : ''}">${t.dj.day.done ? '●' : '○'} Day</i><i class="${t.dj.week.done ? 'y' : ''}">${t.dj.week.done ? '●' : '○'} Week</i><i class="${t.tr.done >= t.tr.of ? 'y' : ''}">◆ ${t.tr.done}/${t.tr.of}</i></span></button>`;
+  let h = '<p class="ph-hint">Tap a title to see its track.</p><div class="tl-grid">' + L.map(tile).join('');
+  if (D.all) h += `<div class="tl-tile tl-all"><span></span><span><b>Master of all</b><br><small>${D.all.n} / ${D.all.of} titles mastered - something waits at the top</small></span>${bar(D.all.n, D.all.of)}</div>`;
+  h += '</div>';
+  if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? TIER_C[3] : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
+  return h + '<p class="ph-hint">Crime, Police and Business keep their own ranks: the careers.</p>';
+}
+// one title: where you are, what you are on now, and the whole track
+function detail(D, t) {
+  const on = D.w === t.k, card = (label, what, n, need, gives, done) => `<div class="tl-card${done ? ' done' : ''}"><b>${label}${done ? ' ✓' : ''}</b><span>${esc(what)}</span>${done ? '' : bar(n, need)}<small>${done ? 'Done' : `${num(n)} / ${num(need)}`}</small>${chips(gives)}</div>`;
+  const q = t.tr, nextR = t.tk.find((x) => !x.got);
+  let h = `<button class="ph-row" data-back="1">← All titles</button><div class="tl-head">${symOf(t, 54)}<div><b>${esc(t.n)}</b><span>${esc(rankOf(t))}</span>${bar(t.xp - t.at, t.next ? t.next - t.at : 1)}<small>${t.next ? `${num(t.xp)} / ${num(t.next)} XP` : `${num(t.xp)} XP - the top`}</small></div></div>`;
+  h += `<p class="ph-hint">${esc(t.by)}</p><h3>Now</h3>`;
+  h += card('TODAY', t.dj.day.what, t.dj.day.n, t.dj.day.need, [`+${t.dj.day.xp} XP`, `$${num(t.dj.day.cash)}`], t.dj.day.done);
+  h += card('THIS WEEK', t.dj.week.what, t.dj.week.n, t.dj.week.need, [`+${t.dj.week.xp} XP`, `$${num(t.dj.week.cash)}`], t.dj.week.done);
+  if (q.name) h += card(`TRIAL ${q.done + 1} OF ${q.of} - ${q.name.toUpperCase()}`, q.what, q.n, q.need, [`+${q.xp} XP`, q.kit ? 'Tool kit' : '', q.to ? `Sponsor $${q.to} / XP` : ''], 0);
+  else h += `<div class="tl-card done"><b>TRIALS ✓</b><span>All ${q.of} done</span></div>`;
+  if (q.pay) h += `<p class="ph-hint">Sponsor: $${q.pay} for every XP${q.paid ? ` - $${num(q.paid)} so far` : ''}.</p>`;
+  h += '<h3>Track</h3><div class="tl-track">' + t.tk.map((x) => `<div class="tl-node${x.got ? ' got' : ''}${nextR && x.r === nextR.r ? ' next' : ''}${x.tier ? ' tier' : ''}"${nextR && x.r === nextR.r ? ' data-next="1"' : ''}><em>${x.got ? '✓ HAD' : nextR && x.r === nextR.r ? 'NEXT' : '&nbsp;'}</em><b>${esc(x.n)}</b>${chips([`$${num(x.cash)}`, ...x.more])}</div>`).join('') + '</div>';
+  if (t.xp) h += `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>`;
+  return h;
 }
 
-let asked = 0;   // (opened some way that did not ask the server - the hub's own way in: asked from here, once)
+let asked = 0, last = null, openK = null;
 export function render(el, D, ctx) {
   if (!D) { el.innerHTML = '<p class="ph-empty">Loading…</p>'; if (!asked) { asked = 1; ctx.send({ t: 'phone', a: 'titles' }); } return; }
-  asked = 0;
-  let h = `<p class="ph-hint">A title for each way of playing: ${D.ranks} ranks in ${D.tiers.length} tiers - ${D.tiers.join(', ')}. Climb as many as you like; wear one over your name.</p>`;
-  if (D.err) h += `<p class="ph-hint re-bad">${esc(D.err)}</p>`;
-  h += D.list.map((t) => {
-    const span = t.next ? t.next - t.at : 1, pct = t.next ? Math.max(0, Math.min(100, Math.round(100 * (t.xp - t.at) / span))) : 100, on = D.w === t.k;
-    return `<div class="ph-skl tl-row"><span class="ic">${symSvg(t.s, t.xp ? TIER_C[t.tier] : '#5b6472')}</span><span class="nm">`
-      + `<span class="ph-skl-t">${esc(t.n)}<b>${t.xp ? esc(t.rn.replace(`${t.n} `, '')) : 'NOT STARTED'}</b></span>`
-      + `<i class="pbar"><i style="width:${pct}%"></i></i>`
-      + `<small>${t.next ? `${t.xp.toLocaleString('en-US')} / ${t.next.toLocaleString('en-US')} XP to ${esc(t.nn)}` : `${t.xp.toLocaleString('en-US')} XP - the top`}</small>`
-      + `<small>${esc(t.by)}</small>`
-      + (t.rw ? `<small class="tl-rw">${t.rw.map((q) => `<span class="${q.got ? 'got' : ''}">${esc(q.at)}: $${q.cash.toLocaleString('en-US')}${q.piece ? ` + the ${esc(q.piece)}` : ''}${q.wpn ? ` + ${/^[AEIOU]/.test(q.wpn) ? 'an' : 'a'} ${esc(q.wpn)} at your stash, yours for good` : ''}${q.veh ? ` + a ${esc(q.veh)} of your own` : ''}${q.got ? ' ✓' : ''}</span>`).join(' · ')}</small>` : '')
-      + trialRow(t.tr)
-      + (t.xp ? `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>` : '')
-      + '</span></div>';
-  }).join('');
-  if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? TIER_C[3] : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
-  h += '<p class="ph-hint">Crime, Police and Business keep their own ranks and plates: the careers, at a clothing store\'s style counter.</p>';
-  el.innerHTML = h;
+  asked = 0; last = { el, D, ctx }; css();
+  const t = openK && D.list.find((x) => x.k === openK);
+  el.innerHTML = IRID + (D.err ? `<p class="ph-hint re-bad">${esc(D.err)}</p>` : '') + (t ? detail(D, t) : overview(D));
+  for (const b of el.querySelectorAll('[data-open]')) b.onclick = () => { openK = b.dataset.open; render(last.el, last.D, last.ctx); el.scrollTop = 0; };
+  for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openK = null; render(last.el, last.D, last.ctx); };
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
+  const nx = el.querySelector('[data-next]');   // (the track opens at what comes next)
+  if (nx && nx.scrollIntoView) nx.scrollIntoView({ inline: 'center', block: 'nearest' });
 }

@@ -8,7 +8,13 @@
 export const TIERS = ['Novice', 'Skilled', 'Expert', 'Master'];
 export const TITLE_RANKS = 20, TIER_RANKS = 5;
 // the XP that holds rank r (0..19): 0, 50, 140, 270 ... 650 at Skilled, 2,300 at Expert, 4,950 at Master, 7,790 at the top
-export const rankXp = (r) => 20 * r * r + 30 * r;
+// (12-27 11:43, the owner's "Yea lets make those changes": the climb halved - Master was 4,950 XP, 124 full shifts at the
+// least; it is 2,475 now - and a rank is never empty: rankCash below)
+export const rankXp = (r) => 10 * r * r + 15 * r;
+// every rank reached pays this into your bank (the tier's prize on top at a tier), and every TITLE_REFILL ranks the
+// trade's kit is topped up (its supplies: rules-trials.js TRIAL_KIT)
+export const rankCash = (r) => 200 + 100 * r;
+export const TITLE_REFILL = 3;
 export function rankAt(xp) { let r = 0; while (r + 1 < TITLE_RANKS && (xp || 0) >= rankXp(r + 1)) r++; return r; }
 export const tierOf = (r) => Math.min(TIERS.length - 1, Math.floor(r / TIER_RANKS));
 const NUM = ['I', 'II', 'III', 'IV', 'V'];
@@ -88,7 +94,7 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the na
 //   rob       a store robbed: base + 1 for every `per` dollars taken, `most` at the most, `clean` more with nobody hurt;
 //             heist: a heist pulled off; fence: stolen goods or hot money fenced, 1 for every `per` dollars, `most` a time
 //   bounty    a bounty brought in alive (bounties.js: not a kill)
-export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 40 },
+export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 120 },
   treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
   rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45 };
 export const SHIFT_TITLE = {

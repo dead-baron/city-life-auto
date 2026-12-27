@@ -4,7 +4,8 @@
 // The ranks are the long climb (rules-titles.js); a trial is a feat on the way, one for each tier: something to set
 // out to do, counted from the same things the title is fed by (careers.js note), and paid at once -
 //   the first (open from your first XP): the trade's KIT - its tools, in your bag - and a piece of XP;
-//   the three after (each opens at its tier: Skilled, Expert, Master): XP, and a SPONSOR - from then on every XP the
+//   the three after (each opens when the one before is done - 12-27 11:43: they were tied to the tiers, four
+//   checkpoints on a long climb; now a short series): XP, and a SPONSOR - from then on every XP the
 //   title earns also pays its retainer into your bank (TRIAL_PAY dollars an XP: more with each trial done).
 // One at a time, in order; nothing counts toward a trial that is not open yet. server/systems/titles.js keeps them
 // (profile.titles.tr); the phone's Titles shows the one you are on. All numbers the owner's to tune.
@@ -73,6 +74,25 @@ export const TRIALS = {
   ],
 };
 export const TRIAL_COUNT = 4;
+
+// The day's job and the week's job of a title (the owner, 12-27 11:43: "daily jobs, missions, quests, etc. for each title
+// that is unique and helps them level up faster if they complete the daily or weekly quests"): the title's own work,
+// counted from the same reports, a small feat a day and a larger one a week, paid in XP that speeds the climb and a
+// little money. Every title has one of each at once; the day turns and the week turns with the city's goals (goals.js
+// dayKey / weekKey). Not done is not lost: nothing is taken, there is no streak to break.
+export const TITLE_DAILY = { xp: 80, cash: 500 }, TITLE_WEEKLY = { xp: 400, cash: 3000 };
+const some = (n, one, many) => (n > 1 ? many.replace('#', n) : one);
+const shiftJob = (k) => ({ ev: ['shift'], ok: shiftsOf(k), day: 1, week: 5, what: (n) => some(n, 'Finish a paid shift', 'Finish # paid shifts') });
+export const TITLE_JOBS = {
+  angler: { ev: ['fish'], day: 5, week: 30, what: (n) => `Land ${n} fish` },
+  hunter: { ev: ['hunt'], day: 3, week: 15, what: (n) => `Field-dress ${n} animals you hunted` },
+  driver: shiftJob('driver'), pilot: shiftJob('pilot'), medic: shiftJob('medic'), farmer: shiftJob('farmer'),
+  treasure: { ev: ['treasure'], day: 1, week: 4, what: (n) => some(n, 'Dig up a buried chest', 'Dig up # buried chests') },
+  racer: { ev: ['race', 'raceWin', 'soccer', 'soccerWin'], day: 2, week: 10, what: (n) => `Finish ${n} street races or car soccer matches` },
+  thief: { ev: ['rob', 'heist', 'fence'], day: 1, week: 5, what: (n) => some(n, 'Pull a job: a store, a heist or a sale to a fence', 'Pull # jobs: stores, heists or sales to a fence') },
+  bounty: { ev: ['bounty'], day: 1, week: 4, what: (n) => some(n, 'Bring in a bounty alive', 'Bring in # bounties alive') },
+};
+export const jobCounts = (k, ev, d) => { const j = TITLE_JOBS[k]; return !!j && j.ev.includes(ev) && (!j.ok || j.ok(d || {})); };
 export const trialOf = (k, i) => (TRIALS[k] && TRIALS[k][i]) || null;
 export const trialWhat = (k, i) => { const t = trialOf(k, i); return t ? t.what(t) : ''; };
 // how far event `ev` with data `d` moves trial t whose count stands at `S` ({ n, set }): the new count (S is changed)
@@ -84,4 +104,4 @@ export function trialStep(t, S, ev, d) {
   return S.n;
 }
 // (every title has its four)
-for (const k of Object.keys(TITLES)) if (!TRIALS[k] || TRIALS[k].length !== TRIAL_COUNT) throw new Error(`rules-trials: ${k}`);
+for (const k of Object.keys(TITLES)) if (!TRIALS[k] || TRIALS[k].length !== TRIAL_COUNT || !TITLE_JOBS[k]) throw new Error(`rules-trials: ${k}`);
