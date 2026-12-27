@@ -550,7 +550,7 @@ export class HUD {
     if (!this.menu || this.menu.poi !== m.poi || this.menu.title !== m.title) this.menuTab = null;
     this.menu = m;
     const el = $('menu'), store = m.opts.some((o) => o.price !== undefined), guns = m.opts.some((o) => o.wpn !== undefined);
-    const talk = !store && !m.board && m.opts.length <= 4, funds = (m.cash || 0) + (m.bank || 0);
+    const talk = !store && !m.board && (m.ask || m.opts.length <= 4), funds = (m.cash || 0) + (m.bank || 0);   // (m.ask: the first-time question is a conversation however many answers it has - with its fifth, 12-26, it fell to the list's layout, whose wallet line it has no figures for: nothing below the question was drawn)
     el.classList.remove('hidden');
     el.classList.toggle('m-talk', talk); el.classList.toggle('m-store', store); el.classList.toggle('m-guns', guns); el.classList.toggle('m-table', !!m.board && m.board.length > 3);   // (a table's board beside its choices: hold'em's seats, the race book's field)
     $('m-title').textContent = m.title;
@@ -561,7 +561,7 @@ export class HUD {
     const bd = $('m-board');   // (a casino's table: server casino.js)
     bd.classList.toggle('hidden', !m.board);
     bd.innerHTML = (m.board || []).map((r) => `<div class="brow${r.cls ? ' ' + esc(r.cls) : ''}"><span class="bk">${esc(r.k)}</span><span class="bi">${r.items.map((i) => `<b class="${i.c}">${esc(i.t)}</b>`).join('')}</span><span class="bv">${esc(r.v)}</span></div>`).join('');
-    $('m-money').textContent = store || talk ? '' : `Wallet $${m.cash.toLocaleString('en-US')} · Bank $${m.bank.toLocaleString('en-US')}`;
+    $('m-money').textContent = store || talk ? '' : `Wallet $${(m.cash || 0).toLocaleString('en-US')} · Bank $${(m.bank || 0).toLocaleString('en-US')}`;
     // a gun store's tabs: each kind it has (pistols, rifles, melee, throwables, ammo, gear)
     const kinds = guns ? [...new Set(m.opts.map(optKind))] : [];
     const tabs = $('m-tabs');
