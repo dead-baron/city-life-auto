@@ -394,9 +394,9 @@ add('hat', 'Bridal veil', 'f', 'formal', 120, 'boutique', { k: 'veil' }, 'white'
 // (issued), never in a random look (shared/look.js pieceList: never an issued piece); the renderer pixelates the private areas (client/art2/people.js censor)
 add('set', 'Nothing', 'mf', 'lounge', 0, 'bathhouse', { k: 'none', bk: 'none', issued: 1 }, 'white');
 // the season gifts (d.gift: never sold, not free - only the accounts given one own it: shared/wardrobe.js free; never in
-// a random look; the creator shows it only to its owners): Season 0's Founding Citizen jacket (server/systems/cosmetics.js,
+// a random look; the creator shows it only to its owners): Season 0's Season Zero jacket (server/systems/cosmetics.js,
 // shared/rules.js COSMETICS.beta) - the varsity jacket's art in black and gold, no new sprite art
-add('jacket', 'Founding Citizen jacket', 'mf', 'preppy streetwear retro', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'gold', 'black');   // (the owner, 11-20: all gold, a bomber that shines and sparkles - it was the varsity jacket in black with gold sleeves)
+add('jacket', 'Season Zero jacket', 'mf', 'preppy streetwear retro', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'gold', 'black');   // (the owner, 11-20: all gold, a bomber that shines and sparkles - it was the varsity jacket in black with gold sleeves)
 // underwear (the owner, 2026-11-19): a slot, seen where there's no top or no bottoms. d.k the top half's art kind
 // (none: a woman's gets a plain bra), d.bk the bottom's. 'Nothing on': the mosaic. Never in random looks.
 add('under', 'Nothing on', 'mf', 'lounge', 0, 'clothing', { k: 'none', bk: 'none' }, 'white');
@@ -562,6 +562,18 @@ add('under', 'Bath towel', 'mf', 'lounge beach', 0, 'clothing', { k: 'towel', bk
 add('under', 'Towel round the hips', 'mf', 'lounge beach', 0, 'clothing', { bk: 'towel', bath: 1 }, 'white', 'sky');
 add('jacket', 'Arena jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'red');
 add('jacket', 'Legend jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'white', 'gold');
+// the titles' Master pieces (shared/rules-titles.js `master`; server/systems/titles.js gives them): gift pieces, each the
+// art of a piece the shops sell in a colorway of its own - no new sprite art. (The owner, 12-26: "fur coats and leather
+// jackets ... like a albino fur trenchcoat"; docs/ENDGAME-PLAN-2026-12-26.md, the signature rewards.) At the end of the
+// list, after quick play's two: the numbers before them do not move.
+add('jacket', 'Albino fur coat', 'mf', 'hifashion outdoors winter', 0, 'gift', { k: 'fur', gift: 1 }, 'white');
+add('jacket', "Captain's oilskin", 'mf', 'outdoors winter', 0, 'gift', { k: 'jacket', gloss: 1, gift: 1 }, 'navy');
+add('jacket', 'Racing leathers', 'mf', 'street streetwear', 0, 'gift', { k: 'leather', gift: 1 }, 'red');
+add('jacket', "Aviator's jacket", 'mf', 'retro outdoors', 0, 'gift', { k: 'jacket', bomber: 1, gift: 1 }, 'brown', 'cream');
+add('jacket', "Lifesaver's dress jacket", 'mf', 'formal smart', 0, 'gift', { k: 'blazer', gift: 1 }, 'white');
+add('jacket', 'Harvest overalls', 'mf', 'work western outdoors', 0, 'gift', { k: 'overalls', gift: 1 }, 'rust', 'gold');   // (rust: forest, brown and burgundy each leave a stray pixel in the whole-wardrobe check - test/bodyshape.test.js)
+add('jacket', "Prospector's coat", 'mf', 'outdoors retro western', 0, 'gift', { k: 'coat', gift: 1 }, 'chocolate');
+add('jacket', 'Podium jacket', 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'royal blue', 'silver');
 
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
@@ -584,7 +596,7 @@ export function emptyLook(base = 'm') {
 }
 // A jacket worn open or done up (the owner, 11-20 20:53: "a zipper and unzipped version and give players the option"): the
 // jackets with a front that closes - a zip, or buttons on a coat, a cardigan or a blazer. A piece has its own way of being
-// worn (d.zipped: the Founding Citizen jacket's is zipped); a look's jacket may carry z: 1, the other way. In the look's
+// worn (d.zipped: the Season Zero jacket's is zipped); a look's jacket may carry z: 1, the other way. In the look's
 // code it is a spare bit of the jacket's pattern letter, so the code is no longer and old codes read as before.
 const ZIP_KINDS = { jacket: 1, leather: 1, puffer: 1, hoodie: 1, coat: 2, fur: 2, cardigan: 2, blazer: 2, openshirt: 2 };
 export const canZip = (P) => !!P && P.slot === 'jacket' && !P.d.dr && !P.d.robe && !(P.d.k === 'coat' && P.d.p) ? ZIP_KINDS[P.d.k] || 0 : 0;

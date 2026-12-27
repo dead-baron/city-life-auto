@@ -544,6 +544,7 @@ function onText(m) {
     case 'jobcard': loadJobCard().then((J) => { if (S.playing && !(S.me && S.me.dead)) J.showJobCard(m, jcCtx); }).catch((e) => console.warn('[jobcard]', e)); break;   // Act at a job's place: its card (client/jobcard.js)
     case 'feed': phone.on('Feed', m); break;
     case 'skills': phone.on('Skills', m); break;   // the Skills app (server skills.js)
+    case 'titles': phone.on('Titles', m); break;
     case 'fishlog': phone.on('FishLog', m); break;   // the Fish log app (server fishing.js logInfo)
     case 'next': phone.on('Next', m); break;   // the "What's next" app (server whatsnext.js; client/whatsnext.js)
     case 'crew': phone.on('Crew', m); S.crewMsg = m; if (hubMod && topOverlay() === 'players') hubMod.people(); break;   // the Crew app and the People tab (server crews.js)
@@ -5458,6 +5459,14 @@ function dimHex(c) {
 }
 // the founder's mark (the owner's account: server net.js fo): a small gold pixel crown, centred on (x, y), with a dark edge
 const CROWN = ['1.1.1', '11111', '11111', '.111.'];
+// a title's symbol by its plate (np.s: 49 dots - cosmetics.js)
+function titleMark(s, x, y, z, c) {
+  const u = 1 / z;
+  g.fillStyle = 'rgba(8,10,20,.92)';
+  for (let i = 0; i < 49; i++) if (s[i] === '1') g.fillRect(x + (i % 7 - 1) * u, y + ((i / 7 | 0) - 1) * u, 3 * u, 3 * u);
+  g.fillStyle = c;
+  for (let i = 0; i < 49; i++) if (s[i] === '1') g.fillRect(x + i % 7 * u, y + (i / 7 | 0) * u, u, u);
+}
 function founderMark(x, y, z) {
   const u = 1.5 / z, w = 5 * u, h = 4 * u, x0 = x - w / 2, y0 = y - h / 2;
   g.fillStyle = 'rgba(8,10,20,.92)';
@@ -5509,7 +5518,7 @@ function drawWorldLabels(peds, vehs, now, z, only = null) {   // (only: the came
       else { g.lineJoin = 'round'; g.lineWidth = 3 / z; g.strokeStyle = 'rgba(8,10,20,.92)'; g.strokeText(nm, p.rx, y); }
       if (p.d.fo) founderMark(p.rx - g.measureText(nm).width / 2 - 7 / z, y - 4.5 / z, z);   // (the founder's gold crown by his name, for everyone: server net.js fo)
       g.fillStyle = S.me && S.me.crew && S.me.crew.ids.includes(p.id) ? (gu ? '#5fb879' : '#7dffa0') : p.flags & PF.BADGE ? (gu ? '#5c82b8' : '#7ab0ff') : np && np.c ? (gu ? dimHex(np.c) : np.c) : gu ? '#a3a8b0' : '#fff'; g.fillText(nm, p.rx, y);   // (your crew's: green - crews.js)
-      if (np && np.t) { const t = np.t.toUpperCase(); g.font = `700 ${9 / z}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, p.rx + 1 / z, y - 10 / z); g.fillStyle = gu ? dimHex(np.g ? '#ffcc33' : '#d8dee9') : np.g ? '#ffcc33' : '#d8dee9'; g.fillText(t, p.rx, y - 11 / z); g.font = `700 ${fs}px "CLA Pixel", "Barlow Condensed", sans-serif`; }
+      if (np && np.t) { const t = np.t.toUpperCase(); g.font = `700 ${9 / z}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, p.rx + 1 / z, y - 10 / z); g.fillStyle = gu ? dimHex(np.g ? '#ffcc33' : '#d8dee9') : np.g ? '#ffcc33' : '#d8dee9'; g.fillText(t, p.rx, y - 11 / z); if (np.s) titleMark(np.s, p.rx - g.measureText(t).width / 2 - 10 / z, y - 18 / z, z, g.fillStyle); g.font = `700 ${fs}px "CLA Pixel", "Barlow Condensed", sans-serif`; }
       if (p.hp < 0.999 && !(p.flags & PF.DEAD)) { g.fillStyle = '#000'; g.fillRect(p.rx - 14 / z, y + 3 / z, 28 / z, 3 / z); g.fillStyle = '#ff4d5e'; g.fillRect(p.rx - 14 / z, y + 3 / z, 28 / z * p.hp, 3 / z); }
     }
   }

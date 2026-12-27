@@ -1274,8 +1274,9 @@ export const INSURANCE = { premium: 0.06, minPremium: 60, fee: 0.1, minFee: 50, 
 // colors: { id, name, hex, cash | tok }; plates: { id, t (the text), cash | tok | gift }, plus each career's ranks (a rank's
 // title on your plate while you hold it; the top rank's for good, with its season); paint: a color of your choice at a Fresh
 // Coat garage (shared/vehicles.js PAINTS) for cash or a token. beta: the gift of Season 0 (SEASON.beta) to every account
-// that plays during it - the Founding Citizen jacket (shared/lookcore.js, a gift piece: never sold) and the gold Beta plate
-// (card: 1 - on the player's own card only, never over their name: the owner, 11-16).
+// that plays during it - the Season Zero jacket (shared/lookcore.js, a gift piece: never sold; it was the "Founding Citizen
+// jacket" until 12-26: read as the supporters' Founder's Pack), the gold Beta plate (card: 1 - on the player's own card
+// only, never over their name: the owner, 11-16) and the Season Zero title (worn over the name only if they choose).
 export const COSMETICS = {
   colors: [
     { id: 'sky', name: 'Sky blue', hex: '#8fd3ff', cash: 2500 },
@@ -1298,10 +1299,14 @@ export const COSMETICS = {
     { id: 'regular', t: 'Regular', tok: 2 },
     { id: 'legend', t: 'Legend', tok: 4 },
     { id: 'beta', t: 'Beta', gift: 'beta', gold: 1, card: 1 },
+    // (the owner, 12-26: the beta's players get a reward of their own, not the supporters' Founder's Pack - "a few aesthetic
+    // cosmetics and maybe a unique title (... a symbol near or above your name but nothing too visually distracting)": a
+    // title to wear over the name if they choose, with its symbol - sym: seven rows of seven, as a title's, rules-titles.js)
+    { id: 'seasonzero', t: 'Season Zero', gift: 'beta', gold: 1, sym: ['0011100', '0100010', '1001001', '1011101', '1001001', '0100010', '0011100'] },
   ],
   rankPlatesFrom: 1,   // a career's ranks from this one up are plates (rank 0 - Corner Kid, Recruit, Vendor - isn't)
   paint: { cash: 600, tok: 1 },
-  beta: { season: 0, jacket: 'Founding Citizen jacket', plate: 'beta' },
+  beta: { season: 0, jacket: 'Season Zero jacket', plate: 'beta' },
 };
 // The admin panel's gifts (server/admin.js gift; the owner, 11-16: "gift things to people"): money into the bank (the
 // panel's quick amounts; maxMoney at most a gift), items and weapons (maxItems at most: of an item, or magazines of a gun),
@@ -1569,6 +1574,11 @@ export const ARMOR = {
 //   it needs cooldownS before it's sent again. Left more than strayPx from you, out of your cruiser, it goes back to the
 //   kennels (take it again at the armory); it jumps in with you within boardPx of the car.
 export const K9_UNIT = { sight: 650, speed: 1.4, reach: 22, holdS: 4, mash: 6, chaseS: 12, cooldownS: 45, boardPx: 220, strayPx: 1600 };
+// - aircraft of your own (server/systems/hangar.js; the owner, 12-26: "a way to purchase helicopters and own them since
+//   we're locking out stealing them" - "a significant grind"): what each costs at an airport's or an airstrip's hangar
+//   (the dearest car is 85,000; a charter flight pays a few hundred), what it sells back for (of what you paid), and what
+//   rebuilding a wrecked one costs (of its price). The first numbers: the owner's to tune.
+export const AIRCRAFT_SALE = { price: { duster: 120000, plane: 220000, heli: 350000 }, sellBack: 0.6, repair: 0.08 };
 // - commercial property (the business 'commercial' unlock - its v how many units you may own: 2 at Owner, 4 at Landlord;
 //   server/systems/biz.js type 'unit'): shops already in the city that nobody runs as a player business (kinds; the walk-in
 //   shops too), at most perDistrict a district, gapPx apart, max in all - each a commercial unit you buy and let: its tenant

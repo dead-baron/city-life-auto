@@ -550,7 +550,7 @@ export class HUD {
     if (!this.menu || this.menu.poi !== m.poi || this.menu.title !== m.title) this.menuTab = null;
     this.menu = m;
     const el = $('menu'), store = m.opts.some((o) => o.price !== undefined), guns = m.opts.some((o) => o.wpn !== undefined);
-    const talk = !store && !m.board && (m.ask || m.opts.length <= 4), funds = (m.cash || 0) + (m.bank || 0);   // (m.ask: the first-time question is a conversation however many answers it has - with its fifth, 12-26, it fell to the list's layout, whose wallet line it has no figures for: nothing below the question was drawn)
+    const talk = !store && !m.board && (m.ask || m.opts.length <= 4), funds = (m.cash || 0) + (m.bank || 0);   // (m.ask: the first-time question, whatever its count - 12-27)
     el.classList.remove('hidden');
     el.classList.toggle('m-talk', talk); el.classList.toggle('m-store', store); el.classList.toggle('m-guns', guns); el.classList.toggle('m-table', !!m.board && m.board.length > 3);   // (a table's board beside its choices: hold'em's seats, the race book's field)
     $('m-title').textContent = m.title;

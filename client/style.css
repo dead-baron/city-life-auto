@@ -272,7 +272,7 @@ body.calm #hud, body.calm #touch { opacity: 0; transition: opacity 3s; }
 /* the debug button (a playtest tool, open to everyone): quiet in the world's column, under the clock with the status
    beside it (upright beside the minimap's foot, left of the system buttons) - apart from the game's own, over nothing */
 #b-dev { position: relative; grid-column: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: var(--r3);   /* (round again: the owner, 11-13) */ opacity: .7; color: var(--pad-mute); box-shadow: inset 0 0 0 2px var(--pad-line), var(--pn-drop); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
-body:not(.dbg-ok) :is(#b-dev, #h-dev) { display: none !important; }   /* (debug only for the owner and admins, or while the open dev mode is on: main.js syncDebugUi) */
+body:not(.dbg-ok) :is(#b-dev, #h-dev, #h-dev-top) { display: none !important; }   /* (debug only for the owner and admins, or while the open dev mode is on: main.js syncDebugUi) */
 #b-dev svg { display: block; width: 18px; height: 18px; }
 #b-dev.on { opacity: 1; color: var(--pad-gold); }
 #b-dev:active { transform: scale(var(--press)); }
@@ -1729,6 +1729,12 @@ body.portrait #hub #bm-mapwrap { min-height: 46%; }
 .ph-skl .pbar { display: block; height: 10px; }
 .ph-skl .pbar > i { background: linear-gradient(var(--info-hi) 0 2px, var(--info) 2px); }
 .ph-skl small { color: var(--dim); font: 500 var(--fs-2) var(--ui); }
+/* the Titles app (client/titles.js): a title's symbol, its bar, the row that wears it */
+.tl-sym { display: block; image-rendering: pixelated; }
+.tl-row { align-items: flex-start; }
+.tl-wear { margin-top: var(--s1); font: 600 var(--fs-3) var(--ui); border-color: var(--line); }
+.tl-wear.on { border-color: var(--gold); color: var(--gold); }
+.tl-rw .got { color: var(--gold); }
 /* the Guide (the in-game wiki: its place, built later) */
 /* the Guide (client/guide.js): its head, the first goal while it's on, the search, the sections folding open, each entry a
    title over its words (the controls' glyphs inline), the replay and tips buttons at the foot */
@@ -2011,6 +2017,7 @@ body.portrait .people { grid-template-columns: minmax(0, 1fr); }
 .set-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; }
 #set-nav { flex: none; display: flex; gap: var(--s1); padding: var(--s3) var(--s3) 0; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid var(--gold-a); }
 #set-nav::-webkit-scrollbar { display: none; }
+#h-dev-top { flex: none; width: auto; margin: var(--s3) var(--s3) 0; border: 2px solid var(--edge); border-radius: var(--r1); }   /* (Settings' first line for the owner and admins: index.html) */
 #set-nav .tab { flex: 1 0 auto; min-height: var(--tap); padding: 0 var(--s2); border: 2px solid var(--edge); border-bottom: 0; border-radius: var(--r1) var(--r1) 0 0; background: var(--navy); color: var(--cream); font: 700 var(--fs-2) var(--pixel); letter-spacing: 1px; }
 #set-nav .tab.on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 #set-nav .tab.pfocus, #set-nav .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--cream); }

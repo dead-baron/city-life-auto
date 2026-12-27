@@ -68,7 +68,7 @@ export function render(el, msg, ctx) {
     h += msg.mine.map((r) => `<button class="ph-row re-row re-mine" data-hwp="m${r.id}"><img alt="" src="${planPic(r.pl, r.tr)}"><span class="nm">${esc(r.n)}${r.spawn ? ' ★' : ''}<small>${what(r)} · ${where(r)}</small><small>${has(r)}</small>${r.owed ? `<small>mortgage: ${money(r.owed)} owed · ${money(r.pay)} a day${r.missed ? ` · ${r.missed} missed!` : ''}</small>` : ''}${upLine(r.up)}</span><span class="d">worth<b>${money(r.worth)}</b><small>sells ${money(r.back)}</small></span></button>`).join('');
   }
   const B = msg.biz || { sale: [], mine: [], total: 0 };   // (the businesses - server/systems/biz.js: the farms, clubs, hideouts, auto shops, the food truck)
-  const bizRow = (r, m) => `<button class="ph-row re-row${m ? ' re-mine' : ''}" data-bwp="${m ? 'm' : 's'}${esc(r.id)}"><span class="nm">${BIZ_ICON[r.t] || ''} ${esc(r.n)}<small>${esc(r.w)}${r.f ? ` · ${r.f} field${r.f === 1 ? '' : 's'}` : ''} · ${where(r)}</small>${m ? `<small>${r.rent ? `${money(r.rent)} rent a day, into your bank` : `${money(r.till)} in the till · ${r.stock} in stock`}</small>${upLine(r.up)}` : `<small>${esc(r.b)}</small>`}</span><span class="d">${m ? `sells<b>${money(r.worth)}</b>` : `<b>${money(r.p)}</b><small>${Math.round(ctx.dist(r) / 32)}m</small>`}</span></button>`;
+  const bizRow = (r, m) => `<button class="ph-row re-row${m ? ' re-mine' : ''}" data-bwp="${m ? 'm' : 's'}${esc(r.id)}"><span class="nm">${BIZ_ICON[r.t] || ''} ${esc(r.n)}<small>${esc(r.w)}${r.f ? ` · ${r.f} field${r.f === 1 ? '' : 's'}` : ''} · ${where(r)}</small>${m ? `<small>${r.rent ? `${money(r.rent)} rent a day, into your bank${r.nx ? ` · ${money(r.rin || 0)} so far · next in ${r.nx <= 1 ? 'under an hour' : `${r.nx} h`}` : ''}` : `${money(r.till)} in the till · ${r.stock} in stock`}</small>${upLine(r.up)}` : `<small>${esc(r.b)}</small>`}</span><span class="d">${m ? `sells<b>${money(r.worth)}</b>` : `<b>${money(r.p)}</b><small>${Math.round(ctx.dist(r) / 32)}m</small>`}</span></button>`;
   const lets = B.mine.filter((r) => r.rent).length, runs = B.mine.length - lets;   // (commercial units: rent, no till)
   if (B.mine.length) h += `<p class="ph-hint">${runs ? `Your businesses: ${runs} - collect their takings at the manager's office.` : ''}${lets ? `${runs ? ' ' : ''}Your commercial units: ${lets} - their rent comes into your bank by itself.` : ''}</p>` + B.mine.map((r) => bizRow(r, true)).join('');
   const U = msg.upkeep;   // (upkeep: a little a day from your bank - server/systems/upkeep.js)
@@ -76,6 +76,13 @@ export function render(el, msg, ctx) {
   if (msg.cars && msg.cars.length) {   // (your vehicles and their insurance: server/systems/insurance.js)
     h += '<h3>Your vehicles</h3><p class="ph-hint">Insured, a wreck or a tow comes back to your garage for a claim; uninsured, it\'s gone.</p>';
     h += msg.cars.map((c) => `<div class="ph-row re-row"><span class="nm">${esc(c.n)}<small>${c.no ? 'no insurance for this one' : c.hold ? `at the insurer's yard: ${money(c.hold)} to pay` : c.ins ? `insured · a claim ${money(c.fee)}${c.k ? ` (${c.k} lately)` : ''}` : `uninsured · worth ${money(c.v)}`}</small></span>${c.no || (c.ins && !c.hold) ? '' : `<button class="re-act" data-${c.hold ? 'hclaim' : 'hins'}="${c.i}">${c.hold ? `Pay ${money(c.hold)}` : `Insure ${money(c.prem)}`}</button>`}</div>`).join('');
+  }
+  const A = msg.air;   // (aircraft of your own, and where they are sold and kept: server/systems/hangar.js)
+  if (A && A.at) {
+    const st = (c) => (c.st === 'wr' ? `wrecked · ${money(c.fix)} to rebuild at a hangar` : c.st === 'out' ? 'out - tap for a waypoint to it' : 'in the hangar');
+    h += `<h3>Aircraft</h3><p class="ph-hint">Bought and kept at the airports and airstrips, from ${money(A.from)}; yours comes out at any of them, and only you fly it.</p>`;
+    h += A.mine.map((c, i) => `<${c.x !== undefined ? 'button' : 'div'} class="ph-row re-row re-mine"${c.x !== undefined ? ` data-awp="${i}"` : ''}><span class="nm">${esc(c.n)}<small>${st(c)}</small></span></${c.x !== undefined ? 'button' : 'div'}>`).join('');
+    h += `<button class="ph-row" data-awp="at">Waypoint to the nearest hangar: ${esc(A.at.n)}</button>`;
   }
   if (kind === 'biz') {
     h += `<h3>Businesses for sale <small>${B.total}</small></h3><div class="re-chips">${KINDS.map(([k, t]) => `<button data-hkind="${k}" class="${k === kind ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -96,6 +103,13 @@ export function render(el, msg, ctx) {
   wire(el, msg, ctx, B);
 }
 function wire(el, msg, ctx, B) {
+  for (const b of el.querySelectorAll('[data-awp]')) b.onclick = () => {
+    const k = b.dataset.awp, r = k === 'at' ? A.at : A.mine[+k];
+    if (!r || r.x === undefined) return;
+    ctx.setWaypoint({ x: r.x, y: r.y, label: r.n });
+    ctx.toast(`Waypoint: ${r.n}`, 'info');
+    ctx.close();
+  };
   for (const b of el.querySelectorAll('[data-bwp]')) b.onclick = () => {
     const k = b.dataset.bwp, r = (k[0] === 'm' ? B.mine : B.sale).find((q) => q.id === k.slice(1));
     if (!r) return;

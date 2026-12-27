@@ -441,7 +441,7 @@ export const POLISH = {
         return v < 0.3 ? GH[0] : v < 0.5 ? GH[1] : v > 0.86 ? GH[2] : R;
       });
     }
-    // the Founding Citizen jacket (lookcore.js d.shine; the owner, 11-20: "all gold, bomber style, shine/sparkle, small VFX if
+    // the Season Zero jacket (lookcore.js d.shine; the owner, 11-20: "all gold, bomber style, shine/sparkle, small VFX if
     // cheap"): a gold bomber - dark ribbing at the cuffs and the hem - the cloth glossy, and here and there an art pixel of
     // it catches the light (a glow: it shows at night too). Where the sparkles fall moves as the body does: they twinkle
     // as the figure breathes and walks, at no cost.

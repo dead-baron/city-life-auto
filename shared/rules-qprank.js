@@ -19,7 +19,7 @@
 //   plates  the title plates the ranks give (worn at any clothing store's style counter: over your name for everyone;
 //           gold: drawn in gold, as the top of a career's ladder is). Never sold.
 //   colors  the name colors the ranks give - not on the style counter's shelf.
-//   The two jackets are gift pieces (shared/lookcore.js, at the end of its list, as the Founding Citizen jacket is):
+//   The two jackets are gift pieces (shared/lookcore.js, at the end of its list, as the Season Zero jacket is):
 //   the bomber's art with that jacket's shine - the cloth glossy, the zip and the ribbing in the trim's color - in
 //   colorways of their own: the Arena jacket black with red, the Legend jacket white with gold. (Black, not red: a
 //   red bomber leaves a stray pixel from one side in the whole-wardrobe drawing check, test/bodyshape.test.js.)
