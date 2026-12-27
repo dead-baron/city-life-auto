@@ -47,10 +47,28 @@ export function init(ctx) {
 }
 
 // ---- the server's messages: { t: 'ftue', a: 'pick' | 'arrive' | 'end' | 'tip' | 'line' | 'rank' | 'mark' } ------------------------------------------------
+// A count at the top of the page (the owner, 12-27: "make the countdown more visible so it's clear you're waiting to
+// join a quick play game"): the server sends its length once and the page counts it down; left 0 takes it away.
+let CNT = null;
+function count(m) {
+  if (CNT) { clearInterval(CNT.t); CNT.el.remove(); CNT = null; }
+  if (!(m.left > 0)) return;
+  const el = document.createElement('div');
+  el.id = 'count-card';
+  el.innerHTML = '<b></b><span></span><small></small>';
+  el.children[1].textContent = m.title || ''; el.children[2].textContent = m.sub || '';
+  document.body.appendChild(el);
+  const end = performance.now() + m.left * 1000;
+  const tick = () => { const s = Math.max(0, Math.ceil((end - performance.now()) / 1000)); el.firstChild.textContent = s; if (s <= 0) count({ left: 0 }); };
+  CNT = { el, t: setInterval(tick, 200) };
+  tick();
+}
+
 export function onMsg(m) {
   if (m.a === 'pick') pick(m);
   else if (m.a === 'arrive') arrive(m);
   else if (m.a === 'end') { const h = C.hud(); if (h) h.moment(m.title, m.sub, 'good'); C.sfx && C.sfx('cash', 0.8); }
+  else if (m.a === 'count') count(m);   // (a wait that counts down where you can see it: quick play's - server quickplay.js showCount)
   else if (m.a === 'rank') { const h = C.hud(); if (h) h.moment(m.title, m.sub, 'good'); C.sfx && C.sfx('good', 0.9); }   // (a career rank-up's title card: server careers.js rankUp)
   else if (m.a === 'tip' || m.a === 'line') tip(m);   // (line: not a first-time moment - the "What's next" line, once a session, opening its app: server whatsnext.js)
   else if (m.a === 'mark') { const w = { x: m.x, y: m.y, label: m.label }, h = C.hud(); C.S.waypoint = w; if (h) h.waypoint = w; }   // (just let me roam: the used lot as your waypoint)

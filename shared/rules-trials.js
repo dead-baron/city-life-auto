@@ -1,0 +1,87 @@
+// A title's road: its four trials (the owner, 12-27: "keep building out the titles and have more cool rewards ...
+// custom weapons and gear and vehicles and tools and equipment and house upgrades and questlines" - "it should be a
+// grind but not a punishing grind it should be fun and rewarding and interesting" - "give you permanent stuff").
+// The ranks are the long climb (rules-titles.js); a trial is a feat on the way, one for each tier: something to set
+// out to do, counted from the same things the title is fed by (careers.js note), and paid at once -
+//   the first (open from your first XP): the trade's KIT - its tools, in your bag - and a piece of XP;
+//   the three after (each opens at its tier: Skilled, Expert, Master): XP, and a SPONSOR - from then on every XP the
+//   title earns also pays its retainer into your bank (TRIAL_PAY dollars an XP: more with each trial done).
+// One at a time, in order; nothing counts toward a trial that is not open yet. server/systems/titles.js keeps them
+// (profile.titles.tr); the phone's Titles shows the one you are on. All numbers the owner's to tune.
+import { SHIFT_TITLE, TITLES } from './rules-titles.js';
+
+export const TRIAL_XP = [60, 150, 300, 500];
+export const TRIAL_PAY = [0, 0, 2, 4, 6];   // (dollars an XP with n trials done: the sponsor comes with the second)
+// the kit of the first trial: [item, how many] (shared/items.js ITEMS - tools and supplies, yours like anything bought)
+export const TRIAL_KIT = {
+  angler: [['gameRod', 1], ['glowlure', 10]], hunter: [['camoCloak', 1], ['coverScent', 5]], driver: [['coffee', 6], ['energy', 6]], pilot: [['parachute', 3], ['flare', 6]],
+  medic: [['revivekit', 1], ['medkit', 3]], farmer: [['chainsaw', 1], ['sawfuel', 5]], treasure: [['shovel', 1], ['goldPan', 1], ['mapScrap', 2]], racer: [['energy', 8], ['medkit', 2]],
+  thief: [['drill', 1], ['headlamp', 1], ['glowstick', 6]], bounty: [['revivekit', 1], ['flare', 6], ['bandage', 6]],
+};
+
+// A trial: name, what (the line for the player, from its own numbers), ev (the events that can count), ok(d) (which of
+// them do), need, and how they count - by 'n' (each one; the default), 'sum' (the dollars of each: d.n) or 'kinds'
+// (how many different d[of]).
+const n = (x) => x.toLocaleString('en-US');
+const shiftsOf = (k) => (d) => SHIFT_TITLE[d.job] === k;
+const work = (k, a, b, c, d, names) => [
+  { name: names[0], need: a, ev: ['shift'], ok: shiftsOf(k), what: (t) => `Finish ${t.need} paid shifts` },
+  { name: names[1], need: b, ev: ['shift'], ok: shiftsOf(k), by: 'kinds', of: 'job', what: (t) => `Finish a shift in ${t.need} different lines of this work` },
+  { name: names[2], need: c, ev: ['shift'], ok: shiftsOf(k), by: 'sum', what: (t) => `Earn $${n(t.need)} in shift pay` },
+  { name: names[3], need: d, ev: ['shift'], ok: shiftsOf(k), what: (t) => `Finish ${t.need} more shifts` },
+];
+export const TRIALS = {
+  angler: [
+    { name: 'First haul', need: 10, ev: ['fish'], what: (t) => `Land ${t.need} fish` },
+    { name: 'Heavyweights', need: 5, lb: 10, ev: ['fish'], ok: (d) => d.lb >= 10, what: (t) => `Land ${t.need} fish of ${t.lb} lb or more` },
+    { name: 'A season on the boats', need: 5, ev: ['shift'], ok: shiftsOf('angler'), what: (t) => `Finish ${t.need} shifts on the fishing boats or the deep-sea charters` },
+    { name: 'The big one', need: 1, lb: 60, ev: ['fish'], ok: (d) => d.lb >= 60, what: (t) => `Land a fish of ${t.lb} lb or more` },
+  ],
+  hunter: [
+    { name: 'Meat for the table', need: 8, ev: ['hunt'], what: (t) => `Field-dress ${t.need} animals you hunted` },
+    { name: 'Clean kills', need: 5, ev: ['hunt'], ok: (d) => d.grade >= 3, what: (t) => `Take ${t.need} animals cleanly - a perfect hide` },
+    { name: 'The whole country', need: 6, ev: ['hunt'], by: 'kinds', of: 'kind', what: (t) => `Take ${t.need} different kinds of animal` },
+    { name: 'The legend', need: 1, ev: ['hunt'], ok: (d) => !!d.legend, what: () => 'Take a legendary animal' },
+  ],
+  driver: work('driver', 5, 3, 15000, 40, ['Learning the streets', 'Any wheel', 'A living on the road', 'The long haul']),
+  pilot: work('pilot', 3, 2, 20000, 25, ['First hours', 'Both kinds of sky', 'A living in the air', 'A thousand landings']),
+  medic: work('medic', 3, 3, 15000, 30, ['First calls', 'Every uniform', 'A living saving lives', 'The ones who come']),
+  farmer: work('farmer', 3, 3, 10000, 30, ['First harvest', 'Field, farm and forest', 'A living off the land', 'Seasons']),
+  treasure: [
+    { name: 'X marks the spot', need: 2, ev: ['treasure'], what: (t) => `Dig up ${t.need} buried chests` },
+    { name: 'Steel', need: 2, ev: ['treasure'], ok: (d) => d.tier >= 2, what: (t) => `Dig up ${t.need} chests of steel or better` },
+    { name: 'Iron', need: 2, ev: ['treasure'], ok: (d) => d.tier >= 3, what: (t) => `Dig up ${t.need} chests of iron or better` },
+    { name: 'Carbon and gold', need: 1, ev: ['treasure'], ok: (d) => d.tier >= 4, what: () => 'Dig up a carbon-gold chest' },
+  ],
+  racer: [
+    { name: 'On the grid', need: 5, ev: ['race', 'raceWin'], what: (t) => `Run ${t.need} street races to the line` },
+    { name: 'First across', need: 3, ev: ['raceWin'], what: (t) => `Win ${t.need} street races` },
+    { name: 'Ball control', need: 5, ev: ['soccer', 'soccerWin'], what: (t) => `Play out ${t.need} car soccer matches` },
+    { name: 'The one to beat', need: 15, ev: ['raceWin'], what: (t) => `Win ${t.need} more street races` },
+  ],
+  thief: [
+    { name: 'Light fingers', need: 3, ev: ['rob'], what: (t) => `Rob ${t.need} stores` },
+    { name: 'Nobody got hurt', need: 5, ev: ['rob'], ok: (d) => !d.hurt, what: (t) => `Rob ${t.need} stores with nobody hurt` },
+    { name: 'A good fence', need: 20000, ev: ['fence'], by: 'sum', what: (t) => `Fence $${n(t.need)} of stolen goods and hot money` },
+    { name: 'The big score', need: 3, ev: ['heist'], what: (t) => `Pull off ${t.need} heists` },
+  ],
+  bounty: [
+    { name: 'First collar', need: 1, ev: ['bounty'], what: () => 'Bring in a bounty alive' },
+    { name: 'Dead or alive - alive', need: 5, ev: ['bounty'], what: (t) => `Bring in ${t.need} more, alive` },
+    { name: 'The long list', need: 12, ev: ['bounty'], what: (t) => `Bring in ${t.need} more` },
+    { name: 'Nowhere to run', need: 25, ev: ['bounty'], what: (t) => `Bring in ${t.need} more` },
+  ],
+};
+export const TRIAL_COUNT = 4;
+export const trialOf = (k, i) => (TRIALS[k] && TRIALS[k][i]) || null;
+export const trialWhat = (k, i) => { const t = trialOf(k, i); return t ? t.what(t) : ''; };
+// how far event `ev` with data `d` moves trial t whose count stands at `S` ({ n, set }): the new count (S is changed)
+export function trialStep(t, S, ev, d) {
+  if (!t.ev.includes(ev) || (t.ok && !t.ok(d || {}))) return S.n || 0;
+  if (t.by === 'sum') S.n = (S.n || 0) + Math.max(0, Math.round((d && d.n) || 0));
+  else if (t.by === 'kinds') { const v = String((d && d[t.of]) ?? ''); S.set = S.set || []; if (v && !S.set.includes(v)) S.set.push(v); S.n = S.set.length; }
+  else S.n = (S.n || 0) + 1;
+  return S.n;
+}
+// (every title has its four)
+for (const k of Object.keys(TITLES)) if (!TRIALS[k] || TRIALS[k].length !== TRIAL_COUNT) throw new Error(`rules-trials: ${k}`);

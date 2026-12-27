@@ -3,8 +3,18 @@
 // next, what feeds it - and the one you wear over your name. Loaded when the app first opens (client/phone.js).
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TIER_C = ['#aab2c0', '#d9a066', '#dfe6f0', '#ffcc33'];   // novice, skilled, expert, master
-// a title's symbol: 49 dots, seven a row
-export const symSvg = (s, c, px = 28) => `<svg class="tl-sym" width="${px}" height="${px}" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true">${[...s].map((d, i) => (d === '1' ? `<rect x="${i % 7}" y="${(i / 7) | 0}" width="1" height="1" fill="${c}"/>` : '')).join('')}</svg>`;
+// a title's symbol: its dots, a square of them (eleven a row)
+export const symSvg = (s, c, px = 33) => { const n = Math.round(Math.sqrt(s.length)); return `<svg class="tl-sym" width="${px}" height="${px}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true">${[...s].map((d, i) => (d === '#' ? `<rect x="${i % n}" y="${(i / n) | 0}" width="1" height="1" fill="${c}"/>` : '')).join('')}</svg>`; };
+
+// the title's road (shared/rules-trials.js): the trial you are on - its count, what it gives - or what opens it
+const usd = (n) => `$${n.toLocaleString('en-US')}`;
+function trialRow(q) {
+  if (!q) return '';
+  const paid = q.pay ? ` Sponsor: ${usd(q.pay)} an XP${q.paid ? ` - ${usd(q.paid)} paid so far` : ''}.` : '';
+  if (!q.name) return `<small class="tl-tr" style="color:var(--gold)">All ${q.of} trials done ✓${esc(paid)}</small>`;
+  const gives = [`${q.xp} XP`, q.kit, q.to ? (q.pay ? `the retainer raised to ${usd(q.to)} an XP` : `a sponsor: ${usd(q.to)} to your bank for every XP after`) : ''].filter(Boolean).join(', ');
+  return `<small class="tl-tr" style="margin-top:4px"><b>Trial ${q.done + 1} of ${q.of} - ${esc(q.name)}</b>${q.open ? `: ${esc(q.what)} (${q.n.toLocaleString('en-US')} / ${q.need.toLocaleString('en-US')}).` : ` opens when you are ${esc(q.at)}: ${esc(q.what)}.`} It gives ${esc(gives)}.${esc(paid)}</small>`;
+}
 
 let asked = 0;   // (opened some way that did not ask the server - the hub's own way in: asked from here, once)
 export function render(el, D, ctx) {
@@ -19,7 +29,8 @@ export function render(el, D, ctx) {
       + `<i class="pbar"><i style="width:${pct}%"></i></i>`
       + `<small>${t.next ? `${t.xp.toLocaleString('en-US')} / ${t.next.toLocaleString('en-US')} XP to ${esc(t.nn)}` : `${t.xp.toLocaleString('en-US')} XP - the top`}</small>`
       + `<small>${esc(t.by)}</small>`
-      + (t.rw ? `<small class="tl-rw">${t.rw.map((q) => `<span class="${q.got ? 'got' : ''}">${esc(q.at)}: $${q.cash.toLocaleString('en-US')}${q.piece ? ` + the ${esc(q.piece)}` : ''}${q.got ? ' ✓' : ''}</span>`).join(' · ')}</small>` : '')
+      + (t.rw ? `<small class="tl-rw">${t.rw.map((q) => `<span class="${q.got ? 'got' : ''}">${esc(q.at)}: $${q.cash.toLocaleString('en-US')}${q.piece ? ` + the ${esc(q.piece)}` : ''}${q.veh ? ` + a ${esc(q.veh)} of your own` : ''}${q.got ? ' ✓' : ''}</span>`).join(' · ')}</small>` : '')
+      + trialRow(t.tr)
       + (t.xp ? `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>` : '')
       + '</span></div>';
   }).join('');

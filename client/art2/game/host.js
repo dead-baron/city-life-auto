@@ -441,6 +441,7 @@ const extra = () => World2.extra || (World2.extra = import('./hostextra.js'));
 //                       under you, so you're not lost under the roof (hostextra.js: loaded with the loading screen)
 // (fifteen tiles from its door: about three seconds at a run; 12-01)
 export const WALKIN_SOON_PX = 480;
+const WINDOW_PEOPLE = 0;   // (off: the owner, 12-27 - DEVLOG)
 
 // Someone on a room's floor is seen only from in that room (a faded taller neighbour showed the Bench & Bar's barman on
 // its wall, 11-28): not drawn unless it's you, you're in that room, or below ground.
@@ -2635,7 +2636,7 @@ export class World2 {
     // of its tunnel late and a car at a time, or was never drawn at all. The owner, 12-11: "kind of appears in chunks")
     for (const c of F.cars) this._trainAsk(c, F.myTrain);
     for (const v of F.vehs) { this.sprPrio = v.id === meVeh ? -3 : -1; this._veh(v, now, v.id === meVeh); }
-    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) { this._atWindow(p, now, F); continue; } this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
+    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) { if (WINDOW_PEOPLE) this._atWindow(p, now, F); continue; } this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
     for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
     this.sprPrio = -1;
     for (const c of F.cars) this._train(c, now, F.myTrain, F.sp);

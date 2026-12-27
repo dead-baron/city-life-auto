@@ -4326,12 +4326,12 @@ function interiorTick(sp, art) {
   const cuffed = S.ctrlKind === CTRL.RIDER && !!S.ents.get(S.myPedId)?.d?.cf;
   const b = sp && S.playing && (S.ctrlKind !== CTRL.RIDER || cuffed) && !(S.me && S.me.ride) && !(S.pred && S.pred.air) ? walkInAt(sp.x, sp.y) : null;   // (nor a helicopter down on its roof: H59; sp null: a shot's camera keeps every roof on)
   S.roofFade ??= {};
-  for (const id of S.map.walkIns || []) {
-    const want = b && b.id === id ? 1 : 0;
-    const cur = S.roofFade[id] || 0;
-    if (!want && cur < 0.01) continue;
-    S.roofFade[id] = cur + (want - cur) * 0.15;
-    art.push(id); // its floor plan is drawn: the lifted building above it fades out
+  if (b) S.roofFade[b.id] ||= 0.01;
+  for (const k in S.roofFade) {   // (every roof that is off, not the map's list: 12-27, one left the list and stayed off)
+    const want = b && b.id === +k ? 1 : 0, cur = S.roofFade[k];
+    if (!want && cur < 0.01) { delete S.roofFade[k]; continue; }
+    S.roofFade[k] = cur + (want - cur) * 0.15;
+    art.push(+k); // its floor plan is drawn: the lifted building above it fades out
   }
   return b;
 }
@@ -5459,14 +5459,7 @@ function dimHex(c) {
 }
 // the founder's mark (the owner's account: server net.js fo): a small gold pixel crown, centred on (x, y), with a dark edge
 const CROWN = ['1.1.1', '11111', '11111', '.111.'];
-// a title's symbol by its plate (np.s: 49 dots - cosmetics.js)
-function titleMark(s, x, y, z, c) {
-  const u = 1 / z;
-  g.fillStyle = 'rgba(8,10,20,.92)';
-  for (let i = 0; i < 49; i++) if (s[i] === '1') g.fillRect(x + (i % 7 - 1) * u, y + ((i / 7 | 0) - 1) * u, 3 * u, 3 * u);
-  g.fillStyle = c;
-  for (let i = 0; i < 49; i++) if (s[i] === '1') g.fillRect(x + i % 7 * u, y + (i / 7 | 0) * u, u, u);
-}
+let NM;   // client/namemarks.js: a title's symbol by its plate (np.s), loaded when the first comes into view
 function founderMark(x, y, z) {
   const u = 1.5 / z, w = 5 * u, h = 4 * u, x0 = x - w / 2, y0 = y - h / 2;
   g.fillStyle = 'rgba(8,10,20,.92)';
@@ -5518,7 +5511,7 @@ function drawWorldLabels(peds, vehs, now, z, only = null) {   // (only: the came
       else { g.lineJoin = 'round'; g.lineWidth = 3 / z; g.strokeStyle = 'rgba(8,10,20,.92)'; g.strokeText(nm, p.rx, y); }
       if (p.d.fo) founderMark(p.rx - g.measureText(nm).width / 2 - 7 / z, y - 4.5 / z, z);   // (the founder's gold crown by his name, for everyone: server net.js fo)
       g.fillStyle = S.me && S.me.crew && S.me.crew.ids.includes(p.id) ? (gu ? '#5fb879' : '#7dffa0') : p.flags & PF.BADGE ? (gu ? '#5c82b8' : '#7ab0ff') : np && np.c ? (gu ? dimHex(np.c) : np.c) : gu ? '#a3a8b0' : '#fff'; g.fillText(nm, p.rx, y);   // (your crew's: green - crews.js)
-      if (np && np.t) { const t = np.t.toUpperCase(); g.font = `700 ${9 / z}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, p.rx + 1 / z, y - 10 / z); g.fillStyle = gu ? dimHex(np.g ? '#ffcc33' : '#d8dee9') : np.g ? '#ffcc33' : '#d8dee9'; g.fillText(t, p.rx, y - 11 / z); if (np.s) titleMark(np.s, p.rx - g.measureText(t).width / 2 - 10 / z, y - 18 / z, z, g.fillStyle); g.font = `700 ${fs}px "CLA Pixel", "Barlow Condensed", sans-serif`; }
+      if (np && np.t) { const t = np.t.toUpperCase(); g.font = `700 ${9 / z}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(t, p.rx + 1 / z, y - 10 / z); g.fillStyle = gu ? dimHex(np.g ? '#ffcc33' : '#d8dee9') : np.g ? '#ffcc33' : '#d8dee9'; g.fillText(t, p.rx, y - 11 / z); if (np.s) { if (NM) NM.title(g, np, p.rx - g.measureText(t).width / 2, y - 15 / z, z, performance.now() / 1e3); else if (NM === undefined) { NM = null; import('./namemarks.js').then((m) => { NM = m; }); } } g.font = `700 ${fs}px "CLA Pixel", "Barlow Condensed", sans-serif`; }
       if (p.hp < 0.999 && !(p.flags & PF.DEAD)) { g.fillStyle = '#000'; g.fillRect(p.rx - 14 / z, y + 3 / z, 28 / z, 3 / z); g.fillStyle = '#ff4d5e'; g.fillRect(p.rx - 14 / z, y + 3 / z, 28 / z * p.hp, 3 / z); }
     }
   }

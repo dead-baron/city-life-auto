@@ -15,24 +15,30 @@ const NUM = ['I', 'II', 'III', 'IV', 'V'];
 export const rankName = (k, r) => `${TIERS[tierOf(r)]} ${TITLES[k].name} ${NUM[r % TIER_RANKS]}`;   // "Skilled Angler II"
 export const plateName = (k, r) => `${TIERS[tierOf(r)]} ${TITLES[k].name}`;                         // over a name: "Skilled Angler"
 
-// sym: the symbol by the name - seven rows of seven, '1' a dot (drawn by the page from the nameplate itself: no art file)
+// sym: the symbol by the name - eleven rows of eleven, '#' a dot (the bounty skull's size; the page shades it in the
+// tier's metal from the nameplate itself, no art file: client/namemarks.js)
 export const TITLES = {
   angler: { name: 'Angler', by: 'Fish landed - the rarer and heavier, the more. Shifts on the fishing boats and the deep-sea charters.',
-    sym: ['0000000', '0110001', '1111011', '1111110', '1111011', '0110001', '0000000'] },
+    sym: ['...........', '...##....#.', '..####..##.', '.######.##.', '#########..', '#.#######..', '#########..', '.######.##.', '..####..##.', '...##....#.', '...........'] },
   hunter: { name: 'Hunter', by: 'Animals field-dressed - a clean kill pays more, a legendary animal far more.',
-    sym: ['0111110', '1111111', '1011101', '1111111', '0110110', '0111110', '0101010'] },
+    sym: ['#..#...#..#', '#.##...##.#', '###.....###', '.##.....##.', '..#######..', '..#######..', '..#.###.#..', '..#######..', '...#####...', '...#.#.#...', '....###....'] },
   driver: { name: 'Driver', by: 'Paid shifts on the road and the rails: taxi, bus, mail, haulage, towing, deliveries, the trains.',
-    sym: ['0111110', '1000001', '1111111', '1011101', '1001001', '1001001', '0111110'] },
+    sym: ['...#####...', '.##.....##.', '.#.......#.', '#...###...#', '###########', '#...###...#', '#....#....#', '.#...#...#.', '.##..#..##.', '...#####...', '...........'] },
   pilot: { name: 'Pilot', by: 'Paid flying: charter flights and crop dusting.',
-    sym: ['0000000', '1100011', '1111111', '0111110', '0011100', '0001000', '0000000'] },
+    sym: ['...........', '#....#....#', '##..###..##', '###.###.###', '###########', '.#########.', '..#######..', '....###....', '....###....', '.....#.....', '...........'] },
   medic: { name: 'Medic', by: 'Paid shifts saving people: paramedic, firefighter, search and rescue, the coast guard.',
-    sym: ['0011100', '0011100', '1111111', '1111111', '1111111', '0011100', '0011100'] },
+    sym: ['....###....', '....###....', '....###....', '....###....', '###########', '###########', '###########', '....###....', '....###....', '....###....', '....###....'] },
   farmer: { name: 'Farmer', by: 'Paid work on the land: the farm, the fields, the woods.',
-    sym: ['0001000', '0101010', '0011100', '0101010', '0011100', '0001000', '0001000'] },
+    sym: ['.....#.....', '....###....', '..#.###.#..', '..##.#.##..', '...#####...', '..#.###.#..', '..##.#.##..', '...#####...', '.....#.....', '.....#.....', '.....#.....'] },
   treasure: { name: 'Treasure Hunter', by: 'Buried chests dug up from a map scrap - the richer the chest, the more.',
-    sym: ['0001000', '0011100', '0111110', '1111111', '0111110', '0011100', '0001000'] },
+    sym: ['...........', '..#######..', '.#########.', '###.###.###', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....', '...........', '...........'] },
   racer: { name: 'Racer', by: 'Street races run to the line - a win counts most. Car soccer matches played out.',
-    sym: ['1010101', '0101010', '1010101', '0101010', '1000000', '1000000', '1000000'] },
+    sym: ['##.##.##.#.', '##.##.##.#.', '..#..#..##.', '##.##.##.#.', '##.##.##.#.', '..#..#..##.', '#..........', '#..........', '#..........', '#..........', '#..........'] },
+  // (12-27, from the owner's list of 12-26 11:42 - "Treasure hunter, Thief titles", "Bounty hunter")
+  thief: { name: 'Thief', by: 'Stores robbed - a clean job, nobody hurt, counts more. Heists pulled off. Stolen goods and hot money fenced.',
+    sym: ['...........', '...........', '.#########.', '###########', '##...#...##', '##...#...##', '###########', '.####.####.', '..##...##..', '...........', '...........'] },
+  bounty: { name: 'Bounty Hunter', by: 'Bounties brought in alive - the wanted handed over, not killed.',
+    sym: ['.....#.....', '...#####...', '..#..#..#..', '.#...#...#.', '.#.......#.', '####.#.####', '.#.......#.', '.#...#...#.', '..#..#..#..', '...#####...', '.....#.....'] },
 };
 // what a tier gives when it is reached (server/systems/titles.js give; once each, kept through a season's reset as the
 // title is): a prize into the bank at Skilled, Expert, Master and at the top rank, and at Master the title's own
@@ -40,9 +46,21 @@ export const TITLES = {
 // purpose: the reward is the title and the piece. The owner's to tune.
 export const TITLE_PRIZE = { tier: [0, 2500, 7500, 20000], top: 50000 };
 export const MASTER_PIECE = { angler: "Captain's oilskin", hunter: 'Albino fur coat', driver: 'Racing leathers', pilot: "Aviator's jacket", medic: "Lifesaver's dress jacket", farmer: 'Harvest overalls',
-  treasure: "Prospector's coat", racer: 'Podium jacket' };
+  treasure: "Prospector's coat", racer: 'Podium jacket', thief: "Burglar's jacket", bounty: 'Bounty coat' };
+// the vehicles a title gives, for good (the owner, 12-27: "pilot titles can unlock a helicopter, Driver or Racer titles
+// unlock cool vehicles" - "give you permanent stuff"): by the step reached - 2 Expert, 3 Master. A car, bike, boat or
+// horse goes into your garage list (profile.vehicles, marked `keep`: wrecked uninsured it is rebuilt like an insured
+// one, never gone - insurance.js); an aircraft into your hangar (hangar.js: one you had bought is paid back). Master's
+// comes in the title's gold (PAINTS[TITLE_PAINT]).
+export const TITLE_VEHICLE = {
+  pilot: { 2: 'duster', 3: 'heli' }, driver: { 2: 'suv', 3: 'limo' }, racer: { 2: 'rally', 3: 'supercar' },
+  angler: { 2: 'speedboat', 3: 'cabincruiser' }, hunter: { 2: 'jeep', 3: 'monster' }, medic: { 2: 'scooter', 3: 'luxsedan' },
+  treasure: { 2: 'dirtbike', 3: 'sailboat' }, farmer: { 2: 'pickup', 3: 'horse' },
+  thief: { 2: 'hothatch', 3: 'muscle' }, bounty: { 2: 'chopper', 3: 'convertible' },
+};
+export const TITLE_PAINT = 4;   // (the yellow gold of shared/vehicles.js PAINTS)
 export const TITLE_KEYS = Object.keys(TITLES);
-export const symOf = (k) => TITLES[k].sym.join('');   // (49 characters: the nameplate's `s`)
+export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the nameplate's `s`)
 
 // what feeds them (server/systems/titles.js, from the game's own progress events: careers.js note)
 //   fish   a fish landed: base + the square root of its value, `most` at the most (a sardine 4, a striped bass 12)
@@ -51,8 +69,12 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (49 characters: the nam
 //          the cap keeps money made some other way while on the job from counting for much
 //   treasure  a buried chest dug up, by its tier (1..4: wood, steel, iron, carbon-gold - rules-play.js TREASURE)
 //   race      a street race finished / won; soccer: a car soccer match played out / won
+//   rob       a store robbed: base + 1 for every `per` dollars taken, `most` at the most, `clean` more with nobody hurt;
+//             heist: a heist pulled off; fence: stolen goods or hot money fenced, 1 for every `per` dollars, `most` a time
+//   bounty    a bounty brought in alive (bounties.js: not a kill)
 export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 40 },
-  treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 } };
+  treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
+  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45 };
 export const SHIFT_TITLE = {
   cab: 'driver', crazy: 'driver', bus: 'driver', mail: 'driver', haul: 'driver', towjob: 'driver', trainjob: 'driver', job: 'driver', forklift: 'driver',
   charter: 'pilot', dusting: 'pilot',

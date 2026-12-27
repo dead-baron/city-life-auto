@@ -5,10 +5,11 @@
 // step ahead of it (movePlayer, from your stick as you move it) - and sends your stick, aim and trigger 20 times a second.
 //   start({ id, best, send, close, sfx, mp }) / stop() / update(m)
 // Controls: move with W A S D / the arrows or the left stick; aim with the mouse or the right stick and fire with a
-// click, Space or the right trigger. On a phone: drag on the left half to move; touch the right half to aim there and
-// fire while you hold. With no aim of your own (keys only) you fire the way you last moved.
+// click, Space or the right trigger. On a phone: the game's own sticks (vrpad.js, 12-27) - the left half of the window
+// the move stick, the right half the aim stick, pushed out to its ring it fires. With no aim of your own (keys only) you fire the way you last moved.
 // The screens: waiting for a challenger (T or the button: the trainer), the duel, the result (again / leave).
 import { fitScreen, shapeScreen } from './arcscreen.js';
+import { open as openPad, hintOf } from './vrpad.js';
 import { text, panel, banner } from './arcart.js';
 import { DUEL, WALLS, SPAWN, unpack, movePlayer } from '../shared/vrduel.js';
 
@@ -28,6 +29,7 @@ export function start(o) {
     if (e.repeat) return;
     const down = e.type === 'keydown';
     if (down) G.keys.add(e.code); else G.keys.delete(e.code);
+    if (down) G.onPad = false;
     if (down && e.code === 'KeyT' && G.st === 'wait') G.o.send({ t: 'duel', a: 'cpu' });
     if (down && (e.code === 'Enter' || e.code === 'KeyR') && G.st === 'over') G.o.send({ t: 'duel', a: 'again' });
   };
@@ -35,19 +37,16 @@ export function start(o) {
     const p = pt(e);
     if (G.st === 'wait' && inBtn(BTN.cpu, p.x, p.y)) { G.o.send({ t: 'duel', a: 'cpu' }); return; }
     if (G.st === 'over') { if (inBtn(BTN.again, p.x, p.y)) G.o.send({ t: 'duel', a: 'again' }); else if (inBtn(BTN.leave, p.x, p.y)) G.o.close(); return; }
-    if (e.pointerType === 'touch') {
-      if (p.x < W / 2 && G.mv.id < 0) G.mv = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
-      else if (G.am.id < 0) { G.am = { id: e.pointerId }; G.aim = p; G.fire = true; }
-    } else { G.mouse = true; G.aim = p; G.fire = true; }
+    if (e.pointerType === 'touch') return;   // (the sticks: vrpad.js)
+    G.mouse = true; G.onPad = false; G.aim = p; G.fire = true;
   };
   G.onMove = (e) => {
     const p = pt(e);
-    if (e.pointerType === 'touch') { if (e.pointerId === G.mv.id) { G.mv.x = p.x; G.mv.y = p.y; } else if (e.pointerId === G.am.id) G.aim = p; }
-    else { G.mouse = true; G.aim = p; }
+    if (e.pointerType === 'touch') return;
+    G.mouse = true; G.aim = p;
   };
   G.onUp = (e) => {
-    if (e.pointerType === 'touch') { if (e.pointerId === G.mv.id) G.mv.id = -1; else if (e.pointerId === G.am.id) { G.am.id = -1; G.fire = false; } }
-    else G.fire = false;
+    if (e.pointerType !== 'touch') G.fire = false;
   };
   addEventListener('keydown', G.onKey); addEventListener('keyup', G.onKey);
   cv.addEventListener('pointerdown', G.onDown); cv.addEventListener('pointermove', G.onMove); addEventListener('pointerup', G.onUp); addEventListener('pointercancel', G.onUp);
@@ -58,6 +57,7 @@ export function start(o) {
     frame(now, dt);
     if (G) draw(now);
   };
+  G.tp = openPad({ cv, W, H, live: () => !!G && G.st === 'play' });
   G.raf = requestAnimationFrame(tick);
   o.send({ t: 'duel', a: 'state' });
 }
@@ -68,6 +68,7 @@ export function stop() {
   G.cv.removeEventListener('pointerdown', G.onDown); G.cv.removeEventListener('pointermove', G.onMove); removeEventListener('pointerup', G.onUp); removeEventListener('pointercancel', G.onUp);
   if (!G.left) G.o.send({ t: 'duel', a: 'leave' });
   shapeScreen(G.cv);
+  G.tp.close();
   G = null;
 }
 // the server's word: where the duel stands (st, me, names, line, win) and, every tick, the duel itself (s)
@@ -90,26 +91,33 @@ export function update(m) {
 function controls() {
   const K = G.keys, has = (...c) => c.some((k) => K.has(k));
   let mx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0), my = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0);
-  let fire = G.fire || has('Space'), aim = null;
-  if (G.mv.id >= 0) { const dx = G.mv.x - G.mv.x0, dy = G.mv.y - G.mv.y0, l = Math.hypot(dx, dy); if (l > 3) { mx = dx / Math.max(l, 22); my = dy / Math.max(l, 22); } }
+  let fire = G.fire || has('Space'), aim = null, again = false;
+  const T = G.tp;
+  if (T.lOn) { mx = T.mx; my = T.my; }
+  if (T.rOn) { G.mouse = false; G.aim = null; if (T.aim !== null) aim = T.aim; if (T.fire) fire = true; }
   const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue;
     const ax = p.axes || [], dz = (v) => (Math.abs(v) > 0.22 ? v : 0);
+    if (dz(ax[0] || 0) || dz(ax[1] || 0) || Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4 || (p.buttons || []).some((b) => b && b.pressed)) G.onPad = true;
     if (dz(ax[0] || 0) || dz(ax[1] || 0)) { mx = dz(ax[0] || 0); my = dz(ax[1] || 0); }
     if (Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4) { aim = Math.atan2(ax[3], ax[2]); G.mouse = false; G.aim = null; }
     if ((p.buttons[7] && p.buttons[7].value > 0.3) || (p.buttons[0] && p.buttons[0].pressed)) fire = true;
     if (G.st === 'wait' && p.buttons[3] && p.buttons[3].pressed) G.o.send({ t: 'duel', a: 'cpu' });
+    if (p.buttons[0] && p.buttons[0].pressed) again = true;
   }
   if (Math.hypot(mx, my) > 0.2) G.face = Math.atan2(my, mx);
   if (aim === null && G.aim && G.mine) aim = Math.atan2(G.aim.y - TOP - G.mine.y, G.aim.x - G.mine.x);
   if (aim === null) aim = G.padAim ?? G.face;
   G.padAim = aim;
-  return { mx, my, aim, fire };
+  return { mx, my, aim, fire, again };
 }
 function frame(now, dt) {
+  const c = controls();
+  if (G.st === 'over' && c.again && !G.padAgain) G.o.send({ t: 'duel', a: 'again' });   // (the pad's own "again": a press, not a hold - there was none, 12-27)
+  G.padAgain = c.again;
   if (G.st !== 'play' || !G.B) return;
-  const c = controls(), q = G.B.p[G.me];
+  const q = G.B.p[G.me];
   if (G.mine && q.down <= 0) movePlayer(G.mine, c.mx, c.my, dt);
   G.c = c;
   if (now - G.sentAt >= 48) { G.sentAt = now; G.o.send({ t: 'duel', i: [Math.round(c.mx * 100), Math.round(c.my * 100), Math.round(c.aim * 1000), c.fire ? 1 : 0] }); }
@@ -160,13 +168,13 @@ function draw(now) {
     text(g, 'VR DUEL', W / 2, TOP + 60, '#ff4ad2', 3, 'c', false);
     text(g, 'WAITING FOR A CHALLENGER', W / 2, TOP + 88, '#aab', 1, 'c');
     text(g, `FIRST TO ${DUEL.to} TAGS`, W / 2, TOP + 100, '#667', 1, 'c');
-    const b = BTN.cpu; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, 'DUEL THE TRAINER (T)', W / 2, b[1] + 5, '#3ae0ff', 1, 'c');
+    const b = BTN.cpu; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, `DUEL THE TRAINER${hintOf(G, 'T', 'Y')}`, W / 2, b[1] + 5, '#3ae0ff', 1, 'c');
   } else if (G.st === 'over') {
     panel(g, W / 2 - 104, TOP + 60, 208, 84, '#7a4aff');
     const won = G.win === G.me, draw2 = G.win > 1;
     text(g, draw2 ? 'A DRAW' : won ? 'YOU WIN' : 'YOU LOSE', W / 2, TOP + 70, draw2 ? '#aab' : won ? '#8aff6a' : '#ff6a6a', 3, 'c', false);
     text(g, String(G.line).toUpperCase().slice(0, 44), W / 2, TOP + 100, '#aab', 1, 'c');
-    for (const [k2, s] of [['again', 'AGAIN (ENTER)'], ['leave', 'LEAVE (ESC)']]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
+    for (const [k2, s] of [['again', `AGAIN${hintOf(G, 'ENTER', 'A')}`], ['leave', `LEAVE${hintOf(G, 'ESC', 'B')}`]]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
   } else if (D && D.t < 1.6) banner(g, W, TOP + 90, 'FIGHT', '#ffd23a');
 }
 export const _test = { W, H, TOP, BTN, get G() { return G; } };

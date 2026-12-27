@@ -11,7 +11,12 @@
 //           honest work pays by the hour at its best (a counter shift: rules-shifts.js): twenty duels an hour all
 //           won against players is $1,200. No tickets: the VR games earn none (the owner, 12-24 10:32).
 export const QUICK = {
-  waitS: 30, fillS: 12, safeS: 3, noticeS: 120, games: 24, arenas: 6,
+  // waitS: the count before you go in (30 until 12-27; the owner: "a bit shorter like 15 seconds if you're not wanted or
+  // in a fight" - and the wanted and the fighting are refused outright, as before). inviteS: how often one player may
+  // invite everyone; inviteForS: how long an invitation stands in the others' menus. vr: the VR games listed on the
+  // phone where the world has no arenas - off since 12-27 (the owner: the VR duel "should actually just be a VR game
+  // you play at arcades or at home on a console"); a test of that old way in sets it.
+  waitS: 15, fillS: 12, safeS: 3, noticeS: 120, inviteS: 120, inviteForS: 60, vr: false, games: 24, arenas: 6,
   pay: { win: 60, bot: 25, loss: 10 }, day: 1500,
   modes: {
     duel: { name: 'VR DUEL', line: 'a laser duel, first to five tags' },

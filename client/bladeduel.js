@@ -12,6 +12,7 @@
 // right half a tap strikes, a hold guards, a swipe dashes that way - and you face the other fighter.
 // The screens: the lobby, the duel, the result (again / leave).
 import { fitScreen, shapeScreen } from './arcscreen.js';
+import { open as openPad, hintOf } from './vrpad.js';
 import { text, panel, banner } from './arcart.js';
 import { BD, DRAW, ST, ENDS, unpack, movePlayer } from '../shared/bladeduel.js';
 import { BLADE_COLORS } from '../shared/items.js';
@@ -49,30 +50,24 @@ export function start(o) {
     if (e.repeat) return;
     const down = e.type === 'keydown';
     if (down) G.keys.add(e.code); else G.keys.delete(e.code);
+    if (down) G.onPad = false;
     if (down && e.code === 'Space') G.dashQ = 2;
     if (down && (e.code === 'Enter' || e.code === 'KeyR') && G.st === 'over') G.o.send({ t: 'duel', a: 'again' });
   };
   G.onDown = (e) => {
     const p = pt(e);
     if (G.st === 'over') { if (inBtn(BTN.again, p.x, p.y)) G.o.send({ t: 'duel', a: 'again' }); else if (inBtn(BTN.leave, p.x, p.y)) G.o.close(); return; }
-    if (e.pointerType === 'touch') {
-      G.touch = true;
-      if (p.x < W / 2 && G.mv.id < 0) G.mv = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
-      else if (G.am.id < 0) G.am = { id: e.pointerId, x0: p.x, y0: p.y, at: performance.now(), moved: false };
-    } else { G.mouse = true; G.aim = p; if (e.button === 2) G.guard = true; else G.fire = true; }
+    if (e.pointerType === 'touch') { G.touch = true; return; }   // (the stick and the right half: vrpad.js)
+    G.mouse = true; G.aim = p; if (e.button === 2) G.guard = true; else G.fire = true;
   };
   G.onMove = (e) => {
     const p = pt(e);
-    if (e.pointerType === 'touch') {
-      if (e.pointerId === G.mv.id) { G.mv.x = p.x; G.mv.y = p.y; }
-      else if (e.pointerId === G.am.id && !G.am.moved && Math.hypot(p.x - G.am.x0, p.y - G.am.y0) > TOUCH.swipePx) { G.am.moved = true; G.dashQ = 2; G.swipe = Math.atan2(p.y - G.am.y0, p.x - G.am.x0); }   // (a swipe: the dash, that way)
-    } else { G.mouse = true; G.aim = p; }
+    if (e.pointerType === 'touch') return;
+    G.mouse = true; G.aim = p;
   };
   G.onUp = (e) => {
-    if (e.pointerType === 'touch') {
-      if (e.pointerId === G.mv.id) G.mv.id = -1;
-      else if (e.pointerId === G.am.id) { if (!G.am.moved && performance.now() - G.am.at < TOUCH.holdS * 1000) G.tapQ = 2; G.am.id = -1; }   // (let go quickly, not moved: a strike)
-    } else if (e.type === 'pointercancel') { G.fire = false; G.guard = false; } else if (e.button === 2) G.guard = false; else G.fire = false;
+    if (e.pointerType === 'touch') return;
+    if (e.type === 'pointercancel') { G.fire = false; G.guard = false; } else if (e.button === 2) G.guard = false; else G.fire = false;
   };
   G.onMenu = (e) => e.preventDefault();   // (the right button is the guard, not a menu)
   addEventListener('keydown', G.onKey); addEventListener('keyup', G.onKey);
@@ -84,6 +79,12 @@ export function start(o) {
     frame(now, dt);
     if (G) draw(now);
   };
+  // the right half of the window, read the blade's way (a tap the strike, held the guard, a swipe the dash)
+  G.tp = openPad({ cv, W, H, live: () => !!G && G.st === 'play', right: 'zone', hint: 'Left thumb: move.  Right side - tap: strike, hold: guard, swipe: dash.', onRight: {
+    down: (e) => { const p = pt(e); G.touch = true; G.am = { id: e.pointerId, x0: p.x, y0: p.y, at: performance.now(), moved: false }; },
+    move: (e) => { const p = pt(e); if (!G.am.moved && Math.hypot(p.x - G.am.x0, p.y - G.am.y0) > TOUCH.swipePx) { G.am.moved = true; G.dashQ = 2; G.swipe = Math.atan2(p.y - G.am.y0, p.x - G.am.x0); } },   // (a swipe: the dash, that way)
+    up: () => { if (!G.am.moved && performance.now() - G.am.at < TOUCH.holdS * 1000) G.tapQ = 2; G.am.id = -1; },   // (let go quickly, not moved: a strike)
+  } });
   G.raf = requestAnimationFrame(tick);
   o.send({ t: 'duel', a: 'state' });
 }
@@ -94,6 +95,7 @@ export function stop() {
   G.cv.removeEventListener('pointerdown', G.onDown); G.cv.removeEventListener('pointermove', G.onMove); G.cv.removeEventListener('contextmenu', G.onMenu); removeEventListener('pointerup', G.onUp); removeEventListener('pointercancel', G.onUp);
   if (!G.left) G.o.send({ t: 'duel', a: 'leave' });
   shapeScreen(G.cv);
+  G.tp.close();
   G = null;
 }
 // the server's word: where the duel stands (st, me, names, bots, cols, line, win, left) and, every tick, the duel (s)
@@ -128,13 +130,14 @@ function controls(now) {
   const K = G.keys, has = (...c) => c.some((k) => K.has(k));
   let mx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0), my = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0);
   let fire = G.fire || has('KeyJ'), guard = G.guard || has('ShiftLeft', 'ShiftRight', 'KeyK'), dash = false, aim = null, again = false;
-  if (G.mv.id >= 0) { const dx = G.mv.x - G.mv.x0, dy = G.mv.y - G.mv.y0, l = Math.hypot(dx, dy); if (l > 3) { mx = dx / Math.max(l, 22); my = dy / Math.max(l, 22); } }
+  if (G.tp.lOn) { mx = G.tp.mx; my = G.tp.my; }
   if (G.am.id >= 0 && !G.am.moved && now - G.am.at >= TOUCH.holdS * 1000) guard = true;   // (the right half held: the guard)
   const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
   let padDash = false;
   for (const p of pads) {
     if (!p) continue;
     const ax = p.axes || [], dz = (v) => (Math.abs(v) > 0.22 ? v : 0), B = p.buttons || [];
+    if (dz(ax[0] || 0) || dz(ax[1] || 0) || Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4 || (p.buttons || []).some((b) => b && b.pressed)) G.onPad = true;
     if (dz(ax[0] || 0) || dz(ax[1] || 0)) { mx = dz(ax[0] || 0); my = dz(ax[1] || 0); }
     if (Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4) { aim = Math.atan2(ax[3], ax[2]); G.mouse = false; G.aim = null; }
     if (B[7] && B[7].value > 0.3) fire = true;
@@ -249,7 +252,7 @@ function result(g) {
   const dr = G.win === DRAW, won = wonBy(G.win, G.me);
   text(g, dr ? 'A DRAW' : won ? 'YOU WIN' : 'YOU LOSE', W / 2, TOP + 62, dr ? '#aab' : won ? '#8aff6a' : '#ff6a6a', 3, 'c', false);
   text(g, String(G.line).toUpperCase().slice(0, 46), W / 2, TOP + 92, '#aab', 1, 'c');
-  for (const [k2, s] of [['again', 'AGAIN (ENTER)'], ['leave', 'LEAVE (ESC)']]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
+  for (const [k2, s] of [['again', `AGAIN${hintOf(G, 'ENTER', 'A')}`], ['leave', `LEAVE${hintOf(G, 'ESC', 'B')}`]]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
 }
 function draw(now) {
   const g = G.g;
@@ -265,7 +268,7 @@ function draw(now) {
     else if (D.t < 2.4) { banner(g, W, TOP + 30, 'EN GARDE', '#ffd23a'); if (G.line) banner(g, W, TOP + 46, String(G.line).toUpperCase().slice(0, 60), '#aab'); }
     const q = D.p[G.me];
     if (q && q.st === ST.stagger) text(g, 'PARRIED', Math.round(G.mine ? G.mine.x : q.x), TOP + Math.round(G.mine ? G.mine.y : q.y) - 22, '#ffd23a', 1, 'c');
-    text(g, G.touch ? 'RIGHT SIDE - TAP: STRIKE   HOLD: GUARD   SWIPE: DASH' : 'STRIKE: CLICK / RT   GUARD: RIGHT CLICK, SHIFT / LT   DASH: SPACE / A', W / 2, H - 9, '#3a3a5a', 1, 'c', false);
+    if (!(G.touch || G.tp.on)) text(g, G.onPad ? 'STRIKE: RT   GUARD: LT   DASH: A' : 'STRIKE: CLICK   GUARD: RIGHT CLICK / SHIFT   DASH: SPACE', W / 2, H - 9, '#3a3a5a', 1, 'c', false);   // (a touch screen: the line under the screen says it - vrpad.js)
   }
 }
 export const _test = { frame, draw, get G() { return G; } };

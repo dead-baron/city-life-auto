@@ -1735,6 +1735,15 @@ body.portrait #hub #bm-mapwrap { min-height: 46%; }
 .tl-wear { margin-top: var(--s1); font: 600 var(--fs-3) var(--ui); border-color: var(--line); }
 .tl-wear.on { border-color: var(--gold); color: var(--gold); }
 .tl-rw .got { color: var(--gold); }
+/* a wait that counts down where you can see it (client/ftue.js count: quick play's) */
+#count-card { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 22%); transform: translateX(-50%); z-index: 60; pointer-events: none;
+  display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); align-items: center; max-width: min(92vw, 460px); padding: var(--s2) var(--s4) var(--s2) var(--s3);
+  background: var(--navy); border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--ink); color: var(--cream); }
+#count-card b { grid-row: 1 / span 2; min-width: 2ch; text-align: center; font: 700 var(--fs-6)/1 var(--pixel); color: var(--gold); animation: count-beat 1s steps(2) infinite; }
+#count-card span { font: 700 var(--fs-3)/1.15 var(--pixel); letter-spacing: .04em; }
+#count-card small { font: 500 var(--fs-1)/1.25 var(--ui); color: var(--dim); }
+@keyframes count-beat { 50% { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { #count-card b { animation: none; } }
 /* the Guide (the in-game wiki: its place, built later) */
 /* the Guide (client/guide.js): its head, the first goal while it's on, the search, the sections folding open, each entry a
    title over its words (the controls' glyphs inline), the replay and tips buttons at the foot */

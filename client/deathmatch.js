@@ -11,6 +11,7 @@
 // The screens: the lobby (who is in, the count to the start), the match - with a line for each tag as it happens, who
 // tagged whom - and the result with its board (again / leave).
 import { fitScreen, shapeScreen } from './arcscreen.js';
+import { open as openPad, hintOf } from './vrpad.js';
 import { text, panel, banner } from './arcart.js';
 import { DM, DRAW, WALLS, SPAWNS, unpack, movePlayer } from '../shared/deathmatch.js';
 
@@ -59,24 +60,22 @@ export function start(o) {
     if (e.repeat) return;
     const down = e.type === 'keydown';
     if (down) G.keys.add(e.code); else G.keys.delete(e.code);
+    if (down) G.onPad = false;
     if (down && (e.code === 'Enter' || e.code === 'KeyR') && G.st === 'over') G.o.send({ t: 'duel', a: 'again' });
   };
   G.onDown = (e) => {
     const p = pt(e);
     if (G.st === 'over') { if (inBtn(BTN.again, p.x, p.y)) G.o.send({ t: 'duel', a: 'again' }); else if (inBtn(BTN.leave, p.x, p.y)) G.o.close(); return; }
-    if (e.pointerType === 'touch') {
-      if (p.x < W / 2 && G.mv.id < 0) G.mv = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
-      else if (G.am.id < 0) { G.am = { id: e.pointerId }; G.aim = p; G.fire = true; }
-    } else { G.mouse = true; G.aim = p; G.fire = true; }
+    if (e.pointerType === 'touch') return;   // (the sticks: vrpad.js)
+    G.mouse = true; G.onPad = false; G.aim = p; G.fire = true;
   };
   G.onMove = (e) => {
     const p = pt(e);
-    if (e.pointerType === 'touch') { if (e.pointerId === G.mv.id) { G.mv.x = p.x; G.mv.y = p.y; } else if (e.pointerId === G.am.id) G.aim = p; }
-    else { G.mouse = true; G.aim = p; }
+    if (e.pointerType === 'touch') return;
+    G.mouse = true; G.aim = p;
   };
   G.onUp = (e) => {
-    if (e.pointerType === 'touch') { if (e.pointerId === G.mv.id) G.mv.id = -1; else if (e.pointerId === G.am.id) { G.am.id = -1; G.fire = false; } }
-    else G.fire = false;
+    if (e.pointerType !== 'touch') G.fire = false;
   };
   addEventListener('keydown', G.onKey); addEventListener('keyup', G.onKey);
   cv.addEventListener('pointerdown', G.onDown); cv.addEventListener('pointermove', G.onMove); addEventListener('pointerup', G.onUp); addEventListener('pointercancel', G.onUp);
@@ -87,6 +86,7 @@ export function start(o) {
     frame(now, dt);
     if (G) draw(now);
   };
+  G.tp = openPad({ cv, W, H, live: () => !!G && G.st === 'play' });
   G.raf = requestAnimationFrame(tick);
   o.send({ t: 'duel', a: 'state' });
 }
@@ -97,6 +97,7 @@ export function stop() {
   G.cv.removeEventListener('pointerdown', G.onDown); G.cv.removeEventListener('pointermove', G.onMove); removeEventListener('pointerup', G.onUp); removeEventListener('pointercancel', G.onUp);
   if (!G.left) G.o.send({ t: 'duel', a: 'leave' });
   shapeScreen(G.cv);
+  G.tp.close();
   G = null;
 }
 // the server's word: where the match stands (st, me, names, bots, teams, mode, line, win, left) and, every tick, the
@@ -127,11 +128,14 @@ function controls() {
   const K = G.keys, has = (...c) => c.some((k) => K.has(k));
   let mx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0), my = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0);
   let fire = G.fire || has('Space'), aim = null, again = false;
-  if (G.mv.id >= 0) { const dx = G.mv.x - G.mv.x0, dy = G.mv.y - G.mv.y0, l = Math.hypot(dx, dy); if (l > 3) { mx = dx / Math.max(l, 22); my = dy / Math.max(l, 22); } }
+  const T = G.tp;
+  if (T.lOn) { mx = T.mx; my = T.my; }
+  if (T.rOn) { G.mouse = false; G.aim = null; if (T.aim !== null) aim = T.aim; if (T.fire) fire = true; }
   const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue;
     const ax = p.axes || [], dz = (v) => (Math.abs(v) > 0.22 ? v : 0);
+    if (dz(ax[0] || 0) || dz(ax[1] || 0) || Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4 || (p.buttons || []).some((b) => b && b.pressed)) G.onPad = true;
     if (dz(ax[0] || 0) || dz(ax[1] || 0)) { mx = dz(ax[0] || 0); my = dz(ax[1] || 0); }
     if (Math.hypot(ax[2] || 0, ax[3] || 0) > 0.4) { aim = Math.atan2(ax[3], ax[2]); G.mouse = false; G.aim = null; }
     if ((p.buttons[7] && p.buttons[7].value > 0.3) || (p.buttons[0] && p.buttons[0].pressed)) fire = true;
@@ -247,7 +251,7 @@ function result(g) {
     text(g, nameOf(r.i, 16) + (me ? ' - YOU' : G.bots[r.i] ? ' - BOT' : ''), W / 2 - 91, y, me ? '#fff' : COL[h], 1);
     text(g, String(r.score), W / 2 + 62, y, '#fff', 1, 'r'); text(g, String(r.tagged), W / 2 + 112, y, '#889', 1, 'r');
   });
-  for (const [k2, s] of [['again', 'AGAIN (ENTER)'], ['leave', 'LEAVE (ESC)']]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
+  for (const [k2, s] of [['again', `AGAIN${hintOf(G, 'ENTER', 'A')}`], ['leave', `LEAVE${hintOf(G, 'ESC', 'B')}`]]) { const b = BTN[k2]; panel(g, b[0], b[1], b[2], b[3], '#3ae0ff'); text(g, s, b[0] + b[2] / 2, b[1] + 5, '#3ae0ff', 1, 'c'); }
 }
 function draw(now) {
   const g = G.g;

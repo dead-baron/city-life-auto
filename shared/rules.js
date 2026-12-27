@@ -1301,8 +1301,8 @@ export const COSMETICS = {
     { id: 'beta', t: 'Beta', gift: 'beta', gold: 1, card: 1 },
     // (the owner, 12-26: the beta's players get a reward of their own, not the supporters' Founder's Pack - "a few aesthetic
     // cosmetics and maybe a unique title (... a symbol near or above your name but nothing too visually distracting)": a
-    // title to wear over the name if they choose, with its symbol - sym: seven rows of seven, as a title's, rules-titles.js)
-    { id: 'seasonzero', t: 'Season Zero', gift: 'beta', gold: 1, sym: ['0011100', '0100010', '1001001', '1011101', '1001001', '0100010', '0011100'] },
+    // title to wear over the name if they choose, with its symbol - sym: eleven rows of eleven, as a title's, rules-titles.js)
+    { id: 'seasonzero', t: 'Season Zero', gift: 'beta', gold: 1, sym: ['...#####...', '..#.....#..', '.#..###..#.', '#..#...#..#', '#..#...#..#', '#..#...#..#', '#..#...#..#', '#..#...#..#', '.#..###..#.', '..#.....#..', '...#####...'] },
   ],
   rankPlatesFrom: 1,   // a career's ranks from this one up are plates (rank 0 - Corner Kid, Recruit, Vendor - isn't)
   paint: { cash: 600, tok: 1 },

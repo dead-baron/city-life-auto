@@ -24,5 +24,5 @@ export function fitScreen(cv, g, W, H, pixel = false) {
 // stylesheet's cabinet again (style.css #arc-cv).
 export function shapeScreen(cv, W = 0, H = 0) {
   cv.style.aspectRatio = W ? `${W} / ${H}` : '';
-  cv.style.width = W ? `min(96vw, calc((92vh - 60px) * ${W} / ${H}))` : '';
+  cv.style.width = W ? `min(calc(100vw - 40px), calc((92vh - 60px) * ${W} / ${H}))` : '';   // (100vw - 40: the frame round it is 30 px - at 96vw it was wider than a phone held upright, 12-27)
 }

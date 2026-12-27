@@ -574,7 +574,8 @@ add('jacket', "Lifesaver's dress jacket", 'mf', 'formal smart', 0, 'gift', { k: 
 add('jacket', 'Harvest overalls', 'mf', 'work western outdoors', 0, 'gift', { k: 'overalls', gift: 1 }, 'rust', 'gold');   // (rust: forest, brown and burgundy each leave a stray pixel in the whole-wardrobe check - test/bodyshape.test.js)
 add('jacket', "Prospector's coat", 'mf', 'outdoors retro western', 0, 'gift', { k: 'coat', gift: 1 }, 'chocolate');
 add('jacket', 'Podium jacket', 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'royal blue', 'silver');
-
+add('jacket', "Burglar's jacket", 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'black');
+add('jacket', "Bounty coat", 'mf', 'outdoors retro western', 0, 'gift', { k: 'coat', gift: 1 }, 'charcoal');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);
