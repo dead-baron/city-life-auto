@@ -560,6 +560,8 @@ add('hat', 'Party wig', 'mf', 'festival nightclub disguise', 30, 'costume', { k:
 // changingSpot: home, a bathhouse, a shower); the people renderer's towel shapes (client/art2/people.js T.towel, bk towel)
 add('under', 'Bath towel', 'mf', 'lounge beach', 0, 'clothing', { k: 'towel', bk: 'towel', bath: 1 }, 'white', 'sky');
 add('under', 'Towel round the hips', 'mf', 'lounge beach', 0, 'clothing', { bk: 'towel', bath: 1 }, 'white', 'sky');
+add('jacket', 'Arena jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'red');
+add('jacket', 'Legend jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'white', 'gold');
 
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;

@@ -55,8 +55,14 @@ export function pixBall(g, x, cy, r, roll = 0) {
   }
 }
 
+// A quick play match's screen (12-24, docs/QUICKPLAY-BUILD.md): its words ride this message - { t: 'soc', qp } - so that
+// the page's start code learns nothing new, and its marks over the players are drawn through the page's one call to
+// S.soc.draw (SoccerView.draw, below). client/matchhud.js, loaded with the first such word; the words are handed on in
+// the order they came.
+let hud = null, hudP = null;
 export function onMsg(S, m) {
   if (!S.soc) S.soc = new SoccerView(S);
+  if (m.qp) { (hudP ||= import('./matchhud.js')).then((mod) => { hud = mod; mod.onMsg(S, m.qp); }).catch((e) => { hudP = null; console.warn('[match]', e); }); return; }
   S.soc.msg(m);
 }
 
@@ -105,6 +111,7 @@ class SoccerView {
     return out;
   }
   draw(g, F, v2) {
+    if (hud) hud.draw(g, F);   // (a quick play match: the marks over its players - client/matchhud.js)
     const st = this.st, a = this.a;
     if (!st || !a) return;
     const dt = Math.min(0.05, F.dt || 0.016), now = performance.now() / 1000;

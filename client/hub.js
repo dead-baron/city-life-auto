@@ -62,6 +62,7 @@ export function createHub(ctx) {
     devmode: () => { ctx.closeOverlay(); ctx.leaveDev(); },
     dev: () => { ctx.closeOverlay(); ctx.openDebug(); },
     bug: () => ctx.bugReport(),   // (Report a bug: the phone's form - client/bugreport.js)
+    quick: () => { ctx.closeOverlay(); ctx.send({ t: 'phone', a: 'quick' }); },   // (Quick Play, 12-24: the phone tile's own word - the server's menu starts a match or leaves one)
   };
   for (const b of $('settings').querySelectorAll('[data-h]')) b.onclick = () => help[b.dataset.h](b);
 

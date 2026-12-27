@@ -2307,6 +2307,7 @@ const PAUSE_GO = {
   map: () => openHub('map', null, true), phone: () => openHub('phone', null, true), bag: () => openHub('bag', null, true),
   people: () => openHub('people', null, true), settings: () => openHub('settings', null, true),
   bug: () => openHub('phone', 'bug', true),   // (REPORT A BUG: the phone's form - client/bugreport.js)
+  quick: () => { closeHub(); send({ t: 'phone', a: 'quick' }); },
   logoff: () => logOff(),
   leave: () => { sfx('click', 0.8); exitToTitle(); },
 };

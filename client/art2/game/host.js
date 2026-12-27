@@ -41,6 +41,10 @@ const TURRET_TOP = 47;   // (_turret)
 // props that are bushes (never a tree), bucketed BUSH_CELL px; the leaves' colours (green, the desert's grey-green)
 const PUSH_N = 8;   // (engine.js PUSH_N: uPush's slots)
 const KNOCK_S = 20, BURST_GAP = 3, BUSH_CELL = 256, BUSH_PROPS = new Set(['shrub_a', 'shrub_b', 'bush_a', 'bush_b', 'bush_c']), BUSH_LEAF = ['#5f8a3a', '#7a9a48', '#869a80', '#4e7a34'];
+// (someone seen through a shop's window, _atWindow: how far up a front its glass is looked for; a pane worth standing
+// in - this much glass, its sill no higher than that; a figure's head, and the most it is lowered to get it under the
+// glass's top; the glass's cast on them)
+const WIN_TOP = 56, WIN_MIN = 14, WIN_SILL = 16, WIN_HEAD = 44, WIN_DROP = 14, WIN_TINT = [0.8, 0.86, 0.92];
 export const DOOR_LIFT = 600;   // (px of depth over a walk-in's front and roof while its cut-away isn't drawn yet: _ped - taller than any walk-in)
 const VEH_XRAY_LOW = 80;   // (px over a vehicle's ground: what's no taller than this never outlines it - _veh)
 import { WorkerPool, takeWarmPool, isPhone, SPRITE_LANE, laneBudget } from './pool.js';
@@ -64,7 +68,7 @@ import { lampHead } from '../../render/tiles.js';
 import { countryLightY } from '../../render/country.js';
 import { wind } from '../../render/flora/wind.js';
 import { bioAt } from '../../render/atmos.js';
-import { F_GROUND, F_NOCAST, F_WATER } from '../gbuf.js';
+import { F_GROUND, F_NOCAST, F_WATER, F_GLASS } from '../gbuf.js';
 import { FERRIS, ferrisSite, ferrisCab, balloonRoutes, balloonAt, slideSite, slideRider } from '../../../shared/rides.js';
 import { SPECIES, APOSE } from '../../../shared/fauna.js';
 import { WEAPONS, BLADE_COLORS, hexRgb } from '../../../shared/items.js';
@@ -171,7 +175,7 @@ const HENS = new Set(['quail', 'duck']);
 const petKind = (p) => { const k = p.d.ar.slice(4); return HENS.has(k) && (p.id & 1) ? `${k}:f` : k; };
 function wildPose(p, S2, base, sp, now, M) {
   if (p.flags & PF.DEAD) return 'dead';
-  if (base === 'shark') return ((p.extra || 0) & 31) === APOSE.attack ? 'swipe' : 'swim';   // (a great white: its fin through the water, or up at the bite - sharks.js; animals.js sharkModel draws 'swipe' as the bite)
+  if (base === 'shark') { const a = (p.extra || 0) & 31; return a === APOSE.pounce ? 'pounce' : a === APOSE.dive ? 'dive' : a === APOSE.attack ? 'swipe' : 'swim'; }   // (a great white: its fin through the water; gone under - its shape alone; breaching, jaws open - sharks.js; animals.js sharkModel)
   if (p.flags & PF.DOWN) return 'fall';   // (knocked off its feet: on its side, the legs going - AN7)
   if (p.hitAt !== undefined && now - p.hitAt < 0.3 && !S2.bird) return 'hit';   // (the flinch as the hit lands - AN7)
   const ap = (p.extra || 0) & 31;
@@ -442,7 +446,7 @@ export const WALKIN_SOON_PX = 480;
 // its wall, 11-28): not drawn unless it's you, you're in that room, or below ground.
 export function hidInRoom(m, p, F, myId) {
   if (!m || F.sub || p.id === myId) return false;
-  const b = walkInAtM(m, p.x, p.y);
+  const b = walkInAtM(m, p.rx ?? p.x, p.ry ?? p.y);   // (the page's figures have rx / ry and no x: until 12-23 this hid nobody)
   return !!b && !(F.insideB && F.insideB.id === b.id);
 }
 
@@ -561,6 +565,7 @@ export class World2 {
     this.bigMem = !this.lowMem && ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8;
     this.lite = isPhone() && !(typeof location !== 'undefined' && /[?&]crowd=full\b/.test(location.search));
     this.fades = new Map();                        // building index -> 0..1 (eased round the player)
+    this.glass = new Map();                        // a south-fronted walk-in's index -> its front's glass (_glass)
     this.phs = new Map();                          // placeholder canvases (chunk key -> canvas)
     this.cycles = new Map();                       // walk cycles asked for lately (key -> time)
     this.cvs = [];                                 // scratch canvases
@@ -1026,6 +1031,7 @@ export class World2 {
         this.t.upMax = Math.max(this.t.upMax || 0, this.t.upChunkMs); this.t.upSum = (this.t.upSum || 0) + this.t.upChunkMs;
         this.chunkState.set(res.key, { mode: res.mode, ver: res.ver, preview: !!res.preview, gh: res.r.gh, lights: this._prepLights(res.r.lights || []), live: res.r.live || null, blds: res.r.blds && res.r.blds.length ? res.r.blds : null });
         if (res.r.kept) this.n.kept = (this.n.kept || 0) + 1;
+        try { this._glass(res.cx, res.cy, res.r.g); } catch (e) { console.error('[art2] glass', e); }
         this.fallbacks.delete(res.key);
         this.n.chunkUp++;
         this._loadMark('art');
@@ -2028,6 +2034,64 @@ export class World2 {
     for (const c of this._tcOn) if (p.rx > c[0] - TENNIS_RUN && p.rx < c[2] + TENNIS_RUN && p.ry > c[1] - TENNIS_RUN && p.ry < c[3] + TENNIS_RUN) return true;
     return false;
   }
+  // Real people through a shop's window (the owner, 11-26: "if we have humans in the window we want it to be actual
+  // NPCs through the window, not static images of humans"). Whoever is in a room that fronts south - its clerk, its
+  // customers, another player - is drawn from the street the way the window's own picture is: in elevation, where they
+  // are along the front, as a card just behind it that the engine shows through glass and through nothing else
+  // (engine.js o.win): the mullions, the door, the wall under the sill, an OPEN sign and whatever stands before the
+  // window all hide them. Lowered until the head is under the glass's top (an awning's edge), as far as the sill hides
+  // it. The clerk, who stands at the counter in line with the door, is shown at the pane beside the door.
+  // _glass: a chunk just in - each such front in it, per art column: the glass's foot and head over the base line.
+  _glass(cx, cy, g) {
+    const m = this.map, f = g.flag, p1 = g.p1, k = CHUNK / g.w, x0 = cx * CHUNK, y0 = cy * CHUNK;
+    if (!this.E.glassSink || !f && !p1) return;
+    if (this._frOf !== m.walkIns) { this._frOf = m.walkIns; this._fronts = (m.walkIns || []).map((id) => m.buildings[id]).filter((b) => b && b.walkIn && b.walkIn.south); }   // (the fronts there are, listed once: a thousand in World v3)
+    for (const b of this._fronts) {
+      const bx = b.tx * TILE, n = b.tw * TILE >> 1;
+      if (bx >= x0 + CHUNK || bx + n * 2 <= x0) continue;
+      const u = b.walkIn.units[0], gz = this._gz((u.door.tx + 1) * TILE, u.door.ty * TILE + 24), by = (u.door.ty + 1) * TILE - gz;
+      if (by <= y0 || by - WIN_TOP >= y0 + CHUNK) continue;
+      let G = this.glass.get(b.id);
+      if (!G || G.gz !== gz) this.glass.set(b.id, G = { a: new Uint8Array(n * 2), gz, pane: [] });
+      G.pane.length = 0;
+      for (let c = 0; c < n; c++) {
+        const x = bx + c * 2 + 1 - x0;
+        if (x < 0 || x >= CHUNK) continue;
+        let lo = 0, hi = 0;
+        for (let z = 2; z < WIN_TOP; z += 2) {
+          const y = by - z - y0;
+          if (y < 0 || y >= CHUNK) continue;
+          const i = Math.floor(y / k) * g.w + Math.floor(x / k);
+          if ((f ? f[i] : p1[i * 4 + 2]) & F_GLASS) { if (!lo) lo = z; hi = z + 2; } else if (lo) break;
+        }
+        if (lo) { G.a[c * 2] = G.a[c * 2] ? Math.min(G.a[c * 2], lo) : lo; G.a[c * 2 + 1] = Math.max(G.a[c * 2 + 1], hi); }
+      }
+    }
+  }
+  _atWindow(p, now, F) {
+    const m = this.map, b = !F.spec && !(p.flags & (PF.DEAD | PF.DOWN)) && walkInAtM(m, p.rx, p.ry), G = b && this.glass.get(b.id);
+    if (!G) return;
+    const W = b.walkIn, tx = p.rx / TILE, ui = Math.max(0, W.units.findIndex((q) => tx >= q.x0 && tx < q.x1 + 1)), u = W.units[ui], bx = b.tx * TILE, A = G.a;
+    const tall = (x) => { const c = (x - bx >> 1) * 2; return A[c + 1] - A[c] >= WIN_MIN && A[c] <= WIN_SILL ? A[c + 1] : 0; };
+    let x = p.rx;
+    if (Math.abs(x - u.clerk.x) < 20 && Math.abs(p.ry - u.clerk.y) < 20) {
+      if (G.pane[ui] === undefined) {   // (the pane nearest the clerk's place with room for a figure: looked for once)
+        G.pane[ui] = 0;
+        for (let d = 0; d < (u.x1 + 1 - u.x0) * TILE; d += 2) { const q = [x - d, x + d].find((v) => v > u.x0 * TILE + 8 && v < (u.x1 + 1) * TILE - 8 && tall(v - 8) && tall(v) && tall(v + 8)); if (q) { G.pane[ui] = q; break; } }
+      }
+      x = G.pane[ui];
+    }
+    const hi = x ? Math.min(tall(x) || 99, tall(x - 4) || 99, tall(x + 4) || 99) : 99, by = (u.door.ty + 1) * TILE - G.gz;   // (the lowest of the glass's head round them: an awning's scallops don't bob a walker)
+    if (hi > 98 || this._gz((W.units[0].door.tx + 1) * TILE, W.units[0].door.ty * TILE + 24) !== G.gz) return;
+    if (this.fades.size) {   // (not on a ghost: that front's own, or of what is drawn over it - the fading ones' pictures, looked up once a frame)
+      let R = this._fr || (this._fr = []);
+      if (this._frN !== this.frameNo) { this._frN = this.frameNo; R.length = 0; for (const st of this.chunkState.values()) for (const r of st.blds || []) if (this.fades.has(r[0])) R.push(r); }
+      if (this.fades.has(b.id) || R.some((r) => x + 12 > r[1] && x - 12 < r[3] && by > r[2] && by - WIN_TOP < r[4])) return;
+    }
+    const w = this.win = this._win || (this._win = [0, 0, 0, 0]);
+    w[0] = x; w[1] = by + G.gz; w[2] = Math.max(0, Math.min(WIN_DROP, WIN_HEAD - hi)); w[3] = G.gz;
+    this.sprPrio = -1; this._ped(p, now, false, F); this.win = null;
+  }
   // (a phone's lighter crowd) the frame of its pose someone else's figure is drawn at
   _lf(ppose, pf) { return ppose === 'idle' ? 0 : ppose.startsWith('walk') ? (this.fastV ? STRIDE2 : STRIDE4)[pf] ?? pf : pf; }
   _ped(p, now, me, F, extraZ = 0, car = null) {
@@ -2096,6 +2160,8 @@ export class World2 {
     else if (sg < 14) { const t = p._sg || (p._sg = [1, 1, 1]), u = sg / 14; for (let i = 0; i < 3; i++) t[i] = SINGED[i] + (1 - SINGED[i]) * u * u; o.tint = t; }
     if (f & PF.GHOST) o.alpha = 0.45 + 0.2 * Math.sin(now * 8);
     if (p.blink) o.alpha *= Math.floor(now * (p.blink === 1 ? 3 : 10)) % 2 ? 0.18 : 1;
+    const w = this.win;   // (seen through a shop's window: _atWindow)
+    if (w) { o.xray = false; o.shadow = false; o.tint = WIN_TINT; o.win = w[1]; E.drawSprite(sk, w[0], w[1] + w[2], w[3], o); o.win = 0; this.n.drawn++; return; }
     const hx = L.hitK ? Math.cos(p.hitA) * 4 * L.hitK : 0, hy = L.hitK ? Math.sin(p.hitA) * 3 * L.hitK : 0;
     const z0 = (sky ? sky * SKY_LIFT : (car ? 0 : this._z0(p, L.swimming)) + lift) + extraZ, ap = E.ap || 1;
     o.under = L.swimming && underDeckAt(this.map, p.rx, p.ry) ? UNDER_Z : 0;   // (swimming under a bridge or the highway's deck)
@@ -2201,10 +2267,15 @@ export class World2 {
       }
     }
     const rate = pose === 'run' ? 14 : pose === 'limp' ? 6 + sp / 20 : pose === 'fly' ? (S2 && S2.size === 'medium' ? 7 : 11) : pose === 'walk' ? 8 : pose === 'stalk' ? 5 : pose === 'idle' ? (happy ? 12 : 3) : pose === 'swim' ? 2.5 : pose === 'plunge' ? 7 : pose === 'catch' || pose === 'wadecatch' ? 4 : 1.5;   // (happy: the tail wagging nineteen to the dozen)
-    const fr = pose === 'dead' || (pose === 'lie' && p.flags & PF.DEAD) ? 0 : Math.floor(now * rate + p.id) % n;
+    if (pose !== p._cp) p._pt = now;
+    const brch = base === 'shark' && pose === 'pounce';   // (a breach is played once from when it starts: up, then dropping back)
+    const fr = pose === 'dead' || (pose === 'lie' && p.flags & PF.DEAD) ? 0 : brch ? (now - p._pt < 0.45 ? 0 : 1) : Math.floor(now * rate + p.id) % n;
     let sk = this._spr('actors', 'animal', A.animalKey(kind, pose, d8, fr), [kind, pose, d8, fr]);
     if (!sk) sk = p._v2k && E.hasSprite(p._v2k) ? p._v2k : null;
-    if (pose !== p._cp || d8 !== p._cd) { p._cp = pose; p._cd = d8; for (let i = 0; i < n; i++) this._ask('actors', 'animal', A.animalKey(kind, pose, d8, i), [kind, pose, d8, i], 0); }
+    if (pose !== p._cp || d8 !== p._cd) {
+      p._cp = pose; p._cd = d8; for (let i = 0; i < n; i++) this._ask('actors', 'animal', A.animalKey(kind, pose, d8, i), [kind, pose, d8, i], 0);
+      if (base === 'shark' && pose === 'dive') for (let i = 0; i < 2; i++) this._ask('actors', 'animal', A.animalKey(kind, 'pounce', d8, i), [kind, 'pounce', d8, i], 0);   // (gone under: its breach is made ready - it comes within two seconds)
+    }
     if (!sk) return;
     p._v2k = sk;
     const o = this.opts; o.alpha = 1; o.flash = 0; o.xray = false; o.shadow = true; o.tint = null; o.flipX = false;
@@ -2216,10 +2287,11 @@ export class World2 {
     if (p.hitAt !== undefined && now - p.hitAt < 0.12) o.flash = 0.6;   // (hit: a white flash, like people)
     // a bird up in the air: its own shape on the ground, not the column the shadow march makes of something up off it
     const flies = up > 8 && S2 && S2.bird;
+    if (base === 'shark' && pose === 'dive') { o.alpha = 0.6; o.shadow = false; }   // (gone under: a shadow down in the water)
     const gz = this._z0(p, false);
     if (flies) { o.shadow = false; this._flyShadow(p.rx, p.ry, up, p.ra, SPAN[base] || 16, pose === 'fly' ? fr / n : pose === 'stoop' ? -1 : 0, gz); }
     E.drawSprite(sk, p.rx, p.ry, gz + up, o); this.n.drawn++;
-    o.air = false; o.sky = false; o.shadow = true;
+    o.air = false; o.sky = false; o.shadow = true; o.alpha = 1;
   }
 
   // a vehicle: the actors provider's model at heading hi of N (by tier), its lights, brakes, siren, wreck;
@@ -2563,7 +2635,7 @@ export class World2 {
     // of its tunnel late and a car at a time, or was never drawn at all. The owner, 12-11: "kind of appears in chunks")
     for (const c of F.cars) this._trainAsk(c, F.myTrain);
     for (const v of F.vehs) { this.sprPrio = v.id === meVeh ? -3 : -1; this._veh(v, now, v.id === meVeh); }
-    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) continue; this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
+    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) { this._atWindow(p, now, F); continue; } this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
     for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
     this.sprPrio = -1;
     for (const c of F.cars) this._train(c, now, F.myTrain, F.sp);

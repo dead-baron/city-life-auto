@@ -183,6 +183,9 @@
       <button class="pz-row pz-go" role="menuitem" data-p="resume"><i class="ic" data-ic="play"></i><span>RESUME</span><span class="kchip kbm-only">ESC</span></button>
       <button class="pz-row" role="menuitem" data-p="map"><i class="ic" data-ic="map"></i><span>MAP</span><span class="kchip kbm-only">M</span></button>
       <button class="pz-row" role="menuitem" data-p="phone"><i class="ic" data-ic="handset"></i><span>PHONE</span><span class="kchip kbm-only">P</span></button>
+      <!-- (12-24, the owner: "Quick play would be on the phones and the settings so it's easy to start and jump into them" -
+           the same word the phone's Quick Play tile sends; the server answers with its menu: starting one, leaving one) -->
+      <button class="pz-row" role="menuitem" data-p="quick"><i class="ic" data-ic="arcade"></i><span>QUICK PLAY<small>jump into a match</small></span></button>
       <button class="pz-row" role="menuitem" data-p="bag"><i class="ic" data-ic="bag"></i><span>INVENTORY</span><span class="kchip kbm-only">I</span></button>
       <button class="pz-row" role="menuitem" data-p="people"><i class="ic" data-ic="people"></i><span>PEOPLE</span></button>
       <button class="pz-row" role="menuitem" data-p="settings"><i class="ic" data-ic="settings"></i><span>SETTINGS</span></button>
@@ -224,6 +227,8 @@
         <p id="set-note"></p>
       </section>
       <section data-sec="game" hidden><h2>GAME</h2>
+        <!-- (12-24: quick play from the settings too - the pause list's QUICK PLAY row and the phone's tile send the same word) -->
+        <div class="m-opts"><button class="opt play-only" data-h="quick"><span class="t">Quick Play</span><span class="note">a short match, from anywhere</span></button></div>
         <label class="srow"><span>Safety mode: ask again before a crime (off by default)</span><input type="checkbox" id="s-safety"></label>
         <label class="srow"><span>Shop symbols over doors near you</span><input type="checkbox" id="s-shopmarks"></label>
         <label class="srow"><span>First-time tips (a line the first time you meet something new)</span><input type="checkbox" id="s-tips"></label>

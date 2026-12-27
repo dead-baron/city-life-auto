@@ -8,7 +8,7 @@
 // click, Space or the right trigger. On a phone: drag on the left half to move; touch the right half to aim there and
 // fire while you hold. With no aim of your own (keys only) you fire the way you last moved.
 // The screens: waiting for a challenger (T or the button: the trainer), the duel, the result (again / leave).
-import { fitScreen } from './arcscreen.js';
+import { fitScreen, shapeScreen } from './arcscreen.js';
 import { text, panel, banner } from './arcart.js';
 import { DUEL, WALLS, SPAWN, unpack, movePlayer } from '../shared/vrduel.js';
 
@@ -21,7 +21,7 @@ const inBtn = (b, x, y) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[
 export function start(o) {
   stop();
   const cv = document.getElementById('arc-cv'), g = cv.getContext('2d');
-  cv.style.aspectRatio = '';
+  shapeScreen(cv, W, H);   // (its own shape: it was squeezed into the cabinets' - arcscreen.js)
   G = { o, cv, g, st: 'wait', me: 0, names: [null, null], line: '', win: -1, A: null, B: null, at: 0, mine: null, keys: new Set(), aim: null, face: 0, fire: false, mv: { id: -1, x0: 0, y0: 0, x: 0, y: 0 }, am: { id: -1 }, mouse: false, sentAt: 0, last: performance.now(), left: false };
   const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
   G.onKey = (e) => {
@@ -67,6 +67,7 @@ export function stop() {
   removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey);
   G.cv.removeEventListener('pointerdown', G.onDown); G.cv.removeEventListener('pointermove', G.onMove); removeEventListener('pointerup', G.onUp); removeEventListener('pointercancel', G.onUp);
   if (!G.left) G.o.send({ t: 'duel', a: 'leave' });
+  shapeScreen(G.cv);
   G = null;
 }
 // the server's word: where the duel stands (st, me, names, line, win) and, every tick, the duel itself (s)

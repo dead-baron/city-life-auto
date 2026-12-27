@@ -252,6 +252,22 @@ export function rotorSprite(R, disc, tip, hi, N, px, staged = false) {
 }
 
 const MAST = 0.06, MAST_Z = 50;   // (the rotor's hub: along the body from its middle, and up)
+// No heading of it within an eighth of a turn is made (the host's _near looks that far): whichever IS made, the
+// nearest first. Its own model a little off its heading for a moment reads as the aircraft; the overlay's flat
+// drawing beside the others' models reads as a placeholder (the owner, 12-25, of the staged shootout's pictures: "one
+// helicopter that looks like placeholder art, the others look normal"). A helicopter circling turns out of that
+// eighth before the heading asked for comes back from workers that are busy - and on a machine that slow it stayed
+// the overlay's for the whole scene, every heading made a moment too late to be near enough.
+function anyMade(H, type, li, bi, hi, N) {
+  const E = H.E;
+  for (let d = (N >> 3) + 1; d <= N >> 1; d++) for (let s = -1; s <= 1; s += 2) {
+    const h = (hi + s * d + N) % N;
+    let k = `air|${type}${li}|${bi}|${h}|${N}`;
+    if (E.hasSprite(k)) return k;
+    if (bi !== 2) { k = `air|${type}${li}|2|${h}|${N}`; if (E.hasSprite(k)) return k; }
+  }
+  return null;
+}
 // the altitude drawn: yours from the prediction, the others' eased (render/aircraft.js keeps v._alt)
 const altOf = (v) => (v._own && v.ralt !== undefined && v.ralt !== null ? v.ralt : v._alt ?? altOfByte(v.extra | 0));
 
@@ -265,8 +281,9 @@ export function drawAir(H, v, now, me) {
   // (made by the workers - the sprite lane, worker.js 'air': a model built here took 70-210 ms of the page's thread on the
   // bench machine, 11-06; meanwhile the nearest heading made, or none yet: the overlay draws it - render/aircraft.js)
   let k = H._spr('actors', 'air', key, [type, hi, N, bi, px, false, li]);
-  if (!k) k = H._near((h) => `air|${type}${li}|${bi}|${h}|${N}`, hi, N) || H._near((h) => `air|${type}${li}|2|${h}|${N}`, hi, N);
-  if (!k) return false;
+  if (!k) k = H._near((h) => `air|${type}${li}|${bi}|${h}|${N}`, hi, N) || H._near((h) => `air|${type}${li}|2|${h}|${N}`, hi, N) || anyMade(H, type, li, bi, hi, N);
+  // (none of it made at all yet: the overlay's drawing stands in - and this one goes to the front of the workers' queue)
+  if (!k) { H._ask('actors', 'air', key, [type, hi, N, bi, px, false, li], -3); return false; }
   const o = H.opts, z0 = lift + (alt < 1 ? H._z0(v, false) : 0) - (T.plane ? zoffOf(BANKS[bi]) : 0);
   o.alpha = 1; o.flash = 0; o.xray = !!me && alt < 30; o.flipX = false; o.shadow = alt < 6; o.under = 0; o.air = alt > 24;   // (off the ground its shadow is the overlay's: render/aircraft.js airShadow - the march would make a column of it)
   o.tint = f & VF.WRECK ? [0.32, 0.3, 0.3] : null;
@@ -274,6 +291,14 @@ export function drawAir(H, v, now, me) {
   H.n.drawn++;
   // yours: the headings either side made ahead while the frame has time, so a turn finds them made
   if (me) for (let d = -1; d <= 1; d += 2) { const h = (hi + d + N) % N; H._ask('actors', 'air', `air|${type}${li}|${bi}|${h}|${N}`, [type, h, N, bi, px, false, li], -2); }
+  // anyone else's, as it turns: the two headings it is turning toward, ahead of need (and the one behind, last) - a
+  // helicopter circling a chase is on a new heading every third of a second, and each was asked for only once it was
+  // the one wanted
+  else if (v._ah !== hi) {
+    const was = v._ah === undefined ? hi : v._ah, dir = ((hi - was + N + (N >> 1)) % N) - (N >> 1) < 0 ? -1 : 1;
+    v._ah = hi;
+    for (const [d, pr] of [[dir, 0], [2 * dir, 1], [-dir, 2]]) { const h = (hi + d + N) % N; H._ask('actors', 'air', `air|${type}${li}|${bi}|${h}|${N}`, [type, h, N, bi, px, false, li], pr); }
+  }
   // the main rotor over the mast: the blades while it spools (turning), the blurred disc once it's up to speed
   if (!T.plane && !(f & VF.WRECK)) {
     const R = def.rotor || 76, s = v._spin || 0, c = Math.cos(v.ra), sn = Math.sin(v.ra), mx = v.rx + c * def.L * MAST, my = v.ry + sn * def.L * MAST;

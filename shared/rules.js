@@ -184,6 +184,16 @@ export const CUSTODY_FADE_S = 1.5;     // ...the fade (and the same for a ride t
 export const CUSTODY_REPLAN_S = 6;     // ...and before that: getting no nearer this long, it backs up and plans its way again
 export const JAIL_S = 60;              // in the cell this long...
 export const BAIL_PER_STAR = 50;       // ...or out now for this much a star (from the bank, then cash; 100 until 12-14)
+// Giving yourself up, in the street (server/systems/giveup.js; docs/NPC-LIFE-PLAN.md idea 1, built 12-24): at `stars`
+// or under, on foot, hands empty, standing still stillS in front of an officer who can see you within seePx - your
+// hands go up. Nobody fires, tases or dives at you then (from holdS of standing still already); the nearest officer
+// walks up and cuffs you where you stand (cuffPx), the others stand by standPx off. It is an arrest like any other -
+// the cells, the fine, illegal guns and contraband gone, the robbery's bag - but the fine is fineK of what a run-down
+// costs and the time in the cell (and the bail that buys it off) jailK. Move, draw, or get in a car and it is off -
+// and not on offer again for againS, whether the hands were up yet or the officers had only begun to hold off (nobody
+// freezes a chase by stopping and starting); nor within calmS of hurting someone. No officer in sight for loseS: the
+// hands come down by themselves. (An officer already in the air, or a taser already fired, when you stop: too late.)
+export const GIVEUP = { stars: 3, stillS: 1, holdS: 0.25, stillPx: 14, seePx: 400, cuffPx: 30, standPx: 110, againS: 8, calmS: 3, loseS: 6, fineK: 0.5, jailK: 0.5, brokeS: 60 };
 export { CELL_CAP } from './rules-base.js';             // people a cell takes (a prisoner goes to the cell with the fewest in it - shared/cells.js)
 export const CELL_WALK_S = 45;         // the walk from the police car to the cell: stuck longer than this, they're put in it
 export const INMATE_S = 240;           // an NPC crook the police arrest sits this long in the nearest station's cells
@@ -539,6 +549,23 @@ export const FELONY_FINE_MOST = 12;    // the fine counts at most this many felo
 // Gangs vs police
 export const GANG_PROVOKE_SPEED = 330;     // a cop driving faster than this right past gang members sets them off
 export const SHOOTOUT_EVERY_S = [180, 300]; // how often a gang-police shootout breaks out near turf (if a player is around)
+// A grudge with a clock on it (12-24; docs/NPC-LIFE-PLAN.md, Claude's own addition 7; server/systems/grudge.js): put
+// down `hits` of a gang's people on their ground inside windowS and one car of theirs comes looking for you that
+// night - once, and the grudge is spent.
+//   n        how many are in the car (as many as it seats, at the most)
+//   afterS   it sets off this long after dark at the soonest - after the hit, by night
+//   leastS   a night with less than this left of it is not "that night": the next one is
+//   tryS     while it is due, a way to you is looked for this often (a junction nobody can see, a road from it)
+//   stars    not while the police are on you with more stars than this: it waits
+//   rangePx  it looks for you round their part of town: within this of a place of theirs on their ground
+//   chaseS   from the car setting off, everyone of it lets it go after this; then they are off, and gone once nobody
+//            is looking (leaveS at the longest)
+//   answerS  let go or not, one of them the target has hit within this may answer it - they are not made to run
+//   homeS    still in someone's sight after leaveS, they are walked on back toward their own ground for this long at
+//            the most - on it, or out of sight, they are nobody's errand any more
+//   most     grudges waiting in the whole world at once;   cars: of them on the road at once
+//   againS   once one has come for you, nothing sets another for this long (a day of the game's)
+export const GRUDGE = { hits: 2, windowS: 300, n: [3, 4], afterS: [45, 150], leastS: 120, tryS: 8, stars: 2, rangePx: 9000, chaseS: 110, leaveS: 45, answerS: 6, homeS: 240, most: 6, cars: 2, againS: 1200 };
 
 // Lying low in the wilds (woods, farmland, desert): fewer eyes and more cover than in town
 export const WILD_SIGHT = 0.7;       // the police spot a wanted suspect out there at this share of their town range...
@@ -705,7 +732,24 @@ export const ROB_HEAT_TIER = { lux: 1.5, suburb: 1.2, mid: 1, rural: 0.8, wild: 
 export const STANDOFF_S = 20;
 export const STANDOFF_READY = 3;
 export const STANDOFF_LOST_S = 25;
+// The stand-off's voice (server/systems/standoff.js; docs/NPC-LIFE-PLAN.md idea 3, built 12-24): out of their cars a
+// loudhailer says who they are; once they are ready (STANDOFF_READY in place, or countS short of STANDOFF_S) the count
+// is said aloud - countS seconds, called again at each of `calls` - and only at its end do they go in. It is the
+// suspect's last chance to give themselves up (giveup.js: hands empty, standing still - GIVEUP.stars or under).
+export const STANDOFF_VOICE = { countS: 10, calls: [5] };
+// Witnesses point (server/systems/witness.js; docs/NPC-LIFE-PLAN.md "Claude's own additions" 2, 12-24): once the police
+// have lost sight of you (afterS - the three seconds the search starts at), whoever on the street sees you go - on foot,
+// within sawPx, a clear line; the first `crowd` of a crowd - remembers where for keepS (max of them at once). An officer
+// who comes within askPx of one asks - one question every againS - and answerS later that person turns, points for
+// pointS and says so: the search moves to where they saw you, a circle of searchR (a sighting's is 60). A place within
+// minPx of where the police already look is no news. Not a sighting: your time lying low is not touched.
+export const WITNESS = { afterS: 3, lookS: 0.5, sawPx: 260, crowd: 8, keepS: 30, max: 6, askPx: 150, answerS: 0.8, pointS: 2.2, againS: 6, searchR: 90, minPx: 90 };
 export const ROB_SCENE_S = 180;          // the police treat the place as the scene of the robbery this long after it
+// A tough one behind the counter (react.js temper: more of them in the rough parts of town; the owner, 12-23: "maybe they
+// pull a bat out and threaten you and chase after you swinging"): this share of the tough do not put their hands up - a
+// bat from under the counter, a word, threatS to think again, and then round the counter at you for chaseS. Nothing goes
+// in the bag. Not a bank's teller.
+export const ROB_BAT = { share: 0.4, threatS: 1.5, chaseS: 12 };   // (about one clerk in five in the rough parts of town, one in fifteen elsewhere)
 
 // Trains
 export const TRAIN_HEADWAY_S = 60;       // a train pulls into each station about this often (the fleet size follows from the loop's run time)
@@ -895,7 +939,18 @@ export const HOOD_MAX_SPEED = 380;         // ...only below this closing speed (
 export const TOW_WRECK_S = 25;            // a burnt-out wreck is towed away after this long (s)
 export const TOW_STUCK_S = 60;            // an NPC car broken down or jammed in a lane this long gets the tow truck
 export const TOW_HOPELESS_S = 20;         // ...one whose driver gave up (wedged again and again: traffic.js parkIt) this long - it won't move by itself
+// ...and one LEFT FOR GOOD IN A JUNCTION'S BOX (12-25): nobody in it and no driver's mind - its driver dead, taken in or
+// walked off (traffic.js update, slips.js finish). It will not move by itself and nothing gets round it there: every
+// way in waits. On twelve seeds of the junction test a compact left like that held all four ways 108 s and a
+// motorbike 78 s - the truck was not called for a minute, and for a bike never. Stood this long: the truck, for a bike too.
+export const TOW_BOX_S = 3;
 export const TOW_IDLE_S = 300;            // a car a player drove: only once left in a lane, untouched by any player this long
+// ...and a PLAYER'S vehicle left standing in a junction's box, in the way (the owner, 12-25 13:21, to "tow it sooner
+// when it is blocking a junction, say after a minute?": "agreed, a minute"): untouched this long - a motorbike too. Left
+// there for nine minutes on the junction test, the four-way ran at about three quarters with the cars going round it and
+// jammed for a minute or more in 2 runs of 10. Its owner is told TOW_BOX_WARN_S in (once, each time they leave it).
+export const TOW_BOX_LEFT_S = 60;
+export const TOW_BOX_WARN_S = 20;
 export const TOW_FEE = 150;               // your own car towed back to your garage: from your bank
 
 // ---- Lights to carry (task #359: shared/lights.js, server/systems/lights.js) ----------------------------------------
@@ -1404,7 +1459,7 @@ export const WORKOUT = { minGap: 0.75, maxGap: 3.5, set: 10, drain: 8 };
 // own clock, and none for a game under jaywalk.minS s)
 // games: what the console plays, free and for the high score - the arcade's STARFALL and pinball, and VOLLEY, the TV's
 // own (client/volley.js: first to volley.to; minS: the quickest a set can honestly be won).
-export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball', 'jaywalk'], volley: { to: 7, minS: 20 }, jaywalk: { maxRate: 120, minS: 5 },
+export const HOME_TV = { onTv: 3, dvd: 40, grand: 4, used: 25, pawn: 3, games: ['starfall', 'volley', 'pinball', 'jaywalk'], vr: ['duel', 'dm', 'tdm', 'blade'], volley: { to: 7, minS: 20 }, jaywalk: { maxRate: 120, minS: 5 },
   theater: { buffS: 300, slackS: 3 } };   // (a film watched to its end from a home theater's own seats: refreshed - stamina back faster this long, as after a hot spring; slackS: the screen may shut this much short of the film's length by the server's clock, which a slow tick holds back; the owner, 12-15: "Let's give the home theater room a function")
 export const ARCADE = {
   price: 2, perTicket: 100, maxTickets: 40, maxRate: 60, pool: 1,   // (pool: a frame at the Rusty Spur's table, $)
@@ -1418,8 +1473,12 @@ export const ARCADE = {
   // JAYWALKER at an arcade's cabinet (client/jaywalk.js; 12-23): a ticket for every jaywalk.perTicket points - the score
   // itself bounded as on the TV's console (HOME_TV.jaywalk: maxRate a second by the server's clock, minS at the least)
   jaywalk: { price: 2, perTicket: 200 },
-  // VR DUEL at an arcade's rig (server/systems/vrduel.js, shared/vrduel.js; 12-23): the rig's price, each duel; a win pays match.win tickets against a player, match.cpu against the trainer
+  // VR DUEL at an arcade's rig (server/systems/vrduel.js, shared/vrduel.js; 12-23): the rig's price, each game
   duel: { price: 2 },
+  // the VR rig's games (12-24, the owner: "keep the work done on the VR games here and put them in the arcades and on game
+  // consoles in houses"): each for the rig's price a game (the names: rules-quickplay.js QUICK.modes). They pay no
+  // tickets (the owner, 12-24 10:32: "Let's just say the VR games don't earn tickets") - match below is pool's
+  vr: ['duel', 'dm', 'tdm', 'blade'],
   // a game of pool against someone (server/systems/poolmatch.js): won in an arcade, match.win tickets against a player,
   // match.cpu against the computer (a table's game costs each player ARCADE.pool)
   match: { win: 30, cpu: 15 },
@@ -1553,6 +1612,36 @@ export const DRIVER_SLIPS = {
   hardDecel: 900, rearP: 0.35, wet: 2, inattentive: 2.2, rearLateS: [0.45, 0.85], minRearPx: 110,
   argue: 0.22, fight: 0.08, argueS: [8, 14], fightS: [8, 14], fightStopHp: 0.55, police: 0.45, maxS: 40,
   safeR: 900, downR: 700, spawnS: 90, playerS: 600, cooldownS: 30,
+  // NOT IN A JUNCTION'S BOX - a switch, OFF (12-25, Claude's; his to decide: question 33 of
+  // docs/RUN-2026-12-24-DAY.md): since 12-24 a knock into a side counts, and that is how cars meet in a crossroads -
+  // two drivers out of their cars in the middle of one hold four roads up (two in ten minutes at a busy four-way, 14
+  // and 18 s each, longer if it comes to blows or the door). noBox true: in a box the city's drivers drive on, and the
+  // words are for the open road (a PLAYER'S wreck as it was, wherever it happens). TRIED ON 12-25 AND LEFT OFF: over 13
+  // seeds of the junction harness with it on, a queue's head was held 80 s or more in 7 of 27 runs - in the two a probe
+  // watched, behind an ambulance with its crew at work - against none of 20 runs without it and 2 of 36 on the live
+  // build; and two of the 27 had a stand of 75 and 80 s, where neither of the others has one over 39. Why driving on
+  // should bring more medics to a crossroads was not found: until it is, the rule is as it was on 12-24
+  // (docs/DEVLOG.md 12-25).
+  noBox: false,
+  // After a wreck, the door (12-24; the owner, 12-23 23:09: "one NPC gets out and tries pulling the other driver out of
+  // their car and sometimes they do but maybe other times the other driver speeds off in a panic"; slips.js):
+  //   sidePx / stop  a wreck that is not a rear-end - into a side, head on - counts from this hard a knock (px/s), and
+  //                  the drivers stop for it this many times as often
+  //   pull           the share of wrecks where one driver gets out alone and goes for the other's door (x 0.5 .. 2 by
+  //                  the hotter temper of the two)
+  //   bolt           the chance the one inside floors it as they come, by how timid they are (react.js temper 0, 1,
+  //                  2 and up) - when the road ahead of them is clear; boltPx: with the other this near their door;
+  //                  panicS: driving in a panic this long after
+  //   beatS          a moment at the wheel after the knock before anyone gets out for these
+  //   doorS          at the door this long before they are pulled out; scuffle: the chance it then comes to blows (x
+  //                  0.5 .. 1.5 by temper), else hands up and an earful for chewS; afterS: shouting after a car that left
+  //   a player's car into one of the city's, from playerPx of a knock, the player's the faster, nobody wanted, not again
+  //   inside playerS: look - an ordinary driver gets out and comes over to say what they think (half as often a tough
+  //   one who does not go for the door), stopping lookPx short; pullPlayer - a tough or hot-headed one comes for your
+  //   door: pulled out if your car is under stillPx when they reach it; over goPx and a car's length off, or giveUpPx
+  //   away, you got away and are shouted after
+  wreck: { sidePx: 150, stop: 1.6, beatS: 0.9, pull: 0.1, bolt: [0.75, 0.5, 0.2], boltPx: [40, 110], panicS: 6, doorS: 0.9, scuffle: 0.35, chewS: [4, 7], afterS: [3, 5],
+    playerPx: 190, playerS: 150, look: 0.5, lookPx: 44, pullPlayer: 0.6, stillPx: 45, goPx: 110, giveUpPx: 260 },
 };
 
 // District reputation (docs/PROGRESSION.md, "Visible consequences and identity"; server/systems/reputation.js): each
@@ -1729,6 +1818,52 @@ export const STUN_RESIST = { full: 2, windowS: 60, after: 0.25 };
 export const DOGRUN = { throwChance: 0.45, throwPx: [120, 260], flightS: 0.9, roamS: [2, 5], trot: 0.7, run: 1.5, back: 1.1, happyS: 1.6,
   cats: { shyPx: 70, dartPx: [80, 140], dartS: 2.5, calmS: 6, run: 1.7, pad: 0.45 } };
 
+// ---- They remember (12-24; docs/NPC-LIFE-PLAN.md, Claude's own additions, 10; server/systems/remember.js). A person
+// keeps what a player did to them, or for them - by the clock, on the server only (never saved: a restart forgets).
+//   robbedS   a clerk you robbed knows you this long - a day of the game's clock (constants.js DAY_LOOP_S): back in
+//             their shop the bat is out before you speak (those with a bat in them: not a timid one, not a bank's
+//             teller), and a gun pointed at them again gets no hands up and no money - batS and they are round the
+//             counter at you, chasing as long as any clerk with a bat does (ROB_BAT.chaseS)
+//   hitS      someone you hit keeps their distance this long: nearer than shyPx and they are off the other way (a tough
+//             one stands and tells you to walk on), asked again no sooner than shyGapS
+//   goodS     someone you were good to - the wallet handed back, the one you helped up, a busker's coin - says hello by
+//             your name this long, when you pass within helloPx of them, no sooner again than helloGapS
+//   regular   a shop you buy at this many times (visits buyGapS apart, each one remembered goodS) knows you by name too
+//   seePx     how far round a player the people who remember are looked for; batBackS: you have gone - this long and
+//             the bat is back under the counter; most: so many things remembered at once, the oldest forgotten first
+export const REMEMBER = {
+  robbedS: 1200, batS: 0.4, batBackS: 4, clerkGapS: 45,
+  hitS: 240, shyPx: 110, shyGapS: 6, shyTiles: [6, 4],
+  goodS: 1200, helloPx: 90, helloGapS: 90, regular: 3, buyGapS: 60,
+  seePx: 170, most: 300,
+  // ({name}: the player's)
+  hello: ['Hello again, {name}!', '{name}! Good to see you.', 'Hey, {name}!', 'There\'s {name}!'],
+  thanks: ['{name}! Thank you again.', 'That was kind of you, {name}.', 'I won\'t forget that, {name}.'],
+  regulars: ['Back again, {name}?', 'The usual, {name}?', 'Good to see you, {name}.', '{name}! What can I get you?'],
+};
+
+// ---- A ring round a fight (12-24; the same plan, 9; server/systems/ring.js). Two people at it with their fists near a
+// player - the street's own quarrel come to blows, or a player and someone who gave it back: the people about stop.
+//   seePx     a fight this near a player; closePx: the two of them within this of each other; rings: so many at once
+//   joinPx    passers-by at a loose end within this are asked, once a fight: joinP of them come, by temperament (timid,
+//             ordinary, tough) - most: so many round one fight (the phones held up further off are npc.js's)
+//   r         how far from the two the front row stands, gap: radians between two places tried, elbow: px between
+//             two people's places; back: a second row this much further out, when the front is full where they are
+//   tooNear   the fight has come within this of someone: they step back to a new place; far: it has left them
+//             this far behind: they come after it - neither sooner than reslotS after their last move
+//   drift     the two have taken it this far from where the ring last was - and again within chaseS, twice running:
+//             it is a chase now, and nobody runs after it
+//   shoutS    one of them has something to shout about this often; afterS: over, they stand this long and go
+//   gunPx     a gun in one of the two's hands, anyone within this pointing one, a shot: every one of them runs, and
+//             that fight gathers nobody again for againS; goneS: no player near this long and it is nobody's show
+export const RING = {
+  seePx: 320, closePx: 80, rings: 3,
+  joinPx: 240, joinP: [0.2, 0.6, 0.8], most: 6,
+  r: [58, 76], gap: 0.55, elbow: 26, back: [14, 28], tooNear: 30, far: 140, reslotS: 1.5, drift: 56, chaseS: 4,
+  shoutS: [2.2, 4.2], afterS: [1.5, 4],
+  gunPx: 280, againS: 40, goneS: 3,
+};
+
 // ---- NPC reactions: a ladder, not fight-or-flee (the owner's go, 11-27; docs/tasks/NPC-REACTIONS-DESIGN-2026-11-26.md;
 // server/systems/react.js) - part 1, civilians on foot. Every reaction climbs the same steps - 2 back off / warn, 3 run,
 // hide or call it in, 4 draw (an armed one: the weapon on you, no shot yet), 6 fight - and a person's temperament says
@@ -1754,6 +1889,20 @@ export const REACT = {
   // them - combat.js); the fight further off than coverFar, the other with no gun, the car moved: out of cover
   roadArgueS: 3.5,           // a bump on the road (part 4): stopped this long, the horn and a word - again and they floor it, or (tough, armed) get out
   coverPx: 150, coverFar: 520, coverDuckS: 1.1, coverFireS: 1.5, coverRetryS: 4,
+  // a wall's corner, for an officer with no car to get behind (12-24): looked for along `dirs` straight lines out from
+  // where they stand, a spot every `ring` px as far as `px` - the nearest one out of the suspect's sight that has a step
+  // beside it (one of `step` px, sideways to the suspect) in their sight, between `near` and `far` px from them - and
+  // `spare` px of that step still out of it; looked for again after retryS
+  corner: { dirs: 12, ring: 16, px: 128, step: [20, 32], spare: 7, near: 90, far: 320, retryS: 2.5 },
+  // (12-24, the owner: "they may approach you aggressively and chew you out and maybe take a swing at you and then walk
+  // away ... or maybe they run and fall down then get back up")
+  // a tough one hit with a fist the first time: this share come at you - a word in your face, this share of those one
+  // swing - and walk off (the rest square up where they stand, as before); nearer than confrontPx to have their say,
+  // done in confrontS at the most
+  confront: 0.55, swing: 0.5, confrontPx: 34, confrontS: 6, sayS: 1.2,
+  // running away, by temperament (timid, ordinary, tough): this share trip - once, a moment after they set off - down
+  // tripS on the pavement, then up and on
+  trip: [0.22, 0.12, 0.04], tripAfterS: [0.5, 1.6], tripS: 1.1,   // (a street running from gunfire is thirty people: a few of them, not a pile)
   sayGap: 1.6, sayNear: 300, saySame: 2,   // word bubbles: no more than this many within this many px in this many seconds
   lines: {
     robber: ['Everybody down! This is a robbery!', 'Hands where I can see them!', 'Empty the register - now!', 'Nobody moves, nobody gets hurt!'],
@@ -1764,5 +1913,62 @@ export const REACT = {
     aim: ['Don\'t shoot!', 'Please - easy!', 'Whoa whoa whoa!'],
     hide: ['Get down!', 'Somebody call the cops!'],
     road: ['Hey! Watch it!', 'Are you blind?!', 'Learn to drive!', 'Unbelievable...'],
+    // (they remember - remember.js: the clerk you robbed, back in their shop - one with a bat in them, a timid one; the
+    // bat coming round the counter; someone you hit, when you come near them again)
+    memClerk: ['You again.', 'I remember you.', 'Not in my store. Not twice.', 'One more step. Go on.'],
+    memTimid: ['Oh no. Not you.', 'Please - not again.', 'I don\'t want any trouble.'],
+    memBat: ['I said not twice!', 'Not this time!', 'Out! OUT!'],
+    memShy: ['Stay away from me.', 'Not you again.', 'Keep away!', 'Leave me alone.'],
+    // (a ring round a fight - ring.js: someone in it with something to shout; a gun; over)
+    ring: ['Fight! Fight!', 'Go on, then!', 'Ooooh!', 'Did you see that?', 'Get up! Get up!', 'Again!', 'Somebody stop them!', 'My money is on the other one.'],
+    ringGun: ['Gun!', 'Gun! Run!', 'Get out of here!'],
+    ringLaw: ['Police!', 'Cops - go!', 'Here they come!'],   // (the player in it is wanted, or an officer comes up on foot: ring.js law)
+    ringOver: ['Show is over.', 'That is that, then.', 'Somebody call someone.'],
+    // (the police in a fight - tactics.js; police.js: hit and falling back, calling it in, moving up, a runner)
+    copHit: ['I\'m hit!', 'Officer down!', 'I\'m hit - cover me!'],
+    copBackup: ['Shots fired - send backup!', 'We need more units here!', 'All units - shots fired!'],
+    copMove: ['Moving up!', 'Cover me!', 'Going round!'],
+    copCover: ['Covering!', 'Go - I\'ve got you!', 'Got you covered!'],
+    copDown: ['Officer down!', 'I\'m down!', 'I can\'t move!'],
+    copGot: ['I\'ve got you!', 'Hang on - coming!', 'Stay with me!'],
+    copSafe: ['Stay down!', 'You\'re alright - stay here!'],
+    copRun: ['Stop! Police!', 'They\'re running!', 'On foot - after them!'],
+    copClear: ['Get down!', 'Out of the way!', 'Move - get clear!', 'Clear the street!'],   // (a bystander in an officer's line: police.js, TACT.crowd)
+    // (someone giving themselves up - giveup.js: seen standing there with their hands up; the cuffs going on)
+    copHands: ['Hands! Keep them up!', 'Don\'t move - stay right there!', 'Hands where I can see them!', 'Nice and easy - don\'t move!'],
+    // (a stand-off's voice - standoff.js: the loudhailer, the going in, the hands that came up in time)
+    copHail: ['This is the police! The building is surrounded!', 'Police! We have the place surrounded!', 'This is the police - there is no way out!'],
+    copGoIn: ['Going in!', 'Go, go, go!', 'Move in!'],
+    // (witnesses point - witness.js: an officer who has lost someone asks, and the one who saw them go says)
+    copAsk: ['Which way did they go?', 'Did you see where they went?', 'Anyone come running through here?'],
+    sawThere: ['That way!', 'Down there - just now!', 'They went that way!', 'Over there - I saw them!'],
+    copGave: ['Hold your fire!', 'Hands are up - hold your fire!', 'Easy - they are giving up!'],
+    copCuff: ['Smart. Hands behind your back.', 'Easy does it - you did the right thing.', 'That\'s it. Nobody gets hurt.'],
+    // (the gangs in a fight - gangfight.js, tactics.js GANG: the one who walks it up to you, one hit and breaking off,
+    // the shout that brings the crew)
+    gangRush: ['Get \'em!', 'You\'re done!', 'Come here!'],
+    gangHit: ['I\'m hit!', 'Ahh - I\'m out!', 'Cover me!'],
+    gangCall: ['Yo! Get over here!', 'Bring everybody!', 'We need bodies down here!'],
+    gangScatter: ['Five-O! Scatter!', 'Cops! Go, go!', 'Too many of them - move!'],
+    gangCar: ['There they are!', 'Light \'em up!', 'Out, out, out!'],
+    // (a corner's lookout - lookout.js: the whistle for the police, and for someone the gang has a score with; the car
+    // that comes for a grudge - grudge.js: a word as they get out)
+    gangWhistle: ['Fweet-fweet! Five-O!', 'Fweet! Cops - heads up!', 'Fweet-fweet! Blue coming in!'],
+    gangWhistleFoe: ['Fweet! Heads up - company!', 'Fweet-fweet! Eyes up!', 'Fweet! That one\'s back!'],
+    gangGrudge: ['Remember us?', 'This is for the corner!', 'Told you we\'d find you!'],
+    // (the street's small happenings with a voice - happenings.js: the dropped wallet's owner a little way on, and back)
+    walletGone: ['My wallet!', 'Where\'s my wallet?', 'Oh no - my wallet!'],
+    walletFound: ['There it is!', 'Oh, thank goodness.', 'Got it!'],
+    // (...a quarrel before a fight: the one who starts it, the answer, the shove, the one who walks off, the last word)
+    // (...a clerk who is not having it: robbery.js)
+    clerkBat: ['Get out of my store!', 'Not today. Out!', 'You picked the wrong store!', 'Out! Now!'],
+    // (...someone hit who comes at you for it, has their say, and walks off)
+    chew: ['What is your problem?!', 'You think that\'s funny?', 'Try that again. Go on.', 'Are you out of your mind?'],
+    walkoff: ['Yeah. Thought so.', 'Not worth my time.', 'Idiot.', 'Stay away from me.'],
+    quarrelA: ['Watch where you\'re going!', 'Hey! You bumped me!', 'What\'s your problem?', 'You looking at me?'],
+    quarrelB: ['What did you say?', 'You talking to me?', 'Back off!', 'Say that again!'],
+    quarrelShove: ['Don\'t touch me!', 'Hey!', 'Get off me!'],
+    quarrelLeave: ['Forget it.', 'Not worth it.', 'Whatever.'],
+    quarrelAfter: ['Yeah, walk away!', 'That\'s what I thought!', 'Keep walking!'],
   },
 };

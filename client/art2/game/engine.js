@@ -20,6 +20,9 @@
 //     behind a fading part draws through it, the ghost laid over it: GHOST_FS).
 //   beginFrame(f) -> bool  drawSprite(key, x, y, z0, o) -> bool  drawDecal(key, x, y, angle, alpha, +z0, +zt)
 //   (drawDecal zt: px over its ground it also covers - a field's rows over the crop standing on it, farmart.js)
+//   (drawSprite o.win: the world y of a building front's base line - the sprite is a figure seen through that front's
+//   glass: a flat card 2 px behind the front, shown where the chunk's texel is glass (F_GLASS sinks GLASS_SINK px for the
+//   depth test) and nowhere else on it; nothing of it under the base line. host.js _atWindow)
 //   (drawSprite o.under: a height its depth test never goes past - a boat under a bridge, hidden by any deck over it
 //   while the water round it never covers it; its own heights still light it)
 //   addLight(L)  endFrame()
@@ -59,7 +62,7 @@
 // Cost: the lit pass is most of a frame (the sun march by day, the lights at night), final 15-35 % when wet or foggy.
 // Pass camX/camY as the player's position rounded to the art grid (+ the look-ahead), so the player holds still; decals
 //   on decks need z0; static lights from chunks are added each frame.
-import { F_GROUND, F_LEAF, F_CHAR, F_WET, packGBuf, octEncode, OCT_MID, downsample2, downsampleUnder, ART_PX, CHUNK_RUN } from '../gbuf.js';
+import { F_GROUND, F_LEAF, F_CHAR, F_WET, F_GLASS, packGBuf, octEncode, OCT_MID, downsample2, downsampleUnder, ART_PX, CHUNK_RUN } from '../gbuf.js';
 import { LightGame, LIGHT_TIERS, MAX_LIGHTS, LIGHT_FLOATS, PRESETS_GAME, PRESET_DEFAULTS, blendPresets, glProgram, glTex, glFbo, TRI_VS, GLSL_COMMON } from './lightgame.js';
 import { canopyReach } from './canopy.js';
 export { PRESETS_GAME, PRESET_DEFAULTS, blendPresets, LIGHT_TIERS, ART_PX };
@@ -83,7 +86,7 @@ export const QUALITY = [
   { name: 'High', chunks: 24, pages: 8, sway: 4 },
   { name: 'Ultra', chunks: 32, pages: 10, sway: 4 },
 ];
-const HMAX = 4096, GSINK = 4, DECAL_H = 3.5, FL = 16, SKY_D = 240;   // (SKY_D: a bird on the wing counts this much higher - not through the rocks, 12-02)
+const HMAX = 4096, GSINK = 4, GLASS_SINK = 4, DECAL_H = 3.5, FL = 16, SKY_D = 240;   // (SKY_D: a bird on the wing counts this much higher - not through the rocks, 12-02)
 const EMPTY = Object.freeze({});
 const Z4 = new Float32Array(4), ONE = new Float32Array([1]), CLR = new Float32Array(4);
 const CAM_OCT = octEncode(0, 0.55, 0.835);           // an upright card facing the camera
@@ -360,6 +363,7 @@ void main(){
     }
   }
   if (ground) h = max(h - ${GSINK.toFixed(1)}, 0.0);
+  else if ((fl & ${F_GLASS}) != 0) h = max(h - ${GLASS_SINK.toFixed(1)}, 0.0);   // (glass, for the test only: what stands just behind a pane shows through it - o.win)
   gl_FragDepth = 1.0 - h * ${(1 / HMAX).toFixed(8)};
   o0 = vec4(a.rgb, a.a); o1 = b; o2 = c;
 }`;
@@ -394,7 +398,11 @@ void main(){
   if ((bits & 2) != 0) fl |= 4;
   if ((bits & 4) != 0) fl |= 128;   // up in the air (F_AIR): the wet-ground mirror skips it
   float hd = (fl & ${F_GROUND}) != 0 ? max(h - ${GSINK.toFixed(1)}, 0.0) : h;
-  if (vTint.w > 0.0) hd = min(hd, vTint.w);   // (o.under: a boat passing under a bridge - any deck over it hides it)
+  if ((bits & 128) != 0) {   // (o.win: a flat card 2 px behind a front whose base line is the scene row vTint.w - through its glass only)
+    hd = vTint.w - float(fq.y);
+    if (hd <= 0.0) discard;
+    hd += vPar.x - 2.0; h = hd;
+  } else if (vTint.w > 0.0) hd = min(hd, vTint.w);   // (o.under: a boat passing under a bridge - any deck over it hides it)
   int ci = (bits >> 4) & 7;
   if (ci > 0 && dot(uCut[ci - 1].xy, vec2(fq) + vec2(0.5, 0.5 + h)) > uCut[ci - 1].z) discard;   // (o.cut)
   if ((bits & 8) != 0) hd += ${SKY_D.toFixed(1)};
@@ -520,6 +528,7 @@ export class Art2Engine {
   constructor(canvas, gl, opts) {
     this.cv = canvas; this.gl = gl;
     this.q = clampQ(opts.quality ?? 2); this.lowMem = !!opts.lowMem; this.profile = !!opts.profile; this.more = opts.moreChunks | 0; this.halfLight = !!opts.halfLight;
+    this.glassSink = GLASS_SINK;
     this.ap = opts.artPx === 1 ? 1 : ART_PX; this.ctx = CHUNK_PX / this.ap;   // world px per art pixel; chunk texels a side
     this.dpr = 1; this.frameNo = 1; this.inFrame = false; this.lost = false; this.lostCb = null; this.disposed = false;
     // per-frame records, allocated once (grown only if a frame needs more)
@@ -958,9 +967,9 @@ export class Art2Engine {
     if (this.nInst * FL >= this.inst.length) this.inst = this._grow(this.inst, this.ibSpr);
     const A = this.inst, b = this.nInst++ * FL, t = o.tint;
     A[b] = dx; A[b + 1] = dy; A[b + 2] = W; A[b + 3] = H;
-    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0) | (o.sky ? 8 : 0) | (o.cut ? this._cut(o.cut) << 4 : 0);
+    A[b + 4] = r.x; A[b + 5] = r.y; A[b + 6] = r.layer; A[b + 7] = (o.flipX ? 1 : 0) | (o.shadow === false ? 2 : 0) | (o.air ? 4 : 0) | (o.sky ? 8 : 0) | (o.cut ? this._cut(o.cut) << 4 : 0) | (o.win ? 128 : 0);
     A[b + 8] = z0; A[b + 9] = alpha; A[b + 10] = o.flash || 0; A[b + 11] = k;
-    A[b + 12] = t ? t[0] : 1; A[b + 13] = t ? t[1] : 1; A[b + 14] = t ? t[2] : 1; A[b + 15] = o.under || 0;
+    A[b + 12] = t ? t[0] : 1; A[b + 13] = t ? t[1] : 1; A[b + 14] = t ? t[2] : 1; A[b + 15] = o.win ? o.win - z0 - this.oy : o.under || 0;
     if (o.xray) {
       if (this.nXr * FL >= this.xr.length) this.xr = this._grow(this.xr, this.ibXr);
       const X = this.xr, xb = this.nXr++ * FL;

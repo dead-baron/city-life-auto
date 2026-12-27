@@ -97,13 +97,17 @@ const TAIL_ROOM = { longcat: 14, fox: 9, paddle: 8, otter: 8, squirrel: 3, cat: 
 // A great white (server/systems/sharks.js) seen from above as it swims: its long dark shape just under the water, the
 // dorsal fin standing out of it and the top of the tail beating side to side (phase); biting, the head up out of the
 // water, the jaws wide; dead, rolled belly up. +x is its nose, as every animal's.
+// 'under' (the owner, 11-13: "sharks swim under and breach to attack"): gone down - the shape alone, no fin; 'breach':
+// up out of the water at a slant from behind the shoulders, jaws open, white water where it leaves the sea (phase < 0.5
+// at the top of it, then dropping back).
 function sharkModel(pose, phase) {
   // (11-25, the owner: "The shark could use another pass on it let's try to make it look better" - it swam as a dark
   // torpedo with a stub of a tail. Now a shark's own shape from above: a pointed snout, widest at the shoulders, a long
   // taper to a narrow tail stock; broad swept pectoral fins, small pelvic fins; its back a tone lighter where it lies
   // just under the surface; the dorsal fin tall, a small second one near the tail; the tail's upper lobe a tall
   // swept blade.)
-  const O = 10, L = 132, W = 58, H = 26, cy = W / 2, m = new Vox(L, W, H);
+  const breach = pose === 'breach', under = pose === 'under';
+  const O = 10, L = 132, W = 58, H = breach ? 72 : 26, cy = W / 2, m = new Vox(L, W, H);
   const dark = m.mat({ ramp: ramp('#2a4250', 5, 2), k: 1 }), mid = m.mat({ ramp: ramp('#44606f', 5, 2), k: 2 }), back = m.mat({ ramp: ramp('#5c6a74', 6, 3), k: 3 }), belly = m.mat({ ramp: ramp('#dcdcd6', 6, 3), k: 3 });
   const mouth = m.mat({ ramp: ramp('#8a2a2a', 5, 2), k: 2 }), teeth = m.mat({ ramp: ramp('#f4f2ea', 4, 2), k: 1 }), eye = m.mat({ ramp: ramp('#101418', 3, 1), k: 1 });
   const sway = Math.sin((phase + 0.25) * Math.PI * 2) * 4;   // (two swim frames: the tail one side, then the other)
@@ -115,54 +119,91 @@ function sharkModel(pose, phase) {
     for (const sd of [-1, 1]) for (let k = 0; k < 12; k++) m.box(O + 62 - k * 0.6, cy + sd * (11 + k), 1, O + 73 - k * 1.3, cy + sd * (12 + k), 3, back);   // (the pectorals out flat)
     m.smooth = 1; patchHidden(m); return m;
   }
-  const bite = pose === 'bite';
+  const bite = pose === 'bite' || breach;
+  // (the breach: how high the body's underside is over the water at x - it leaves the sea behind the shoulders)
+  const BX = O + 40, lift = (x) => (breach ? Math.max(0, x - BX) * (phase < 0.5 ? 0.62 : 0.4) : 0);
   // the shape under the water: the body (the tail end swinging), its back a tone lighter along the middle
   for (let x = O + 6; x < O + 104; x++) {
     const u = (x - O - 6) / 98, hw = half(u), off = u < 0.35 ? sway * (1 - u / 0.35) : 0;
     if (bite && u > 0.86) continue;   // (the snout's tip is up out of the water; the body runs on under the raised head)
+    if (breach && x >= BX) {   // (out of the water: round, grey over white, rising to the head)
+      if (x >= O + 64) continue;
+      const z0 = lift(x), th = hw * 0.62;
+      for (let y = -Math.ceil(hw); y <= hw; y++) { const v = y / hw; if (v < -1 || v > 1) continue; const e = Math.sqrt(1 - v * v) * th; m.box(x, cy + y, z0 + th - e, x + 1, cy + y + 1, z0 + th + e * 0.2, belly); m.box(x, cy + y, z0 + th + e * 0.2, x + 1, cy + y + 1, z0 + th + e, back); }
+      continue;
+    }
     m.box(x, cy + off - hw, 0, x + 1, cy + off + hw, 2, dark);
-    if (u > 0.14 && u < 0.93 && hw > 4) m.box(x, cy + off - hw * 0.5, 2, x + 1, cy + off + hw * 0.5, 2.7, mid);
+    if (!under && u > 0.14 && u < 0.93 && hw > 4) m.box(x, cy + off - hw * 0.5, 2, x + 1, cy + off + hw * 0.5, 2.7, mid);
+  }
+  if (breach) {   // (white water where it comes out, thrown wider at the top of the leap)
+    const foam = m.mat({ ramp: ramp('#eef6f8', 4, 1), k: 1 }), r = phase < 0.5 ? 17 : 21;
+    for (let k = 0; k < 40; k++) { const a = k * 2.4, d = r * (0.55 + hash(k, 7, 3) * 0.45), fx = BX + 2 + Math.cos(a) * d * 0.8, fy = cy + Math.sin(a) * d; m.box(fx, fy, 0, fx + 2, fy + 2, 1 + hash(k, 3, 9) * (phase < 0.5 ? 7 : 4), foam); }
   }
   // the pectoral fins: broad at the root, swept back to a point; the small pelvic fins further back
   for (const sd of [-1, 1]) {
-    for (let k = 0; k < 15; k++) m.box(O + 63 - k * 0.6, cy + sd * (12 + k) - 0.5, 0, O + 75 - k * 1.3, cy + sd * (12 + k) + 0.5, 2, dark);
+    for (let k = 0; k < 15; k++) { const z = lift(O + 69 - k) + (breach ? 3 - k * 0.5 : 0); m.box(O + 63 - k * 0.6, cy + sd * (12 + k) - 0.5, Math.max(0, z), O + 75 - k * 1.3, cy + sd * (12 + k) + 0.5, Math.max(0, z) + 2, breach ? back : dark); }
     for (let k = 0; k < 5; k++) m.box(O + 32 - k * 0.5, cy + sd * (7 + k) - 0.5, 0, O + 38 - k * 1.1, cy + sd * (7 + k) + 0.5, 1.5, dark);
   }
   // the tail under the water: its lower lobe trailing
   for (let k = 0; k < 9; k++) m.box(O + 5 - k * 0.7, cy + sway - 1.5, 0, O + 8 - k * 0.5, cy + sway + 1.5, 1, dark);
+  if (under) { m.smooth = 1; patchHidden(m); return m; }   // (down deep: its shape and its fins', nothing through the surface)
   // the dorsal fin: a tall swept-back triangle out of the water, a little ahead of the middle; a small second one aft
-  for (let z = 2; z < 20; z++) { const t = (z - 2) / 18, x0 = O + 58 - t * 9, x1 = O + 58 + (1 - t) * 17 - t * 6; m.box(x0, cy - 1, z, Math.max(x0 + 1, x1), cy + 1, z + 1, z > 17 ? dark : back); }
-  for (let z = 2; z < 6; z++) { const t = (z - 2) / 4; m.box(O + 26 - t * 3, cy + sway * 0.3 - 0.7, z, O + 31 - t * 4, cy + sway * 0.3 + 0.7, z + 1, back); }
+  const dz = breach ? lift(O + 58) + 12 : 0;   // (on the breach: standing on its risen back)
+  for (let z = 2; z < 20; z++) { const t = (z - 2) / 18, x0 = O + 58 - t * 9, x1 = O + 58 + (1 - t) * 17 - t * 6; m.box(x0, cy - 1, z + dz, Math.max(x0 + 1, x1), cy + 1, z + 1 + dz, z > 17 ? dark : back); }
+  if (!breach) for (let z = 2; z < 6; z++) { const t = (z - 2) / 4; m.box(O + 26 - t * 3, cy + sway * 0.3 - 0.7, z, O + 31 - t * 4, cy + sway * 0.3 + 0.7, z + 1, back); }   // (breaching: its tail end is down under)
   // the top of the tail: its upper lobe a tall blade swept back, beating side to side, out of the water
-  for (let z = 1; z < 17; z++) { const t = (z - 1) / 16; m.box(O + 5 - t * 11, cy + sway * 1.4 - 1, z, O + 10 - t * 9 + (1 - t) * 1.5, cy + sway * 1.4 + 1, z + 1, z > 14 ? dark : back); }
+  if (!breach) for (let z = 1; z < 17; z++) { const t = (z - 1) / 16; m.box(O + 5 - t * 11, cy + sway * 1.4 - 1, z, O + 10 - t * 9 + (1 - t) * 1.5, cy + sway * 1.4 + 1, z + 1, z > 14 ? dark : back); }
   if (bite) {
-    // the head up out of the water at the bite (redrawn 11-25, the owner: "when it opens it mouth to attack part of its
-    // head disappear and looks off" - the head was a flat slab over a gap in the body): a cone of a snout, rounded
-    // across, grey above and white under; the lower jaw dropped, the mouth red between them, teeth along both jaws'
-    // edges, the black eye, the gill slits behind it. The body under the water runs on beneath it (above).
-    const HX0 = O + 64, HX1 = O + 113;
+    // The head, jaws open (11-25, the owner: "part of its head disappear and looks off"; 12-23, of the breach: "the
+    // mouth is pretty weird. It needs a better shark mouth" - it was a red slot the length of the head, hinged at the
+    // gills). The snout a blunt cone over the mouth, grey above, white under; the mouth's corner under the eye; the
+    // lower jaw short, dropped away from it; inside red, dark at the back; a line of gum along each jaw's rim and the
+    // teeth on it, single white points, round the front too; the black eye; the gill slits behind.
+    const HX0 = O + 64, HX1 = O + 113, MH = 0.4, JT = 0.8, GAP = breach ? 15 : 10;   // (along the head, gills 0 to nose 1: the mouth's corner, the lower jaw's tip; how far the jaws part at that tip)
+    const gum = m.mat({ ramp: ramp('#d8727c', 4, 2), k: 2 }), maw = m.mat({ ramp: ramp('#8a1c26', 4, 1), k: 1 }), gullet = m.mat({ ramp: ramp('#3c0e14', 4, 1), k: 1 });
+    const teeth = new Map(), tooth = (key) => { if (!teeth.has(key)) teeth.set(key, m.mat({ ramp: ramp('#fbf8ee', 3, 1), k: 1, feat: 1, flat: 2, as: maw, name: 'tooth' })); return teeth.get(key); };
+    const eyes = [-1, 1].map((sd) => m.mat({ ramp: ramp('#0c1014', 3, 1), k: 1, feat: 1, flat: 0, as: back, name: sd < 0 ? 'eyeL' : 'eyeR', side: sd, min: 1 }));
     for (let x = HX0; x < HX1; x++) {
-      const u = (x - HX0) / (HX1 - HX0), hw = 12.5 * (1 - Math.pow(u, 2.4) * 0.82), rise = 2 + u * 9, th = 6 - u * 3.2;
+      const u = (x - HX0) / (HX1 - HX0), lz = lift(x), hw = 12.5 * (1 - Math.pow(u, 2.4) * 0.82), k = Math.max(0, Math.min(1, (u - MH) / (JT - MH)));
+      const ye = Math.round(hw * 0.84), tx = (x - HX0) >> 2;   // (the teeth: the row they stand in, two px each and two apart)
       for (let y = -Math.ceil(hw); y <= hw; y++) {
         const v = y / hw; if (v < -1 || v > 1) continue;
-        const zt = rise + 8 - v * v * 3.2, zu = zt - th * (1 - v * v * 0.35);      // (the upper jaw's top and its underside)
-        m.box(x, cy + y, Math.max(2, zu), x + 1, cy + y + 1, zt, Math.abs(v) > 0.86 && u > 0.1 ? belly : back);
-        if (u < 0.84) {
-          const zl = 2.2 + u * 1.2 - v * v * 1.2;                                  // (the lower jaw, white, shorter than the snout)
-          m.box(x, cy + y, 0, x + 1, cy + y + 1, zl, belly);
-          if (u > 0.1 && Math.abs(v) < 0.82 && zu > zl + 0.6) m.box(x, cy + y, zl, x + 1, cy + y + 1, zu, mouth);
+        const dome = 1 - v * v, Y = cy + y, sd = y < 0 ? -1 : 1;
+        const zt = lz + (breach ? 11.5 + u * 6 : 5.5 + u * 9) + dome * 4.5;        // the top of the head
+        const zb = breach ? lz - 3 + v * v * 3 : 0;                               // its underside: the throat - or the water
+        if (u <= MH) {   // behind the mouth's corner: one piece, grey over white
+          const zs = zb + (zt - zb) * 0.4;
+          m.box(x, Y, zb, x + 1, Y + 1, zs, belly); m.box(x, Y, zs, x + 1, Y + 1, zt, back);
+          continue;
+        }
+        const zu = zt - (9 - u * 6) * (0.5 + dome * 0.5), edge = Math.abs(v) > 0.74, rim = Math.abs(v) > 0.84;   // (the upper jaw's underside; the jaws' sides, and their very rim - where the gum shows)
+        // the upper jaw and the snout: the gum (inside, the palate), a white lip, grey over it
+        m.box(x, Y, zu, x + 1, Y + 1, Math.min(zt, zu + 1.3), rim ? gum : edge || u > 0.9 ? belly : maw);
+        if (edge || u > 0.86) m.box(x, Y, zu + 1.3, x + 1, Y + 1, Math.min(zt, zu + 3.3), belly);
+        m.box(x, Y, zu + (edge || u > 0.86 ? 3.3 : 1.3), x + 1, Y + 1, zt, back);
+        if (u > JT || Math.abs(v) > 0.94) continue;
+        // the lower jaw: its top drops away from the corner, a wedge thinning to its tip; white, the gum along its rim
+        const zjt = zu - k * GAP, zjb = Math.min(zjt - 1, zb + k * Math.max(0, zu - GAP - 3.5 - zb));
+        m.box(x, Y, zjb, x + 1, Y + 1, zjt - 1.2, belly);
+        m.box(x, Y, Math.max(zjb, zjt - 1.2), x + 1, Y + 1, zjt, rim ? gum : edge ? belly : maw);
+        if (!edge && zu - zjt > 0.5) m.box(x, Y, zjt, x + 1, Y + 1, zu, k < 0.42 ? gullet : maw);     // (inside, behind the teeth: red, dark toward the throat)
+        // the teeth along the sides - the upper ones hanging, the lower ones standing, out of step
+        if (Math.abs(y) === ye && k * GAP > 4.5) {
+          if ((x - HX0) % 4 < 2 && u < 0.84) m.box(x, Y, zu - 3, x + 1, Y + 1, zu, tooth(`u${sd}${tx}`));   // (not out under the thin of the snout: a feature is seen through 2 px - a tooth would show on its top from behind)
+          if ((x - HX0 + 2) % 4 < 2 && u < JT - 0.02) m.box(x, Y, zjt, x + 1, Y + 1, zjt + 2.6, tooth(`l${sd}${(x - HX0 + 2) >> 2}`));
         }
       }
-      // teeth: a row along each jaw's edge, every other px, longer at the front
-      if (u > 0.16 && u < 0.97 && (x & 1)) for (const sd of [-1, 1]) {
-        const yy = cy + sd * hw * 0.84, zt = rise + 8 - 0.7 * 3.2, zu = zt - th * 0.83;
-        m.box(x, yy - 0.5, zu - 1.6 - u, x + 1, yy + 0.5, zu, teeth);
-        if (u < 0.82) m.box(x, yy - 0.5, 2 + u * 1.2, x + 1, yy + 0.5, 3.4 + u * 1.6, teeth);
-      }
+      // the teeth round the front: across the lower jaw's tip, and under the snout where the upper jaw's arc is
+      const front = (z0, z1, tag, wide = 1) => { for (let y = -ye + 1; y < ye; y++) if (((y + 64) % 4) < 2 && Math.abs(y) <= ye * wide) m.box(x, cy + y, z0(y), x + 1, cy + y + 1, z1(y), tooth(`${tag}${(y + 64) >> 2}`)); };
+      const zuAt = (y) => { const dm = 1 - (y / hw) * (y / hw); return lz + (breach ? 11.5 + u * 6 : 5.5 + u * 9) + dm * 4.5 - (9 - u * 6) * (0.5 + dm * 0.5); };
+      if (u > JT - 0.045 && u <= JT) front((y) => zuAt(y) - k * GAP, (y) => zuAt(y) - k * GAP + 2.6, 'fl');
+      if (u > 0.84 && u <= 0.885) front((y) => zuAt(y) - 3, zuAt, 'fu', 0.62);
     }
+    // the eye: over the mouth, a little ahead of its corner; the gill slits behind
     for (const sd of [-1, 1]) {
-      m.box(O + 86, cy + sd * 10 - 0.6, 11.2, O + 88, cy + sd * 10 + 0.6, 12.8, eye);
-      for (let g = 0; g < 3; g++) m.box(O + 69 + g * 3, cy + sd * 12.2 - 0.3, 5.5, O + 70 + g * 3, cy + sd * 12.2 + 0.3, 9.5, dark);   // (gill slits)
+      const ex = O + 64 + Math.round(49 * 0.56), eu = 0.56, ehw = 12.5 * (1 - Math.pow(eu, 2.4) * 0.82), ey = cy + sd * Math.round(ehw * 0.92), ez = lift(ex) + (breach ? 11.5 + eu * 6 : 5.5 + eu * 9) + 0.15 * 4.5 - 2.2;
+      m.box(ex, ey - (sd < 0 ? 0 : 1), ez - 2, ex + 2, ey + (sd < 0 ? 1 : 0), ez, eyes[sd < 0 ? 0 : 1]);
+      for (let g = 0; g < 3; g++) { const gx = O + 67 + g * 3, z0 = (breach ? lift(gx) - 3 : 0) + 6; m.box(gx, cy + sd * 12.2 - 0.3, z0, gx + 1, cy + sd * 12.2 + 0.3, z0 + 6, dark); }
     }
   }
   m.smooth = 1;
@@ -172,7 +213,7 @@ function sharkModel(pose, phase) {
 
 export function animalModel(kind, o = {}) {
   const [baseKind, variant] = String(kind).split(':');
-  if (baseKind === 'shark') { const p0 = o.pose || 'stand'; return sharkModel(p0 === 'dead' ? 'dead' : p0 === 'bite' || p0 === 'swipe' || p0 === 'attack' ? 'bite' : 'swim', o.phase || 0); }
+  if (baseKind === 'shark') { const p0 = o.pose || 'stand'; return sharkModel(p0 === 'dead' ? 'dead' : p0 === 'bite' || p0 === 'swipe' || p0 === 'attack' ? 'bite' : p0 === 'pounce' ? 'breach' : p0 === 'dive' ? 'under' : 'swim', o.phase || 0); }
   let A = ANIMALS[baseKind] || ANIMALS.golden;
   if (variant === 'y') A = youngOf(A, baseKind);
   else if (variant === 'L') A = legendOf(A);

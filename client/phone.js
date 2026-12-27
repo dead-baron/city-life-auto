@@ -66,9 +66,9 @@ export const ICON = {
 };
 // the apps, in the grid's order: [screen, name] (UI-10, UIC-04: the Guide last - the in-game wiki: client/guide.js; Report
 // bug before it, the form to the team: client/bugreport.js)
-const APPS = [['next', "What's next"], ['jobs', 'Jobs'], ['places', 'Places'], ['transit', 'Transit'], ['feed', 'City feed'], ['bounties', 'Bounties'], ['homes', 'Homes'], ['skills', 'Skills'], ['crew', 'Crew'], ['msgs', 'Messages'], ['radio', 'Radio'], ['log', 'Log'], ['camera', 'Camera'], ['fishlog', 'Fish log'], ['bug', 'Report bug'], ['guide', 'Guide']];
+const APPS = [['next', "What's next"], ['jobs', 'Jobs'], ['places', 'Places'], ['transit', 'Transit'], ['feed', 'City feed'], ['bounties', 'Bounties'], ['homes', 'Homes'], ['quick', 'Quick Play'], ['skills', 'Skills'], ['crew', 'Crew'], ['msgs', 'Messages'], ['radio', 'Radio'], ['log', 'Log'], ['camera', 'Camera'], ['fishlog', 'Fish log'], ['bug', 'Report bug'], ['guide', 'Guide']];
 // their pixel icons (client/touchicons.js, the icon sheet's phone apps), a place group's, a skill's
-const APP_PIX = { next: 'star', jobs: 'jobs', places: 'places', transit: 'transit', feed: 'feed', bounties: 'bounties', homes: 'homes', skills: 'skills', crew: 'crew', msgs: 'chat', radio: 'radioapp', log: 'log', camera: 'camera', fishlog: 'fish', guide: 'guide', bug: 'bug' };
+const APP_PIX = { next: 'star', jobs: 'jobs', places: 'places', transit: 'transit', feed: 'feed', bounties: 'bounties', homes: 'homes', quick: 'arcade', skills: 'skills', crew: 'crew', msgs: 'chat', radio: 'radioapp', log: 'log', camera: 'camera', fishlog: 'fish', guide: 'guide', bug: 'bug' };
 const GROUP_PIX = { emergency: 'hospital', money: 'bank', shops: 'shop', out: 'food', baths: 'bathhouse', sell: 'sell', cars: 'car', work: 'legal', gang: 'gang' };
 const SKILL_PIX = { strength: 'hit', stamina: 'sprint', swimming: 'swim', driving: 'car', shooting: 'aim', constitution: 'heart' };
 const JOB_FILTERS = [['all', 'All'], ['driving', 'Driving'], ['delivery', 'Delivery'], ['service', 'Service']];
@@ -234,7 +234,8 @@ export function createPhone(ctx) {
   }
   function wire(el) {
     for (const b of el.querySelectorAll('[data-go="camera"]')) b.onclick = () => ctx.cine();   // (the Camera: the cinematic mode - client/director.js)
-    for (const b of el.querySelectorAll('[data-go]:not([data-go="camera"])')) b.onclick = () => { screen = b.dataset.go; if (screen === 'jobs') ctx.send({ t: 'phone', a: 'board' }); if (screen === 'feed') { feed = null; ctx.send({ t: 'phone', a: 'feed' }); } if (screen === 'skills') ctx.send({ t: 'phone', a: 'skills' }); if (screen === 'fishlog') { fishData = null; ctx.send({ t: 'phone', a: 'fishlog' }); } if (screen === 'crew') ctx.send({ t: 'phone', a: 'crew' }); if (screen === 'bounties') ctx.send({ t: 'phone', a: 'bounties' }); if (screen === 'transit') ctx.send({ t: 'phone', a: 'transit' }); if (screen === 'homes') { homes = null; ctx.send({ t: 'phone', a: 'homes' }); } if (screen === 'guide') guideOpened(); if (screen === 'next') nextOpened(); if (screen === 'bug' && BR) BR.reset(); render(); };
+    for (const b of el.querySelectorAll('[data-go="quick"]')) b.onclick = () => { ctx.send({ t: 'phone', a: 'quick' }); ctx.close(); };   // (Quick Play: the server's own menu - quickplay.js)
+    for (const b of el.querySelectorAll('[data-go]:not([data-go="camera"]):not([data-go="quick"])')) b.onclick = () => { screen = b.dataset.go; if (screen === 'jobs') ctx.send({ t: 'phone', a: 'board' }); if (screen === 'feed') { feed = null; ctx.send({ t: 'phone', a: 'feed' }); } if (screen === 'skills') ctx.send({ t: 'phone', a: 'skills' }); if (screen === 'fishlog') { fishData = null; ctx.send({ t: 'phone', a: 'fishlog' }); } if (screen === 'crew') ctx.send({ t: 'phone', a: 'crew' }); if (screen === 'bounties') ctx.send({ t: 'phone', a: 'bounties' }); if (screen === 'transit') ctx.send({ t: 'phone', a: 'transit' }); if (screen === 'homes') { homes = null; ctx.send({ t: 'phone', a: 'homes' }); } if (screen === 'guide') guideOpened(); if (screen === 'next') nextOpened(); if (screen === 'bug' && BR) BR.reset(); render(); };
     for (const b of el.querySelectorAll('[data-stop]')) b.onclick = () => {
       const [l, k] = b.dataset.stop.split(':').map(Number);
       const L = transit && transit.lines.find((q) => q.id === l), st = L && L.stops[k];

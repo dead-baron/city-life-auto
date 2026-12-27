@@ -18,3 +18,11 @@ export function fitScreen(cv, g, W, H, pixel = false) {
   g.imageSmoothingEnabled = !pixel;
   return k;
 }
+// A screen that is not the cabinets' shape (12-24: VR DUEL's 320 x 224 was shown in the cabinets' 256 : 224 box - squeezed
+// to four fifths of its width; found building the deathmatch's 480-wide arena): the canvas takes the game's own shape,
+// as wide as the window lets it be. shapeScreen(cv, W, H) when the game starts, shapeScreen(cv) when it stops - the
+// stylesheet's cabinet again (style.css #arc-cv).
+export function shapeScreen(cv, W = 0, H = 0) {
+  cv.style.aspectRatio = W ? `${W} / ${H}` : '';
+  cv.style.width = W ? `min(96vw, calc((92vh - 60px) * ${W} / ${H}))` : '';
+}
