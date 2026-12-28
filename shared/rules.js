@@ -4,11 +4,10 @@
 // tweaking a rule doesn't throw away the chunks every browser has baked.
 
 // Police force
-export const ENFORCER_MIN_SAMARITAN = 25;     // Samaritan points needed for a badge (plus zero felonies)
+export const ENFORCER_MIN_SAMARITAN = 25;     // Samaritan points needed for a badge (plus a record cleared: POLICE_RECORD)
 export const HUNTER_MIN_SAMARITAN = 10;       // bounty hunter license
 export const MISCONDUCT_GRACE = 3;            // forgiven offences while on duty
-export const MISCONDUCT_RESET_MS = 10 * 60 * 1000; // each offence is forgotten after this long
-export const FIRED_LOCKOUT_MS = 10 * 60 * 1000;    // fired officers can't re-apply for this long
+export const MISCONDUCT_RESET_MS = 10 * 60 * 1000; // each offence is forgotten after this long (one more than the grace ends the shift: POLICE_RECORD)
 export const MISCONDUCT_WEIGHT = { murder: 2, copMurder: 3, vehKill: 2 };
 export const SERVICE_AMMO = 75;               // service pistol rounds issued / restocked at the armory
 export const SERVICE_MAG = 15;
@@ -22,8 +21,8 @@ export const SUBDUE_S = 6;                    // a floored suspect stays down th
 // ranks (Officer 0 .. Chief of Police 800) are the first ranks here at the same points (careers.js LEGACY_POLICE): nobody
 // drops. Each rank's unlocks: { k, v?, name, soon? } - k the key the game asks (careers.js hasUnlock / unlockValue: the
 // highest v at or under your rank), soon: listed as coming in the app, not built yet. contact: who calls at a rank-up
-// (early: below lateFrom; late from it). The tension: a cop who commits a crime loses crimeLoss x its heat of police XP
-// (dutyLoss on duty); a wanted record of lockStars+ stars (the peak-wanted memory) younger than lockMin locks police duty.
+// (early: below lateFrom; late from it). The tension: a crime on duty costs dutyLoss x its heat of police XP (off duty
+// none: the owner, 12-27); what stands between a crime and the badge is the record and the waits - POLICE_RECORD.
 export const CAREERS = {
   crime: { name: 'Crime', icon: 'rob', contact: ['Rosa Vance', '"Deacon" Marsh'], lateFrom: 4, fencePer: 0.01, ranks: [
     { name: 'Corner Kid', xp: 0 },
@@ -35,7 +34,7 @@ export const CAREERS = {
     { name: 'Underboss', xp: 2500, unlock: [{ k: 'hideout', name: 'A hideout: a stash, and somewhere to lie low' }, { k: 'armor', v: 3, name: 'Black-market armor: a heavy plate carrier' }] },
     { name: 'Kingpin', xp: 4000, unlock: [{ k: 'kingpin', name: 'The Kingpin title over your name' }] },
   ] },
-  police: { name: 'Police', icon: 'siren', contact: ['Sgt. Dana Okafor', 'Captain Luis Reyes'], lateFrom: 4, samPer: 1, dispatchXp: 8, crimeLoss: 0.25, dutyLoss: 0.5, lockStars: 3, lockMin: 60, ranks: [
+  police: { name: 'Police', icon: 'siren', contact: ['Sgt. Dana Okafor', 'Captain Luis Reyes'], lateFrom: 4, samPer: 1, dispatchXp: 8, dutyLoss: 0.5, ranks: [
     { name: 'Recruit', xp: 0, unlock: [{ k: 'pool', name: 'Cruisers, motorcycles and patrol boats' }] },
     { name: 'Officer', xp: 40, unlock: [{ k: 'dispatch', name: 'Dispatch priority: reports stay on your map longer' }] },
     { name: 'Corporal', xp: 120, unlock: [{ k: 'k9', name: 'A K9 partner: a police dog in your cruiser' }] },
@@ -57,6 +56,31 @@ export const CAREERS = {
   ] },
 };
 export const CAREER_KEYS = ['crime', 'police', 'business'];
+// Police and crime, back and forth (the owner, 12-27 12:03: players "flex how they want to play" and keep "the ranks and
+// progression and benefits" of every path - but "shouldnt be able to jump back and forth between cops and criminal
+// instantly ... so they cant be part of a criminal heist but then switch over to police with the intel"; his word for
+// the five rules, 14:25: "The police changed make sense let's go for it."). server/systems/careers.js, the police record.
+// The numbers are Claude's first ones: his to tune.
+//   the record    every crime the law pins on you adds to it by its heat: a point for every heatPer of heat (a stolen
+//                 car a little over 1, a murder nearly 6, a bank heist 20 and up - `light` points are three stars'
+//                 heat, where the old rule locked duty); killing another player killPts more, seen or not;
+//                 never more than `most`. The points say how heavy it is, not what it costs.
+//   light / heavy under `light` points with no felony on file it fades by itself, fadePerMin a minute; a heavy one
+//                 stays until it is cleared at a police station's desk (or paid at a courthouse)
+//   clearing it   costs what paying off the felonies always did (the owner, 12-27 17:22: "the same amount as just paying
+//                 off the felony ... I want more to encourage people to be police"): FELONY_FINE a felony on file,
+//                 FELONY_FINE_MOST of them at the most, and one felony's fine for a record with none. Paid, it is
+//                 filed payMin minutes later - or a bribe at the station, `bribe` times the price, cleared on the
+//                 spot. Each clearing in the last repeatDays days makes the next `repeat` dearer, up to repeatMost
+//                 times the price. (An ad instead, when the game has them: economy.js AD HOOK.)
+//   the waits     money skips neither: crimeMin minutes after your last crime before the badge; offMin minutes after
+//                 the badge comes off before a heist (setting a drill, clearing one, a contract, a cut of the drawers)
+//   your own crew for crewMin minutes after a heist an officer gets nothing for arresting anyone who was on it with them
+// A crime on duty past the forgiven slips (MISCONDUCT_GRACE) ends the shift: the badge comes off, the crime goes on the
+// record and the wait starts. (This took the place of three rules: a 3-star record locking duty for an hour, a fired
+// officer's ten minutes, and "zero felonies" at the desk.)
+export const POLICE_RECORD = { heatPer: 8, killPts: 40, most: 100, light: 20, fadePerMin: 1,
+  bribe: 2, payMin: 10, repeat: 0.25, repeatDays: 7, repeatMost: 3, crimeMin: 20, offMin: 20, crewMin: 60 };
 // police vehicles by rank (careers.js vehicleRank): an officer on duty below the rank can't take one (anyone else stealing
 // it is the crime it always was)
 export const POLICE_VEHICLE_RANK = { swat: 3, policeheli: 6 };

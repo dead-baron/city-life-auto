@@ -10,6 +10,7 @@ const RAMP = [   // light, body, shade, outline
   ['#ffd0a0', '#d0823f', '#8a4a1c', '#2a1408'],   // Skilled: bronze
   ['#ffffff', '#cfd8e3', '#8590a0', '#151a22'],   // Expert: silver
   ['#ffffff', '#e9eef6', '#aab4c6', '#1a1c2a'],   // Master: platinum (its colours are laid over it in title)
+  ['#ffe795', '#f4b929', '#c47f12', '#2a1600'],   // gold: the top of a career's ladder, a season's plate (np.st 3 without np.m)
 ];
 const made = new Map();
 export function sprite(s, st) {
@@ -70,19 +71,45 @@ function twinkle(g, x, y, u, a) {
   g.fillRect(x - u / 2 - l, y - u / 4, l, u / 2); g.fillRect(x + u / 2, y - u / 4, l, u / 2);
   g.fillRect(x - u / 4, y - u / 2 - l, u / 2, l); g.fillRect(x - u / 4, y + u / 2, u / 2, l);
 }
+// A Master title's words in the foil too (the owner, 12-27 14:25, of the sheet: "Let's go with the iridescent title text
+// that looks awesome. Maybe a slightly darker outline if readability is an issue"): the plate's text drawn again, exactly
+// over the page's gold words, in the symbol's five colours each mixed 45% toward white, on the slant and drifting at the
+// foil's own pace; a dark edge all round it so it reads over sand and snow (a guest's: a dimmer shade and no edge, as
+// their name is). The page's font, baseline and fill are those of its own words when it calls (client/main.js).
+const mix = (k) => FOIL.map((c) => `rgb(${c.split(',').map((v) => Math.round((+v * 0.55 + 255 * 0.45) * k)).join(',')})`);
+const WORDS = mix(1), WORDS_DIM = mix(0.72);
+function words(g, np, x, y, z, now) {
+  const t = np.t.toUpperCase(), w = g.measureText(t).width, o = -(((now * 0.14) % 1) * w), al = g.textAlign, by = y + 4 / z;
+  const guest = g.fillStyle !== '#ffcc33', C = guest ? WORDS_DIM : WORDS;   // (the page dims a guest's gold: its fill tells)
+  const gr = g.createLinearGradient(x + o, by - 6 / z, x + o + w * 2, by);
+  for (let i = 0; i <= 10; i++) gr.addColorStop(i / 10, C[i % 5]);
+  g.textAlign = 'left';
+  if (!guest) { const lw = g.lineWidth, ss = g.strokeStyle; g.lineJoin = 'round'; g.lineWidth = 2.5 / z; g.strokeStyle = 'rgba(8,10,24,.95)'; g.strokeText(t, x, by); g.lineWidth = lw; g.strokeStyle = ss; }
+  g.fillStyle = gr; g.fillText(t, x, by);
+  g.textAlign = al;
+}
 // g: the world's canvas; (x, y): the plate text's left edge and its middle; z: the zoom; now: seconds
 export function title(g, np, x, y, z, now) {
   const st = np.st | 0, sz = 21 / z, cx = x - sz / 2 - 3 / z;
-  if (st >= 3) {   // a soft halo that leans through the foil's colours, never bright
+  if (np.m && np.t) words(g, np, x, y, z, now);   // (np.m: a title held at Master - never a career's rank or a season's plate, which share its metal)
+  // (the foil is a Master title's alone - np.m; a Captain's or a Chief's shield and a season's plate are gold, as the owner
+  // was told: "steel to gold". From a280cbdc to here they were drawn in the foil too: found by the review of 12-27)
+  const mst = !!np.m, gold = st >= 3 && !mst;
+  if (gold) {
+    const r = sz * 0.95, glow = g.createRadialGradient(cx, y, 0, cx, y, r);
+    glow.addColorStop(0, `rgba(255,205,70,${0.26 + 0.1 * Math.sin(now * 3.1)})`); glow.addColorStop(1, 'rgba(255,205,70,0)');
+    g.fillStyle = glow; g.fillRect(cx - r, y - r, r * 2, r * 2);
+  }
+  if (mst) {   // a soft halo that leans through the foil's colours, never bright
     const hue = 200 + 70 * Math.sin(now * 0.5), r = sz * 0.95, glow = g.createRadialGradient(cx, y, 0, cx, y, r);
     glow.addColorStop(0, `hsla(${hue},95%,86%,${0.2 + 0.05 * Math.sin(now * 2.2)})`); glow.addColorStop(1, `hsla(${hue},95%,86%,0)`);
     g.fillStyle = glow; g.fillRect(cx - r, y - r, r * 2, r * 2);
   }
   const sm = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = false;
-  g.drawImage(st >= 3 ? irid(np.s, now) : sprite(np.s, st), cx - sz / 2, y - sz / 2, sz, sz);
+  g.drawImage(mst ? irid(np.s, now) : sprite(np.s, gold ? 4 : st), cx - sz / 2, y - sz / 2, sz, sz);
   g.imageSmoothingEnabled = sm;
-  if (st >= 3) {   // two twinkles at its corners, one after the other, most of the time neither
+  if (mst) {   // two twinkles at its corners, one after the other, most of the time neither
     const u = sz / 13, p = (now % 4.2) / 4.2, tw = (t0) => { const q = (p - t0) / 0.16; return q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0; };
     twinkle(g, cx + sz * 0.36, y - sz * 0.38, u, tw(0.1));
     twinkle(g, cx - sz * 0.4, y + sz * 0.3, u, tw(0.55));

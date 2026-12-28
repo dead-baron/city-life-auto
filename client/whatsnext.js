@@ -26,6 +26,7 @@ const CSS = `
 .wn-car .pbar{margin:4px 0 3px;height:8px}
 .wn-car small{display:block;color:var(--dim);font-size:var(--fs-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn-car small em{font-style:normal;color:var(--heat)}
+.wn-car small.rec{white-space:normal;color:var(--heat)}
 .wn-cards{display:grid;gap:8px;margin:10px 0}
 .wn-card{position:relative;padding:10px 12px;border-radius:var(--r2);background:var(--navy2);border-left:3px solid var(--gold)}
 .wn-card.goal{border-left-color:var(--money)}.wn-card.near{border-left-color:var(--info)}
@@ -72,7 +73,7 @@ function careerRow(c, main) {
   const nx = c.next ? `Next: ${esc(c.next.name)}${c.next.unlocks.length ? ' · ' + c.next.unlocks.map((u) => (u.soon ? `${esc(u.name)} <em>(coming)</em>` : esc(u.name))).join(' · ') : ''}` : 'The top of the ladder';
   return `<button class="wn-car${c.k === main ? ' main' : ''}" data-nxmain="${c.k}" aria-label="${esc(c.name)}: ${esc(c.title)}${c.k === main ? ' (your main career)' : ' - lead with it'}">`
     + `<span class="ic">${pix(C_ICON[c.k] || 'star')}</span><span class="nm"><span class="t"><b>${esc(c.title)}</b><i>${esc(c.name)}${c.k === main ? ' ★' : ''} · ${c.rank + 1}/8</i></span>`
-    + `<i class="pbar"><i style="width:${pct}%"></i></i><small>${c.hi ? `${c.xp.toLocaleString('en-US')} / ${c.hi.toLocaleString('en-US')} XP · ` : ''}${nx}</small></span></button>`;
+    + `<i class="pbar"><i style="width:${pct}%"></i></i><small>${c.hi ? `${c.xp.toLocaleString('en-US')} / ${c.hi.toLocaleString('en-US')} XP · ` : ''}${nx}</small>${c.rec ? `<small class="rec">${esc(c.rec)}</small>` : ''}</span></button>`;   // (rec: the police record and its waits - server careers.js recordLine)
 }
 function cardHtml(c, i, all) {
   // (a slot with nothing of its own takes another card - whatsnext.js pick: the second of a kind says so)

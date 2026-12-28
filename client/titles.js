@@ -65,7 +65,7 @@ function overview(D) {
   let h = '<p class="ph-hint">Tap a title to see its track.</p><div class="tl-grid">' + L.map(tile).join('');
   if (D.all) h += `<div class="tl-tile tl-all"><span></span><span><b>Master of all</b><br><small>${D.all.n} / ${D.all.of} titles mastered - something waits at the top</small></span>${bar(D.all.n, D.all.of)}</div>`;
   h += '</div>';
-  if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? TIER_C[3] : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
+  if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? 'var(--gold)' : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
   return h + '<p class="ph-hint">Crime, Police and Business keep their own ranks: the careers.</p>';
 }
 // one title: where you are, what you are on now, and the whole track

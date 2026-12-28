@@ -6,6 +6,26 @@ import { FISH, RARITY, WATER_NAME } from '../shared/fish.js';
 import { VEHICLES } from '../shared/vehicles.js';
 import '../shared/vehicles2.js';   // (the second lot of cars, 12-16: in the table before the lists below are made from it - this file loads with the debug menu, not with the page)
 import { SCENE_LIST } from '../shared/scenes/index.js';
+import { TITLES, TITLE_KEYS, TIERS } from '../shared/rules-titles.js';
+import { CAREERS } from '../shared/rules.js';
+
+// The owner's own testing tools (12-27 17:22: "make sure I have testing abilities in the debug mode personally so I can
+// test out all the titles and ranks and homes and rewards and everything"; server/devtitles.js): pick a title - it is
+// worn - then put the one worn at any tier's first rank or the top (the rewards come as a player's do), a rank up, its
+// jobs and its trial finished, and all of it back to nothing. `heads` (client/devmenu.js fillSection): a heading before
+// the item at that place in the list.
+const T_ICON = { angler: '🎣', hunter: '🦌', driver: '🚕', pilot: '✈', medic: '🚑', farmer: '🌾', treasure: '🗺', racer: '🏁', thief: '🕶', bounty: '🎯' };
+const titleItems = () => [
+  ...TITLE_KEYS.map((k) => [`${T_ICON[k] || '🏅'} ${TITLES[k].name}`, 'ttl', { op: 'pick', k }]),
+  ...TIERS.map((n, tier) => [`${n} (its first rank)`, 'ttl', { op: 'tier', tier }]),   // (never a field named t or c: those are the message's own)
+  ['👑 The top rank', 'ttl', { op: 'top' }], ['⬆ +1 rank', 'ttl', { op: 'up' }],
+  ['✅ Finish today\'s job', 'ttl', { op: 'day' }], ['✅ Finish this week\'s job', 'ttl', { op: 'week' }], ['✅ Finish the trial it is on', 'ttl', { op: 'trial' }],
+  // TITLE HOMES GO HERE (the owner, 12-27: homes as a title's rewards - being built on another branch): a button for
+  // each title's home, "🏠 Go to my <title> home (tier n)", and one to be handed the home of the tier worn. Nothing is
+  // built for them here; add the items in this place and a heading for them in `heads` below.
+  ['↺ Reset my titles (what was handed out stays)', 'ttl', { op: 'reset' }],
+];
+const POLICE_RANKS = CAREERS.police.ranks;
 
 // Every vehicle there is, beside you (the owner's notes 2: "Art dirtbikes available to spawn in the debug menu? Or other
 // vehicles we've added in like golf carts, etc."): made from shared/vehicles.js, so a new type turns up here by itself,
@@ -92,6 +112,14 @@ export const DEV_SECTIONS = [
     ['⚖ Courthouse', 'near', { k: 'courthouse' }], ['💥 Gang vs police shootout', 'shootout'], ['🚓 A staged police shootout to watch (again: over)', 'copscene'], ['🚓 ...the same at four stars (they hold fire while you stand in the line)', 'copscene', { stars: 4 }], ['🎯 Quick Play: a stand-in arena here (again: gone)', 'qparena'],
     ['💀 A test bounty on me (the golden skull)', 'bounty'], ['🎯 Licensed bounty hunter', 'hunter'], ['💀 Let me put a bounty on the nearest player', 'revenge'],
   ] },
+  { id: 'titles', title: '🏅 Titles: ranks, rewards, jobs', items: titleItems(),
+    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial', [TITLE_KEYS.length + TIERS.length + 5]: 'Start over' } },
+  { id: 'police', title: '👮 Police: rank, record, waits', items: [
+    ...POLICE_RANKS.map((r, i) => [`${i ? '🛡' : '▫'} ${r.name}${i ? ' (plate worn)' : ''}`, 'pol', { op: 'rank', r: i }]),
+    ['📄 A light record (it fades)', 'pol', { op: 'light' }], ['📕 A heavy record: 2 felonies', 'pol', { op: 'heavy' }], ['🗂 A paid record still being filed', 'pol', { op: 'file' }], ['🧽 Clear my record', 'record'],
+    ['⏩ Skip both waits (and the filing)', 'pol', { op: 'skip' }],
+    ['👮 Join the police now (record wiped)', 'cop'], ['🏛 The nearest police station\'s desk', 'near', { k: 'police' }], ['⚖ The nearest courthouse', 'near', { k: 'courthouse' }],
+  ], heads: { 0: 'My police rank', [POLICE_RANKS.length]: 'My record (the desk shows it; the phone\'s What\'s next has its line)', [POLICE_RANKS.length + 4]: 'The waits: after a crime before the badge, after the badge before a heist', [POLICE_RANKS.length + 5]: 'Go and see' } },
   ...spawnSections(),
   { id: 'veh', title: '🚗 Vehicles: cargo & places', items: [
     ['📦 Loaded flatbed (cargo)', 'cargo'], ['🔧 Garage', 'near', { k: 'garage' }],

@@ -333,12 +333,14 @@ function fillHome(body) {
 function fillSection(body, sec) {
   body.innerHTML = '';
   if (!sec) return;
-  const g = grid(body, 'dv-items');
-  for (const it of sec.items) {
+  let g = grid(body, 'dv-items');
+  sec.items.forEach((it, n) => {
     const [text, c] = it;
+    // (a heading before this item - sec.heads { place in the list: words }, client/devcats.js: the rows under it are a grid of their own)
+    if (sec.heads && sec.heads[n]) { if (!g.firstChild) g.remove(); label(body, sec.heads[n]); g = grid(body, 'dv-items'); }
     const b = button(g, text, '', () => runItem(it), `i:${sec.id}:${text}`);
     if (c === 'god') { b.id = 'dev-god'; b.classList.toggle('on', !!(S.me && S.me.god)); }
-  }
+  });
   // (the other categories, a press away: LB / RB or [ ] for the next, these for the near ones)
   const P = PAGES(), i = P.indexOf(sec.id), nav = grid(body, 'dv-nav');
   const b0 = button(nav, `◀ ${pageTitle(P[(i - 1 + P.length) % P.length])}`, 'dv-step'), b1 = button(nav, `${pageTitle(P[(i + 1) % P.length])} ▶`, 'dv-step');
