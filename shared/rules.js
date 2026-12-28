@@ -676,6 +676,47 @@ export const BOUNTY_LAPSE_DAYS = 3;               // ...and is refunded anyway i
 export const BOUNTY_SEEN_S = 30;                  // the board's "last seen" for a target is this fresh at best
 export const BOUNTY_ALIVE_SAM = 5;                // a hunter who brings the target in alive (detained) earns this many Samaritan points more
 
+// Fugitives: the board's own postings (server/systems/fugitives.js; the owner, 12-26: "NPC targets for bounty hunters").
+// The courthouse always has `posts` named fugitives out - people of the city's own, not players - so a licensed bounty
+// hunter (or an officer on duty) has work on a quiet server. A posting names them, what they are wanted for, a tier,
+// the reward, what they wear and the district they were last seen in; whoever took it and brings them in is paid by
+// the courthouse - `alive` (detained or cuffed), `dead` otherwise. All of it the owner's to tune.
+//   tiers     name; alive / dead $; w: how often a new posting is of this tier (of the weights' sum) - the Bounty
+//             Hunter XP for one brought in alive is rules-titles.js TITLE_XP.fugitive, none over a shift's cap;
+//             hp: their health against anyone else's; gun: what they carry; spotPx: how near a hunter they notice;
+//             windS: how long they run before they are winded; plan: what they do when found - run / hide / car /
+//             fight, by weight; yieldHp: with a gun on them they give up under this share of their health (1: at once)
+//   dayMost   a player's fugitive pay a day in full; what is over it pays overK of its worth (the title's XP,
+//             trials and jobs go on as ever) - the day turns with the city's goals (goals.js dayKey)
+//   Guard rail (docs/HEISTS-AND-MISSIONS-PLAN.md part 8): an hour of it is to pay at most about twice the best honest
+//   shift's hour ($2,700: rules-shifts.js). A hunt is the trip, the search and the chase - about 6 a good hour; at
+//   the mix the board comes to (never ordinary ones only: about 57 / 38 / 5 in a hundred) one brought in alive
+//   averages $1,340, so the day's ceiling is what holds the hour: $5,000 - about $5,800 in the day's first hour at
+//   six an hour (2.1 shifts), $2,000 an hour after it.
+export const FUGITIVE = {
+  posts: 3,             // out at once, for the whole server
+  replaceS: 300,        // a closed posting's place is filled this long after
+  standS: 2700,         // one nobody is hunting stands this long, then makes way for another
+  dayMost: 5000, overK: 0.25,
+  aliveSam: 5,          // Samaritan points for one brought in alive (as BOUNTY_ALIVE_SAM)
+  copPts: 15,           // police XP for an officer on duty who brings one in that they took (as a player's bounty: bounties.js)
+  tiers: [
+    { name: 'Ordinary', alive: 800, dead: 400, w: 70, hp: 1, gun: '', spotPx: 170, windS: 16, yieldHp: 1, plan: { run: 50, hide: 25, car: 15, fight: 10 } },
+    { name: 'Dangerous', alive: 1800, dead: 900, w: 24, hp: 1.25, gun: 'pistol', spotPx: 210, windS: 24, yieldHp: 0.6, plan: { fight: 40, run: 25, car: 25, hide: 10 } },
+    { name: 'Legendary', alive: 4000, dead: 2000, w: 6, hp: 1.6, gun: 'pistol', spotPx: 240, windS: 32, yieldHp: 0.45, plan: { fight: 55, car: 30, run: 15 } },
+  ],
+  guards: 2,            // a legendary one's bodyguards
+  wakePx: 1100,         // a hunter on the posting this near the last-seen spot: the fugitive is there, in the flesh
+  sleepPx: 1700, sleepS: 20,   // ...and gone again once every hunter has been this far off this long (never found: still there next time)
+  losePx: 900, loseS: 60,      // found, then every hunter this far off for this long: they got away - last seen somewhere else
+  driveLosePx: 1800, driveLoseS: 20,   // ...at the wheel of a car, this far off for this long is enough
+  seenR: 300,           // the radar's ring round the last-seen spot before they are found (px)...
+  pingR: 140,           // ...and round about where they are once they are there (as a player target's: bounties.js radar)
+  yieldPx: 150, yieldS: 0.8,   // a gun on them this near, this long: hands up (by tier: tiers.yieldHp, or winded)
+  upS: 14,              // hands stay up this long with nobody near to take them in - then they run again
+  carPx: 520,           // a parked car this near is one to run for
+};
+
 // Spray & Go paint shops
 export const PAINT_PRICE = 150;      // a new colour (no repairs)
 export const PAINT_TIME_S = 3.5;     // shutter down this long while they spray

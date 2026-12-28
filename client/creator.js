@@ -901,7 +901,7 @@ function move(dx, dy) {
 }
 function press() {
   if (!focusEl || !focusEl.isConnected) return;
-  if (focusEl.tagName === 'INPUT' && focusEl.type === 'text') { focusEl.focus(); return; }
+  if (focusEl.tagName === 'INPUT' && focusEl.type === 'text') { focusEl.focus(); focusEl.click(); return; }   // (the caret - and, for a pad, its keys: client/chat.js keysFor hears the click)
   if (focusEl.tagName === 'INPUT') return;
   focusEl.click();
 }

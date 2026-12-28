@@ -6,6 +6,10 @@
 // browser can't), under BUG_REPORT.shotKb; the build, the frame rate, the graphics preset, the input device, the screen,
 // the HUD's area name and the page's last errors (client/errors.js). The server adds who and where the player is -
 // never an email, an address or a token. Loaded the first time it opens.
+// With a pad the note is typed on the pad's keys (client/padkeys.js): the note's box is the form's first focus, the
+// pad's select on it brings them up; DONE leaves the note in the box, and the way down the form ends on Send.
+// Send and the thank-you's Done are the kit's main button (btn-1): gold with a pad's focus on them too, never the grey
+// of a focused plain button.
 // api (main.js bugApi): { grab(fn(canvases)), token(), base(), discord(), page(), back(), close(), refocus() }
 import { BUG_REPORT as R } from '../shared/rules-page.js';
 
@@ -82,8 +86,9 @@ export function render(el, api) {
 <img id="br-prev" class="br-prev" alt="The screenshot that goes with it" hidden>
 <p class="ph-hint">Sent with it: where you are, your device and browser, the game's version, its frame rate and recent errors. Never your email or password.</p>
 <p class="br-msg" id="br-msg" role="status"></p>
-<div class="br-go"><button type="button" class="btn" id="br-cancel">Cancel</button><button type="button" class="btn br-send" id="br-send">Send</button></div>
-</div>`;
+<div class="br-go"><button type="button" class="btn btn-1 br-send" id="br-send">Send</button></div>
+<div class="br-go"><button type="button" class="btn" id="br-cancel">Cancel</button></div>
+</div>`;   // (Send across the form's foot, Cancel under it: a pad walking down the form - it goes to the nearest button under the one it is on - lands on Send, never past it; side by side, Send sat to the right of every way down)
   const $ = (s) => el.querySelector(s), ta = $('#br-text');
   const count = () => { $('#br-count').textContent = `${ta.value.length} / ${R.text}`; };
   ta.oninput = () => { st.text = ta.value; count(); };
@@ -123,7 +128,7 @@ const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.on
 function thanks(el, api) {
   const d = api.discord();
   el.innerHTML = `<div class="br br-done" id="br-done"><h3>Thanks - it's on its way</h3><p class="ph-hint">Your report went to the team with a picture of the moment. We read every one.${d ? ' Follow up, or tell us more, on our Discord.' : ''}</p>
-<div class="br-go">${d ? '<button type="button" class="btn" id="br-discord">Join our Discord</button>' : ''}<button type="button" class="btn br-send" id="br-ok">Done</button></div></div>`;
+<div class="br-go"><button type="button" class="btn btn-1 br-send" id="br-ok">Done</button></div>${d ? '<div class="br-go"><button type="button" class="btn" id="br-discord">Join our Discord</button></div>' : ''}</div>`;   // (Done first: a pad's focus starts on a screen's first button, and its A should close this - it started on Join our Discord, which opens another window)
   const ok = el.querySelector('#br-ok');
   ok.onclick = () => { reset(); api.close(); };
   const dc = el.querySelector('#br-discord');

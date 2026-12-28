@@ -13,7 +13,9 @@
 // - the emotes (client/emotes.js, made here): their picker - apart from chat since 2026-11-13, the emote button by the
 //   chat button (the nav row's on a desktop), B on a keyboard, the pad's radial (hold LB) - and the pixel balloon over
 //   the head for the emotes that have one; the log says only dancing and the lasting poses ("Ann sat down")
-// - a pad: the radial's Type opens the sheet with an on-screen keyboard (padActive / pad: client/main.js launchPad)
+// - a pad: the radial's Type opens the sheet with the pad's keys in it, and the pad's select on any text field of the
+//   page - a line in Messages, the bug report's note, a name, a search box - puts the caret in it and brings the same
+//   keys up (client/padkeys.js, loaded then: keysFor; padActive / pad: client/main.js overlayPad, launchPad)
 // - Settings > Chat (settings): the channel switches, who can text me, who's muted and blocked;
 // - a name in the log or a bubble (while the sheet is up): add friend, mute, block, report (shared/chatdefs.js REPORT_WHY);
 // - friends (the owner, 11-15): requests at the top of Messages (Accept / Decline), a star and first in the list; Add
@@ -21,7 +23,7 @@
 //   block's Undo for CHAT.undoS (the server decides all of it: server/chat.js friend).
 // createChat(ctx) -> { onMessage(m), open(ch?), close(), toggle(), say(ch, text, to?), emote(e), emotes() (the picker),
 //   emotesUp, closeEmotes(), emoteApp(el, api) (the phone's Emote screen), renderApp(el, api), balloonOn(eid) (the
-//   bounty skull gives way: main.js), radial (emotes.js), padKeys(), padActive(), pad(p),
+//   bounty skull gives way: main.js), radial (emotes.js), padKeys(), padActive(), pad(p), keysFor(field),
 //   appBack(), settings(el), unread, isOpen, state, lines, contactList }
 // ctx: { send(obj), canvas, toast(text, tone), screenOf(eid) -> { x, y } | null (CSS px over the canvas), headOf(eid)
 //   (the top of the head, the same - screenOf less a head's height when not given), moreEmotes() (the phone's Emote screen),
@@ -33,8 +35,6 @@ import { glyph } from './touchicons.js';
 import { createEmotes } from './emotes.js';
 
 const LABEL = { near: 'Near', crew: 'Crew', faction: 'Faction', phone: 'Phone' };
-// a pad's on-screen keyboard (the radial's Type: padKeys) - the D-pad or the stick moves, A presses
-const KEYS = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'], ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', "'"], ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '?'], ['SHIFT', 'SPACE', 'DEL', 'SEND']];
 const SAY = ['near', 'crew', 'faction'];   // (the sheet's channels: phone messages live in the phone's Messages app)
 const OFF_LABEL = { near: 'Near - people around you, about ' + CHAT.nearM + ' m', crew: 'Crew - your crew, wherever they are', faction: 'Faction - the police on duty, or your gang', phone: 'Phone messages - kept for you while this is off' };
 // (the owner, 11-22: "there isn't an active chat box on screen so you wouldn't really know people are talking"; "I do like
@@ -113,12 +113,6 @@ span.cht-n { cursor: default; color: var(--dim); }
 .cht-keys { display: none; padding: 0 var(--s2) var(--s2); }
 .cht-sheet.pad .cht-keys { display: block; }
 .cht-sheet.pad .cht-log { max-height: 72px; }
-.cht-kr { display: flex; gap: 3px; margin-top: 3px; }
-.cht-k { flex: 1; min-width: 0; min-height: 30px; padding: 0; border: 2px solid var(--pad-line); border-radius: 0; background: var(--pad-navy); color: var(--pad-cream); font: 700 var(--fs-2) var(--pixel); }
-.cht-k.w { flex: 2.5; font-size: var(--fs-1); }
-.cht-k.on { border-color: var(--pad-gold); background: var(--pad-gold); color: var(--pad-ink); }
-.cht-sheet.caps .cht-k:not(.w) { text-transform: uppercase; }
-.cht-kh { margin: var(--s1) 0 0; color: var(--dim); font: 700 var(--fs-1) var(--pixel); text-align: center; }
 .cht-sheet.kb.tight .cht-head { display: none; }
 
 .cht-who { position: absolute; z-index: 47; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 2 * var(--s4))); max-height: calc(100% - 2 * var(--s4)); overflow-y: auto; animation: enter var(--t2) var(--ease); }
@@ -307,7 +301,7 @@ export function createChat(ctx) {
     + `<button class="cht-msgs" type="button" aria-label="Messages (the phone)">${glyph('smartphone')}<span>Messages</span><b></b></button><button class="x" type="button" aria-label="Close chat">&times;</button></div>`
     + '<div class="cht-log" aria-live="polite"></div><div class="cht-chips q-row"></div>'
     + `<form class="cht-row" autocomplete="off"><input class="field cht-in" type="text" maxlength="${CHAT.maxLen}" enterkeyhint="send" autocapitalize="sentences" spellcheck="true" aria-label="Your message"><button class="btn btn-1" type="submit">SEND</button></form>`
-    + `<div class="cht-keys" aria-hidden="true">${KEYS.map((r, y) => `<div class="cht-kr">${r.map((k, x) => `<button class="cht-k${k.length > 1 ? ' w' : ''}" type="button" tabindex="-1" data-kx="${x}" data-ky="${y}">${esc(k)}</button>`).join('')}</div>`).join('')}<p class="cht-kh">A types · X deletes · Y sends · B closes</p></div>`;
+    + '<div class="cht-keys" aria-hidden="true"></div>';   // (a pad's keys sit here: client/padkeys.js, keysFor)
   host.appendChild(sheet);
   const logEl = sheet.querySelector('.cht-log'), inEl = sheet.querySelector('.cht-in'), qRow = sheet.querySelector('.q-row');
   const placeholder = () => (sayCh === 'near' ? `Say to people near you${ctx.device() === 'keyboard' ? ' (Enter sends, Esc closes)' : ''}` : `Say to your ${sayCh === 'crew' ? 'crew' : 'faction'}`);
@@ -419,7 +413,7 @@ export function createChat(ctx) {
     inEl.blur();
     sheet.hidden = true;
     sheet.classList.remove('kb', 'tight', 'pad');
-    padOn = false;
+    if (PK) PK.closeKeys();
     typingNow();
     doc.body.classList.remove('cht-open');
     closeWho();
@@ -696,42 +690,39 @@ export function createChat(ctx) {
   }
   function setWho(w) { if (Object.hasOwn(WHO_TEXT, w)) ctx.send({ t: 'chatset', who: w }); }
 
-  // ---- a pad's on-screen keyboard (the radial's Type) -------------------------------------------------------------
-  let padOn = false, kx = 0, ky = 1, caps = true;
+  // ---- a pad's keys (client/padkeys.js) ---------------------------------------------------------------------------
+  // A pad has no keyboard behind it (the owner, 12-27: "I didn't have a way to leave a note using a controller ... It
+  // wouldn't let me select the text field"): its select on a text field anywhere on the page - the menus press what is
+  // focused with click(), which does nothing to a field - puts the caret in the field and brings the pad's keys up,
+  // loaded then. A mouse's or a finger's own click, and a keyboard's Enter, are left as they were.
+  let PK = null, pkAsk = null;   // (the module, here once a pad has selected a field; the field waiting while it loads)
+  const FIELD = /^(text|search|email|url|tel|password)$/;
+  const isField = (el) => !!el && !el.disabled && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && FIELD.test(el.type || 'text')));
+  // (the sheet's own line: the keys sit in the sheet, and the sheet goes away with them - sent, or B)
+  const keysOpts = (el) => (el === inEl ? { host: sheet.querySelector('.cht-keys'), closed: () => close() } : {});
+  function keysFor(el) {
+    if (!isField(el)) return;
+    if (el === inEl) sheet.classList.add('pad');   // (the sheet makes room for the keys)
+    if (doc.activeElement !== el) el.focus({ preventScroll: true });
+    if (PK) { PK.openKeys(el, keysOpts(el)); return; }
+    const first = !pkAsk;
+    pkAsk = el;
+    if (first) import('./padkeys.js').then((m) => { PK = m; const f = pkAsk; pkAsk = null; if (f && f.isConnected && (f !== inEl || isOpen)) PK.openKeys(f, keysOpts(f)); }).catch((e) => { pkAsk = null; console.warn('[padkeys]', e); });
+  }
+  doc.addEventListener('click', (e) => { if (!e.isTrusted && ctx.device() === 'gamepad') keysFor(e.target); });
+  // the radial's Type: the sheet, its line, the keys
   function padKeys() {
     if (!ctx.playing()) return;
     open('near');
-    padOn = true; kx = 0; ky = 1; caps = !inEl.value;
-    sheet.classList.add('pad');
-    inEl.blur();   // (no system keyboard popping up over it: the keys below are the pad's)
     if (ctx.focus) ctx.focus(true);
-    markKey();
+    keysFor(inEl);
   }
-  function markKey() {
-    sheet.classList.toggle('caps', caps);
-    for (const b of sheet.querySelectorAll('.cht-k')) b.classList.toggle('on', +b.dataset.kx === kx && +b.dataset.ky === ky);
-  }
-  function press(k) {
-    if (k === 'SEND') { sheet.querySelector('form').requestSubmit(); close(); return; }
-    else if (k === 'DEL') inEl.value = inEl.value.slice(0, -1);
-    else if (k === 'SHIFT') caps = !caps;
-    else if (inEl.value.length < (state.max || CHAT.maxLen)) { inEl.value += k === 'SPACE' ? ' ' : caps ? k.toUpperCase() : k; if (k !== 'SPACE' && caps && /[a-z]/.test(k)) caps = false; }
-    typingNow(); markKey();
-  }
-  // p: { nav (-1 up, 1 down), lr (-1, 1), select (A), back (B), x, y } - true while the keyboard has the pad
-  function pad(p) {
-    if (!padOn || !isOpen) return false;
-    if (p.back) { close(); return true; }
-    if (p.nav) { ky = (ky + p.nav + KEYS.length) % KEYS.length; kx = Math.min(kx, KEYS[ky].length - 1); }
-    if (p.lr) kx = (kx + p.lr + KEYS[ky].length) % KEYS[ky].length;
-    if (p.select) press(KEYS[ky][kx]); else if (p.x) press('DEL'); else if (p.y) press('SEND');
-    markKey();
-    return true;
-  }
-  sheet.querySelector('.cht-keys').onclick = (e) => { const b = e.target.closest('.cht-k'); if (b) { kx = +b.dataset.kx; ky = +b.dataset.ky; press(KEYS[ky][kx]); } };
+  // p: { nav (-1 up, 1 down), lr (-1, 1), select (A), back (B), x, y, start } - true while the keys have the pad
+  const padActive = () => !!pkAsk || !!(PK && PK.isOpen());
+  const pad = (p) => (PK && PK.isOpen() ? PK.pad(p) : !!pkAsk);
 
   return {
-    onMessage, open, close, say, emote, emotes, renderApp, appBack, settings, padKeys, pad, padActive: () => padOn && isOpen,
+    onMessage, open, close, say, emote, emotes, renderApp, appBack, settings, padKeys, pad, padActive, keysFor,
     balloonOn: (eid) => EM.balloonOn(eid), radial: EM.radial,
     closeEmotes: () => EM.close(), get emotesUp() { return EM.isOpen; }, emoteApp: (el, api) => EM.renderApp(el, api),
     toggle(ch) { if (isOpen) close(); else open(ch); },

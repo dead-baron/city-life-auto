@@ -93,10 +93,11 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the na
 //   race      a street race finished / won; soccer: a car soccer match played out / won
 //   rob       a store robbed: base + 1 for every `per` dollars taken, `most` at the most, `clean` more with nobody hurt;
 //             heist: a heist pulled off; fence: stolen goods or hot money fenced, 1 for every `per` dollars, `most` a time
-//   bounty    a bounty brought in alive (bounties.js: not a kill)
+//   bounty    a bounty brought in alive (bounties.js: not a kill); fugitive: one of the board's own brought in alive, by
+//             its tier (ordinary, dangerous, legendary - rules.js FUGITIVE: none over a shift's `most`)
 export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 120 },
   treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
-  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45 };
+  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100] };
 export const SHIFT_TITLE = {
   cab: 'driver', crazy: 'driver', bus: 'driver', mail: 'driver', haul: 'driver', towjob: 'driver', trainjob: 'driver', job: 'driver', forklift: 'driver',
   charter: 'pilot', dusting: 'pilot',

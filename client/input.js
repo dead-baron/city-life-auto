@@ -459,6 +459,7 @@ export function virtualTap(name) { touch.tapped.add(name); }
 export function pollPadForMenus() {
   input.menuNav = 0; input.menuLR = 0; input.menuSelect = false; input.menuBack = false; input.padStart = false;
   const p = readPad();
+  input.padX = !!(p && p.xEdge); input.padY = !!(p && p.yEdge);
   if (!p) return false;
   if (p.dUpEdge) input.menuNav = -1;
   if (p.dDownEdge) input.menuNav = 1;

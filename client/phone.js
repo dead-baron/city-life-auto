@@ -278,7 +278,7 @@ export function createPhone(ctx) {
     for (const b of el.querySelectorAll('[data-btake]')) b.onclick = () => { b.disabled = true; ctx.send({ t: 'phone', a: 'btake', id: b.dataset.btake }); };
     for (const b of el.querySelectorAll('[data-bplace]')) b.onclick = () => { const [pid, amt] = b.dataset.bplace.split(':'); b.disabled = true; ctx.send({ t: 'phone', a: 'bplace', pid, amt: Number(amt) }); };
     for (const b of el.querySelectorAll('[data-bseen]')) b.onclick = () => {
-      const c = bty && bty.list.find((q) => q.id === b.dataset.bseen);
+      const c = bty && [...bty.list, ...(bty.npc || [])].find((q) => q.id === b.dataset.bseen);   // (a contract's target, or one of the board's own fugitives)
       if (!c || !c.seen) return;
       ctx.setWaypoint({ x: c.seen.x, y: c.seen.y, label: `${c.name} - last seen` });
       ctx.toast(`Waypoint: around where ${c.name} was last seen (${c.seen.d})`, 'info');
@@ -403,7 +403,7 @@ export function createPhone(ctx) {
     if (!bty) return '<h3>Bounties</h3><p class="ph-empty">Loading…</p>';
     const list = bty.list || [];
     const onMe = list.filter((c) => c.me), mine = list.filter((c) => c.own && !c.me), board = list.filter((c) => !c.me && !c.own);
-    let h = '<h3>Bounties</h3>';
+    let h = (bty.revenge || []).length || onMe.length || !(bty.npc || []).length ? '<h3>Bounties</h3>' : '';   // (nothing of your own to show: straight to the board)
     // someone who keeps killing you: put a price on their head
     for (const r of bty.revenge || []) {
       h += `<div class="ph-card bty-rev"><b>${esc(r.name)} keeps killing you.</b> Put a price on their head: your own money from the bank, held in escrow. It's paid only to a hunter who gets them, and comes back to you if nobody does.<small>${r.has ? 'You have a bounty out on them already.' : `${mins(r.left)} left to decide · bank ${money(bty.bank)}`}</small>`
@@ -413,6 +413,23 @@ export function createPhone(ctx) {
     const clock = (c) => (c.on ? `${mins(c.left)} left` : `${mins(c.left)} left · clock stopped while they're away`);
     if (onMe.length) h += `<div class="ph-card bty-me"><b>💀 On your head: ${money(onMe.reduce((n, c) => n + c.amount, 0))}</b>${onMe.map((c) => `<small>${money(c.amount)} from ${esc(c.by)} · ${clock(c)} · ${c.takers ? `${c.takers} hunter${c.takers === 1 ? '' : 's'} on it` : 'no hunter on it yet'}</small>`).join('')}<small>The clock only runs while you're out in the city - hiding at home or logging off stops it.</small></div>`;
     if (mine.length) h += '<h3>Your bounties out</h3>' + mine.map((c) => `<div class="ph-card bty-own"><b>${esc(c.name)}</b> <span class="amt">${money(c.amount)}</span><small>${clock(c)} · ${c.takers ? `${c.takers} hunter${c.takers === 1 ? '' : 's'} on it` : 'no hunter on it yet'}</small></div>`).join('');
+    // the board's own postings (server fugitives.js): people of the city's to find and bring in - always a few
+    const npc = bty.npc || [], stars = ['★', '★★', '★★★'];
+    if (npc.length) {
+      h += '<h3>Fugitives</h3>' + (bty.hunter
+        ? `<p class="ph-hint">Find them by what they wear - the ring on your radar is rough. Alive pays more.${bty.day && bty.day.got >= bty.day.most ? ` Today's ${money(bty.day.most)} of fugitive pay is done: ${Math.round(bty.day.k * 100)}% until tomorrow.` : ''}</p>`
+        : `<p class="ph-hint">The courthouse's own postings, for licensed bounty hunters (${bty.need}+ Samaritan, not wanted) and officers on duty.</p>`);
+      // (the tier at a glance - the lead, 12-28: one, two or three stars, its name in bold, and the card's edge gold,
+      // orange or red: the edge colours the contracts' cards have already - no new style)
+      const edge = ['', ' bty-rev', ' bty-me'];
+      h += npc.map((c) => `<div class="ph-card bty${edge[c.tier] || ''}"><b>${esc(c.name)}</b> <span class="amt">${money(c.amount)}</span>`
+        + `<small><b>${stars[c.tier] || '★'} ${esc(c.tn)}</b> · wanted for ${esc(c.crime)}</small>`
+        + `<small>Wearing: ${esc(c.desc)}</small>`
+        + `<small>Last seen: ${esc(c.seen.d)}, ${ago(c.seen.ago)} · ${money(c.dead)} dead${c.takers ? ` · ${c.takers} hunter${c.takers === 1 ? '' : 's'} on it` : ''}</small>`
+        + (c.mine ? `<em>✓ Your posting</em><button data-bseen="${esc(c.id)}">📍 Head for where they were last seen</button>`
+          : `<button data-btake="${esc(c.id)}"${bty.hunter && !bty.wanted ? '' : ' disabled'}>🎯 Take the posting</button>`)
+        + '</div>').join('');
+    }
     h += '<h3>Contracts</h3>' + (bty.hunter
       ? '<p class="ph-hint">Take one and its target shows on your radar while they\'re out in the city. Kill, arrest or detain them (knock them down, then walk up) to collect.</p>'
       : `<p class="ph-hint">Contracts are for licensed bounty hunters (${bty.need}+ Samaritan, not wanted) and officers on duty. Register at the courthouse.</p><button class="ph-row" data-act="court"><span class="ic">⚖</span><span class="nm">Courthouse<small>set a waypoint</small></span></button>`);
@@ -429,7 +446,7 @@ export function createPhone(ctx) {
   return {
     open() { screen = 'home'; group = null; render(); ctx.send({ t: 'phone', a: 'board' }); },
     // straight to one app (the hub's JOBS tab: 'jobs')
-    openApp(s) { screen = s || 'home'; group = null; if (s === 'guide') guideOpened(); if (s === 'next') nextOpened(); if (s === 'bug' && BR) BR.reset(); render(); if (s === 'jobs' || !s) ctx.send({ t: 'phone', a: 'board' }); },
+    openApp(s) { screen = s || 'home'; group = null; if (s === 'guide') guideOpened(); if (s === 'next') nextOpened(); if (s === 'bug' && BR) BR.reset(); render(); if (s === 'jobs' || !s) ctx.send({ t: 'phone', a: 'board' }); if (s === 'bounties') ctx.send({ t: 'phone', a: 'bounties' }); },   // (straight to the Bounties app: its board asked for, as a tap on its tile does - it stood at "Loading")
     back() { if (screen === 'msgs' && ctx.chatBack && ctx.chatBack()) return true; if (screen === 'group') screen = 'places'; else { screen = 'home'; group = null; } render(); return true; },
     onFeed(msg) { feed = msg.items || []; cal = msg.cal || null; calAt = Date.now(); if (screen === 'feed') render(); },
     onSkills(msg) { skl = msg; if (screen === 'skills') render(); },

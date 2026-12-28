@@ -119,7 +119,7 @@ export function pad(inp) {
     for (const e of m.querySelectorAll('.' + FOCUS_CSS)) e.classList.remove(FOCUS_CSS);
     if (cur) { cur.classList.add(FOCUS_CSS); if (cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' }); }
   }
-  if (r.act === 'press' && cur) { if (cur.tagName === 'INPUT' && cur.type !== 'checkbox') cur.focus(); else cur.click(); }
+  if (r.act === 'press' && cur) { if (cur.tagName === 'INPUT' && cur.type !== 'checkbox') cur.focus(); cur.click(); }   // (a field: the caret, and the click brings a pad's keys - client/chat.js keysFor)
   else if (r.act === 'back' && m.onback) m.onback();
   return true;
 }

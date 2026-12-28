@@ -207,7 +207,7 @@ if (document.readyState === 'complete') setTimeout(() => launchCall('boot'), 300
 // left alone (A used to press PLAY under the gate). True while one is up.
 function launchPad() {
   const Ch = S.launch && S.launch.chat;
-  if (Ch && Ch.padActive()) { Ch.pad({ nav: input.menuNav, lr: input.menuLR, select: input.menuSelect, back: input.menuBack, x: input.padX, y: input.padY }); return true; }   // (the radial's Type: chat's on-screen keyboard)
+  if (Ch && Ch.padActive()) { Ch.pad({ nav: input.menuNav, lr: input.menuLR, select: input.menuSelect, back: input.menuBack, x: input.padX, y: input.padY, start: input.padStart }); return true; }   // (a pad's keys: client/padkeys.js)
   const A = S.launch && S.launch.acc;
   if (A && A.padActive()) { A.pad({ nav: input.menuNav, lr: input.menuLR, select: input.menuSelect || input.padStart, back: input.menuBack }); return true; }
   return !!document.querySelector('[data-cla-modal]');   // (up before its module's ready: the title still waits)
@@ -2630,7 +2630,6 @@ function openOverlay(id) {
   ovFocus = startFocus(); focusOverlay();
   if (id === 'dev' && S.devNav) S.devNav.opened();   // (its home page, laid out for what you hold: client/devmenu.js)
 }
-// where a pad's focus starts in a screen: its first menu line or panel button, not the hub's tabs along the top
 function startFocus() { return 0; }   // (a screen's first line; the hub's head is the mouse's and the finger's - Esc and B are back)
 function closeOverlay(id = topOverlay()) {
   if (!id) return;
@@ -2652,7 +2651,7 @@ function closeOverlay(id = topOverlay()) {
 function focusables() {
   const id = topOverlay();
   if (!id) return [];
-  return [...$(id).querySelectorAll('button, select, input')].filter((el) => !el.disabled && el.offsetParent !== null && !el.classList.contains('x'));
+  return [...$(id).querySelectorAll('button, select, input, textarea')].filter((el) => !el.disabled && el.offsetParent !== null && !el.classList.contains('x'));
 }
 function menuKey(k) {
   const f = focusables();
@@ -2703,7 +2702,7 @@ function focusOverlay() {
 }
 function overlayPad() {
   if (!topOverlay()) return false;
-  if ((topOverlay() === 'signin' || topOverlay() === 'gate') && S.launch && S.launch.acc.padActive()) return false;   // (the account panel or the gate in the title's slot: client/account.js has the pad - launchPad)
+  if (S.launch && (S.launch.chat.padActive() || ((topOverlay() === 'signin' || topOverlay() === 'gate') && S.launch.acc.padActive()))) return false;   // (a pad's keys, the account panel or the gate: launchPad)
   if (topOverlay() === 'creator' && S.creator) return S.creator.pad(input);
   if (topOverlay() === 'dev' && S.devNav) return S.devNav.pad(input);   // (the debug menu moves between its buttons as they sit: client/devmenu.js)
   const f = focusables();

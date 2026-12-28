@@ -442,14 +442,14 @@ export function renderDevPlayers() {
 // ---- moving between the buttons: as they sit on screen ------------------------------------------------------------
 function focusables() {
   const box = $('dev');
-  return [...box.querySelectorAll('button, select, input')].filter((el) => !el.disabled && el.offsetParent !== null && !(UI.ctl === 'pad' && el.classList.contains('dv-find')));
+  return [...box.querySelectorAll('button, select, input')].filter((el) => !el.disabled && el.offsetParent !== null);   // (the Find box too, for a pad: its select brings the pad's keys - client/padkeys.js)
 }
 function current() { return $('dev').querySelector('.pfocus'); }
 function setFocus(el) {
   if (!el) return;
   $('dev').querySelectorAll('.pfocus').forEach((x) => x.classList.remove('pfocus'));
   el.classList.add('pfocus');
-  if (el.tagName === 'INPUT') el.focus();
+  if (el.tagName === 'INPUT' && UI.ctl !== 'pad') el.focus();   // (a keyboard types at once; a pad presses it first)
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function focusFirst() {
@@ -480,7 +480,7 @@ function move(dx, dy) {
 function press(el) {
   if (!el) return;
   if (el.tagName === 'SELECT') { el.selectedIndex = (el.selectedIndex + 1) % el.options.length; el.dispatchEvent(new Event('change')); }
-  else if (el.tagName === 'INPUT') el.focus();
+  else if (el.tagName === 'INPUT') { el.focus(); el.click(); }   // (the caret - and, for a pad, its keys: the click is what client/chat.js keysFor hears)
   else el.click();
 }
 function devPad(inp) {
