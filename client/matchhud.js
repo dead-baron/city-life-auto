@@ -20,6 +20,9 @@
 // COPS AND ROBBERS (its word carries a `half`): two sides, one of them the crew - the line says which you are, each
 // side's bags out, and the half; on the ground the bag (gold - over its carrier's head while it is carried), the
 // middle it lies at and the crew's way out.
+// TANK WARS (its word carries `tw`: each seat's tank and what is left of its armour): nobody is on foot, so the marks
+// stand over the tanks - the arrow, a bot's name, and under them the armour as a short bar in the art's pixels; the
+// line's own end says your armour in place of your place (the board has that).
 // LAST ONE STANDING (its word carries your `lives`): a few lives each and no rounds - the line says the lives you have
 // left and how many are still in it; the board's two numbers are lives and kills; the ring is BATTLE ROYALE's, late;
 // down with a life left you are back in a moment, and with none you watch to the end.
@@ -80,6 +83,11 @@ export const rungOf = (q, k) => Math.max(1, Math.min(num(q.rungs), num(k) + 1));
 export const ringNow = (q, saidAt, now) => (!!q && Array.isArray(q.ring) && q.ring.length >= 3 ? [num(q.ring[0]), num(q.ring[1]), Math.max(0, num(q.ring[2]) - num(q.ring[3]) * Math.max(0, (now - saidAt) / 1000))] : null);
 // is it COPS AND ROBBERS: the crew and the police, swapped at half time (its word carries the half)
 export const heistOf = (q) => !!q && typeof q.half === 'number';
+// is it TANK WARS: a seat is its tank (its word carries `tw`: for each seat [its tank's id, what is left of its armour of
+// a hundred] - or 0 while it has none)
+export const tanksOf = (q) => !!q && Array.isArray(q.tw);
+// what is left of a seat's armour, of a hundred (mine, unless told whose) - null: no tank just now
+export const armourOf = (q, i = q ? q.me : -1) => { const t = tanksOf(q) ? q.tw[i] : null; return Array.isArray(t) && num(t[0]) > 0 ? Math.max(0, Math.min(100, Math.round(num(t[1])))) : null; };
 // KING OF THE HILL: the server's word carries the hill - [x, y, radius, who has it (-1 nobody, 0 / 1 that side alone, 2
 // both on it), seconds until it moves]; what the line says of it, for the side `t` reading it
 export const hillOf = (q) => !!q && Array.isArray(q.hill);
@@ -159,6 +167,10 @@ export function standing(q, left = q.left, small = false, next = q.next) {
     const t = me && num(me.t, -1) >= 0 ? me.t : 0, o = t ^ 1;
     // (KING OF THE HILL: under the clock, who has the hill - the number it is played to is the Guide's and the lobby's)
     return { a: { label: small ? 'YOURS' : `${TEAMS[t]} - YOU`, score: teamScore(q, t), cls: `t${t} me` }, b: { label: small ? 'THEIRS' : TEAMS[o], score: teamScore(q, o), cls: `t${o}` }, mid: hillOf(q) ? [clockText(left), hillWord(q, t, small)] : mid };
+  }
+  if (tanksOf(q)) {   // (TANK WARS: your kills under what is left of your armour - your place is the board's; the clock; the one to beat)
+    const other = ranked(q.seats).find((r) => r.i !== q.me) || null, arm = armourOf(q);
+    return { a: { label: arm === null ? 'YOU' : small ? `ARM ${arm}` : `ARMOUR ${arm}`, score: me ? num(me.k) : 0, cls: 'me' }, b: other ? { label: (small ? other.n.slice(0, 6) : other.n).toUpperCase(), score: other.k, cls: 'foe' } : { label: '-', score: 0, cls: 'foe' }, mid };
   }
   const R = ranked(q.seats), at = R.findIndex((r) => r.i === q.me), other = R.find((r) => r.i !== q.me) || null;
   if (gunOf(q)) {   // (GUN GAME: the gun you are on of the rack, and the one to beat's)
@@ -527,6 +539,7 @@ export function draw(g, F) {
     }
     g.restore();
   }
+  if (tanksOf(q) && F.vehs) tankMarks(g, F, q, z, k);   // (TANK WARS: nobody is on foot - the marks stand over the tanks)
   // GUNSHIPS: the ring of sky - studs where the server put it, up the screen by the match's height (the plane its
   // aircraft are drawn in): pale before the start, red in play - and a mark over each of the match's aircraft, yours
   // gold and larger, a bot's name under its own (a player's the page writes: main.js tagY, half a hull above them)
@@ -566,6 +579,40 @@ export function draw(g, F) {
       y = hd - TAG_UP / z - 5 / z;
     }
     arrow(g, p.rx, y, z / k, colOf(q, i), mine);
+  }
+  g.restore();
+}
+// TANK WARS: over each of the match's tanks on the screen, from the hull up - a bot's name where the page writes a
+// player's (main.js tagY: a hull's half length above its middle), the armour as a bar of whole screen pixels in a dark
+// rim (pale while it is whole or nearly, gold at two thirds and under, red at a third - and its length says it too), and
+// the arrow in the seat's colour, yours gold and larger
+const BAR = { w: 14, h: 2, mid: 67, low: 34 };   // (units of two screen px; of a hundred: at these and under it is gold, then red - a tank that has taken one shell of its three, and two)
+function tankMarks(g, F, q, z, k) {
+  const at = new Map();
+  q.tw.forEach((t, i) => { if (Array.isArray(t) && num(t[0]) > 0 && q.seats && q.seats[i]) at.set(num(t[0]), i); });
+  if (!at.size) return;
+  g.save();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  for (const v of F.vehs) {
+    const i = at.get(v.id);
+    if (i === undefined || v.rx === undefined) continue;
+    const seat = q.seats[i], mine = i === q.me, arm = armourOf(q, i), u = 2 / z, base = v.ry - Math.max(num(v._L, 150), num(v._W, 80)) / 2 - 10 / z;
+    let y = base;
+    if (!mine) {   // (a bot's name, as a player's is written - a player's own is the page's, and stands here)
+      if (seat.bot && seat.n) {
+        g.font = `700 ${NAME_PX / z}px "CLA Pixel", "Barlow Condensed", sans-serif`;
+        g.lineWidth = 3 / z; g.strokeStyle = COL.ink; g.lineJoin = 'round';
+        g.strokeText(seat.n, v.rx, base); g.fillStyle = COL.cream; g.fillText(seat.n, v.rx, base);
+      }
+      y = base - TAG_UP / z - u;   // (clear of the name by the bar's own rim)
+    }
+    if (arm !== null) {
+      const x0 = v.rx - (BAR.w / 2) * u, yb = y - BAR.h * u, n = Math.max(1, Math.round(BAR.w * arm / 100));
+      g.fillStyle = COL.ink; g.fillRect(x0 - u, yb - u, BAR.w * u + 2 * u, BAR.h * u + 2 * u);
+      g.fillStyle = arm > BAR.mid ? COL.cream : arm > BAR.low ? COL.me : COL.foe; g.fillRect(x0, yb, n * u, BAR.h * u);
+      y = yb - 2 * u;
+    }
+    arrow(g, v.rx, y - 3 / z, z / k, colOf(q, i), mine);
   }
   g.restore();
 }

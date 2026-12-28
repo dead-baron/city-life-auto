@@ -123,7 +123,10 @@ export function createPhone(ctx) {
       const quick = [['atm', 'Nearest ATM'], ['stash', 'Find my weapons'], ['valet', 'Have my car delivered'], ['dance', 'Dance'], ['emote', 'Emote']];   // (your stash: server arms.js; the valet: server mycar.js)
       if (ctx.canCruiser && ctx.canCruiser()) quick.push(['cruiser', 'Call a cruiser']);
       if (wp) quick.push(['clearwp', 'Clear waypoint']);
-      el.innerHTML = saw.map((q) => `<div class="ph-card saw"><b>You saw: ${esc(q.label)}</b> by ${esc(q.name)}<small>${esc(q.desc)}</small>${q.done ? '<em>Called in</em>' : `<button data-report="${q.id}">📞 Call it in (${q.left}s)</button>`}</div>`).join('')
+      // (the owner, 12-27 21:41: the debug menu "as the top option on the phone too" - for whoever the page lets into it,
+      // body.dbg-ok: main.js syncDebugUi; it presses the Start menu's own first row, index.html #pz-dev)
+      const dbg = document.body.classList.contains('dbg-ok') ? '<button class="ph-row" data-act="dev"><span class="nm">Debug menu<small>owner and admins only</small></span></button>' : '';
+      el.innerHTML = dbg + saw.map((q) => `<div class="ph-card saw"><b>You saw: ${esc(q.label)}</b> by ${esc(q.name)}<small>${esc(q.desc)}</small>${q.done ? '<em>Called in</em>' : `<button data-report="${q.id}">📞 Call it in (${q.left}s)</button>`}</div>`).join('')
         + curJob()
         + `<div class="ph-grid">${APPS.map(([k, n]) => `<button class="ph-app${(k === 'next' && ctx.nextDot && ctx.nextDot()) || (k === 'msgs' && ctx.msgsDot && ctx.msgsDot()) ? ' dot' : ''}" data-go="${k}"><span class="ph-tile">${pix(APP_PIX[k])}</span>${n}</button>`).join('')}</div>`
         + `<div class="ph-quick">${quick.map(([k, n]) => `<button class="btn" data-act="${k === 'atm' ? 'atm' : k === 'clearwp' ? 'clearwp' : k}">${ICON[k === 'clearwp' ? 'clear' : k]}${n}</button>`).join('')}</div>`
@@ -260,6 +263,7 @@ export function createPhone(ctx) {
     };
     for (const b of el.querySelectorAll('[data-act="workout"]')) b.onclick = () => { ctx.send({ t: 'phone', a: 'workout', k: b.dataset.k }); ctx.close(); };   // (a set where you stand: server workout.js)
     for (const b of el.querySelectorAll('[data-st]')) b.onclick = () => { ctx.send({ t: 'mus', a: 'tune', st: Number(b.dataset.st) }); ctx.close(); };
+    for (const b of el.querySelectorAll('[data-act="dev"]')) b.onclick = () => document.getElementById('pz-dev').click();
     for (const b of el.querySelectorAll('[data-act="dance"]')) b.onclick = () => { ctx.send({ t: 'phone', a: 'dance' }); ctx.close(); };   // (dance where you stand: the next move each time - server dance.js; G / L3 too)
     for (const b of el.querySelectorAll('[data-act="emote"]')) b.onclick = () => { screen = 'emotes'; render(); };   // (the emotes: client/emotes.js)
     for (const b of el.querySelectorAll('[data-act="taxicall"]')) b.onclick = () => { b.disabled = true; ctx.send({ t: 'phone', a: 'taxi', op: 'call', tier: b.dataset.tier }); };

@@ -272,7 +272,7 @@ body.calm #hud, body.calm #touch { opacity: 0; transition: opacity 3s; }
 /* the debug button (a playtest tool, open to everyone): quiet in the world's column, under the clock with the status
    beside it (upright beside the minimap's foot, left of the system buttons) - apart from the game's own, over nothing */
 #b-dev { position: relative; grid-column: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: var(--r3);   /* (round again: the owner, 11-13) */ opacity: .7; color: var(--pad-mute); box-shadow: inset 0 0 0 2px var(--pad-line), var(--pn-drop); cursor: pointer; pointer-events: auto; touch-action: manipulation; }
-body:not(.dbg-ok) :is(#b-dev, #h-dev, #h-dev-top) { display: none !important; }   /* (debug only for the owner and admins, or while the open dev mode is on: main.js syncDebugUi) */
+body:not(.dbg-ok) :is(#b-dev, #h-dev, #h-dev-top, #pz-dev) { display: none !important; }   /* (debug only for the owner and admins, or while the open dev mode is on: main.js syncDebugUi) */
 #b-dev svg { display: block; width: 18px; height: 18px; }
 #b-dev.on { opacity: 1; color: var(--pad-gold); }
 #b-dev:active { transform: scale(var(--press)); }
@@ -1577,6 +1577,7 @@ body:not(.pad) #hub-foot { display: none; }
 .pz-row .pi24 { width: 24px; height: 24px; }
 .pz-row > .kchip { min-width: 22px; height: 20px; font-size: var(--fs-1); background: var(--navy3); color: var(--dim); box-shadow: none; }
 .pz-row:hover, .pz-row.pfocus, .pz-row:focus-visible { outline: none; background: var(--pick); border-color: var(--gold); box-shadow: inset 6px 0 0 var(--gold); }   /* (UIK-00 4F: the row you're on, gold-framed with its bar) */
+#pz-dev { grid-column: 1 / -1; }   /* (the owner's and the admins' first row, 12-27: a line of its own where the list is two columns, so the players' ten rows pair up as they did) */
 .pz-row:active { transform: scale(.98); transition-duration: var(--t0); }
 .pz-go { color: var(--gold); }
 .pz-leave { border-bottom: 0; }

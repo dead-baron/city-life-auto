@@ -921,6 +921,12 @@ export const UNSTUCK_CALM_S = 20;          // ...only when you haven't fought, s
 export const BUSKER_TIP = 2;               // $ a coin in the guitar case
 export const BUSKER_SAMARITAN = 1;         // ...and the Samaritan credit for it
 export const BUSKER_EVERY_S = 90;          // once per busker in this long
+// What someone sat on a street bench has in their hands (the owner, 12-23 23:09: "sitting on benches reading newspapers
+// or on their phones"): of ten, so many read a newspaper, text on a phone, are on a call - the rest sit with empty
+// hands. `after`: of those with empty hands, how many take their phone out as they get up and walk on - half, as
+// everyone off a bench did before (the ones who sat with a phone or a call walk on with it; a newspaper is folded
+// away): about half of all walk off with a phone out. server/systems/personas.js sitWith.
+export const SEATED = { paper: 0.3, phone: 0.25, call: 0.1, after: 0.5 };
 
 // Biker clubs (server/systems/bikers.js, task #366): three clubs of five at the Rusty Spur roadhouse
 export const CLUB_SIZE = 5;                // members in each club

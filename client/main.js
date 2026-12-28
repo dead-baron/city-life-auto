@@ -1665,7 +1665,7 @@ function openDebug() {
   if (!S.welcomed) return;
   S.openDevOnEnter = true;
   send({ t: 'devmode', pw: '' });
-  setTimeout(() => { S.openDevOnEnter = false; }, 15000);   // (no password prompt: a slow reply used to open it after 2 s though the server was letting you in - the owner, 11-14; refused, the server says so: devmode.js)
+  setTimeout(() => { S.openDevOnEnter = false; }, 15000);   // (no password prompt - the owner, 11-14; refused, the server says so: devmode.js)
 }
 // the debug menu's sound line (client/audio.js soundStatus): on, off, loading, asleep or unavailable, and why
 setInterval(() => { const el = document.getElementById('dev-sound'); if (el && el.offsetParent) el.textContent = soundStatus(); }, 1000);
@@ -2309,7 +2309,7 @@ const PAUSE_GO = {
   people: () => openHub('people', null, true), settings: () => openHub('settings', null, true),
   bug: () => openHub('phone', 'bug', true),   // (REPORT A BUG: the phone's form - client/bugreport.js)
   quick: () => { closeHub(); send({ t: 'phone', a: 'quick' }); },
-  logoff: () => logOff(),
+  logoff: () => logOff(), dev: () => { closeHub(); openDebug(); },
   leave: () => { sfx('click', 0.8); exitToTitle(); },
 };
 for (const b of $('pause').querySelectorAll('[data-p]')) b.onclick = () => PAUSE_GO[b.dataset.p]();

@@ -227,12 +227,10 @@ const BUILDS = [{ h: 0.98, w: 0.88, limb: 0.86 }, { h: 1, w: 1, limb: 1 }, { h: 
 function dims(A) {
   const fem = !!A.fem, b = { h: 1, w: 1, limb: 1, belly: 0, muscle: 0, ...(BUILDS[A.build ?? 1] || BUILDS[1]), ...(A.body || {}) };
   const h = b.h * (fem ? 0.97 : 1), w = b.w * (fem ? 0.9 : 1), lm = b.limb * (fem ? 0.86 : 1), mu = b.muscle || 0, bel = b.belly || 0;
-  // Proportions, third pass (the owner, 2026-10-09 07:10: "make it match ... the concepts"): C1 and CC9 shrunk to the
-  // game's size (about 24 art pixels tall) read as about 3 heads with the hair - a big head and big hair, a chunky body,
-  // short sturdy legs, thick arms and big hands - the SNES way of keeping a face and a haircut readable at that size. The
-  // second pass's 3.7 heads (a small head on long legs) shrank the face and the hair to a few pixels. So: the head 1.36x,
-  // the legs 0.88x, the arms a little shorter with them, the limbs 1.2x as thick, the body 1.08x as wide. Shoulders and
-  // hips by base and build as before: a man's taper from the shoulders, a woman's waist and hips.
+  // Proportions, third pass (the owner, 2026-10-09 07:10: "make it match ... the concepts"): at the game's size (about 24
+  // art pixels tall) C1 and CC9 read as about 3 heads with the hair - the SNES way of keeping a face and a haircut readable.
+  // So: the head 1.36x, the legs 0.88x, the arms a little shorter with them, the limbs 1.2x as thick, the body 1.08x as
+  // wide. Shoulders and hips by base and build as before: a man's taper from the shoulders, a woman's waist and hips.
   const [HK, LK, AK, TK, WK] = PL ? PL.K : [1.36, 0.88, 0.94, 1.2, 1.08];
   const D = {
     fem, h, w, lm, mu, belly: bel,
@@ -857,15 +855,11 @@ function wardrobe(A, D, TF, seed) {
     const p = spec && spec.pattern;
     if (!p || !spec.trim || p === 'ripped' || p === 'quilt') return null;   // (the look system's always have a trim; the NPCs' old camo and florals keep their own)
     const a = cloth(spec.color || 'grey'), b = cloth(spec.trim || spec.color2 || 'white'), m = cloth(mixHex(spec.color || '#888888', spec.trim || '#ffffff', 0.5));
-    // (the polish pass, the owner 11-20: "stripes ... not one horizontal line at any angle". Every third art-pixel row of the
-    // SCREEN was a ruler laid across the chest and both sleeves, the same from every side. A stripe is a ring round the part
-    // it is on: Q.sv is how far up the trunk, or down the sleeve or the leg, a pixel sits (set by the part's own colour
-    // function). On the trunk that is its level on the screen plus a third (PL.stripeTilt) of what the high camera adds for a
-    // point nearer to it: a stripe dips a little in front and leans a little on a body turned three quarters - all of it was
-    // a sash from shoulder to hip. Down a sleeve or a leg it is the limb's own length: the rings turn with the arm and sit
-    // at the arm's height, not the chest's. Decided a world pixel at a time it came out thick here, thin there and broken
-    // between (the owner, 19:06): the pattern only says where a pixel sits (Q.sv) and in what color a stripe would be
-    // (Q.sr); render() lays the stripes on the art grid, a whole art pixel thick, joined from one side to the other.)
+    // (the polish pass, the owner 11-20: "stripes ... not one horizontal line at any angle". A stripe is a ring round the part
+    // it is on: Q.sv is how far up the trunk, or down the sleeve or the leg, a pixel sits. On the trunk that is its level on
+    // the screen plus a third (PL.stripeTilt) of what the high camera adds for a nearer point; down a limb it is the limb's
+    // own length. The pattern only says where a pixel sits (Q.sv) and a stripe's color (Q.sr): render() lays the stripes on
+    // the art grid, a whole art pixel thick, joined from one side to the other (the owner, 19:06).)
     // (the concepts' two missing patterns, the polish pass's: dots - an art pixel of the trim on every second row, each row
     // set half a step from the last - and a pinstripe, every third column of art pixels. Both on the art grid itself.)
     if (p === 'dots' || p === 'pinstripe') return PL ? (Q) => { if (Q.res !== 1) return null; const cx = Math.floor(Math.round(Q.x) / 2), cy = Math.floor(Math.round(Q.y) / 2); return (p === 'dots' ? !(cy & 1) && (((cx + (cy & 2)) % 4) + 4) % 4 === 0 : ((cx % 3) + 3) % 3 === 0) ? b : null; } : null;
@@ -1975,11 +1969,10 @@ function cleanStripes(prims, w, h, RMP, SV, SRI, ox, oy, bw, bh) {
     }
 }
 function cleanArt(prims, R, w, h, AX, AY, n, RMP, SV, SRI) {
-  // (the polish pass, PL.clean - the owner, 11-20: "dark shades", and a body that looked dirty at the game's size. A body is a
-  // dozen small round shapes, each lit on its own, and the bake shows one of an art pixel's four world pixels - where they
-  // differ, the one that differs most: a speck. So before the lines are coloured, on the art grid: every art pixel of the
-  // body takes one tone, the one most of it has; and one alone in its tone among its own part - no neighbour of its tone
-  // above, below or beside it - takes its neighbours'. Shade stays in runs and patches, as a pixel artist would lay it.)
+  // (the polish pass, PL.clean - the owner, 11-20: "dark shades", a body that looked dirty at the game's size: the bake shows
+  // one of an art pixel's four world pixels, the one that differs most - a speck. So, on the art grid, before the lines are
+  // coloured: every art pixel of the body takes the tone most of it has, and one alone in its tone among its own part
+  // takes its neighbours'. Shade stays in runs and patches.)
   if (PL && PL.clean && R === 1) {
     const ox = AX & 1, oy = AY & 1, bw = (w + ox + 1) >> 1, bh = (h + oy + 1) >> 1, BK = new Int32Array(bw * bh).fill(-1), BT = new Int32Array(bw * bh).fill(-1);
     const bodyG = (g) => g === GR.TORSO || g === GR.ARML || g === GR.ARMR || g === GR.LEGL || g === GR.LEGR || g === GR.SKIRT;
@@ -2366,12 +2359,10 @@ function render(fig, P, S, X, D, A, opt) {
   const G = new GBuf(w, h), gc = G.col, gn = G.nrm, gz = G.z, ge = G.emi, gf = G.flag;
   G.ax = AX; G.ay = AY;
   const cand = (q, j) => (PID[q] >= 0 && !NOO[q] && PID[q] !== FOAMID && (j < 0 || NEAR[q] > NEAR[j]) ? q : j);
-  // The polish pass's outline (PL.ol, 11-20): drawn on the art grid, not at this buffer's - the game shows a figure at 2 x 2
-  // of these pixels (gbuf.js downsample2, blocks counted from the anchor), and a one-pixel line here came out there as a
-  // whole art pixel in one place, half a one mixed into the body in the next and nothing in a third. So: the art pixels
-  // the figure fills (2 of a block's 4 or more) stay as they are; each empty one beside them (not across a corner) is
-  // filled whole with a darker tone of the art pixel it borders - an outline one art pixel wide all the way round, in
-  // the colour of what it outlines (the concepts' edges), lighter on the lit side (left and above) than in the shade.
+  // The polish pass's outline (PL.ol, 11-20): drawn on the art grid - the game shows a figure at 2 x 2 of these pixels
+  // (gbuf.js downsample2, blocks counted from the anchor), where a one-pixel line here came out whole, half or missing.
+  // The art pixels the figure fills (2 of a block's 4 or more) stay; each empty one beside them (not across a corner) is
+  // filled whole with a darker tone of the one it borders, lighter on the lit side (left and above) than in the shade.
   let OL = null, BS = null, BC = null, BN = null;
   outlineArt(fig, D, A, prims, IT, R, w, h, AX, AY, n, SPAIR, MID, OL, BS, BC, BN); OL = O_OL; O_OL = null; BS = O_BS; O_BS = null; BC = O_BC; O_BC = null; BN = O_BN; O_BN = null;
   packPx(w, h, gc, gn, gz, ge, gf, cand, OL, BS, BC, BN);
@@ -2570,11 +2561,9 @@ function face(fig, P, A, D, w, h, AX, AY) {
   if (!covered) {
     const am = near * turn * 0.25, m = at(Math.sin(am), Math.cos(am) * 0.9, -0.58);
     if (m.fc > 0.3 && onHead(m.x, m.y)) {
-      // (11-25, the faces' look - the owner, 11-23: painted lips "in the run cycle ... jump about the face". Measured:
-      // facing the camera the mouth sat a pixel left or right of the eyes' middle and two or three rows under them
-      // from frame to frame of one walk - the eyes and the mouth were each rounded to the pixel grid on their own.
-      // With both eyes showing the mouth goes by the eyes: under their middle (of two middle columns the left), the
-      // rows between them rounded once from the head's own measure, two or three.)
+      // (11-25, the faces' look - the owner, 11-23: painted lips "in the run cycle ... jump about the face": the eyes and
+      // the mouth were each rounded to the pixel grid on their own. With both eyes showing the mouth goes by the eyes: under
+      // their middle (of two middle columns the left), the rows between rounded once from the head's own measure.)
       if (eyes.length === 2 && Number.isFinite(e0.yf)) {
         const mid = ((eyes[0].p.bx + eyes[1].p.bx) / 2 - AX) / 2, gap = Math.max(2, Math.min(3, Math.round((m.yf - e0.yf) / 2)));
         m.bx = AX + 2 * (cx ? Math.ceil(mid) : Math.floor(mid)); m.by = e0.by + 2 * gap; m.x = m.bx; m.y = m.by;   // (the polish pass's lips are two pixels: this one and the one to its left)
@@ -2675,10 +2664,9 @@ export function person(app, dir = 0, pose = 'idle', frame = 0, opt = {}) {
   const S = solve(D, P);
   if (opt.lineLen > 0 && P.line) P.line = opt.lineLen;              // (a pose's hands set its line while solving)
   const X = makeXF(th, P), seed = seedOf(A);
-  // (the polish pass, the owner 11-20 16:51: "arms/hands seem way too long on side view". The camera looks down, so what
-  // stands nearer to it is drawn lower: from the side the near arm - a shoulder's width nearer than the spine - hung two
-  // art pixels lower than it does from the front, its hand at the knee. Standing or walking in profile, the near arm is
-  // lifted by PL.armLift of that drop (PL.armLiftMax at most: a big build's shoulder is not lifted into his ear); what the hand holds or wears goes with it.)
+  // (the polish pass, the owner 11-20 16:51: "arms/hands seem way too long on side view". What stands nearer the high camera
+  // is drawn lower, so in profile the near arm hung two art pixels low, its hand at the knee: standing or walking in profile
+  // it is lifted by PL.armLift of that drop (PL.armLiftMax at most); what the hand holds or wears goes with it.)
   if (PL && PL.armLift && (((dir | 0) % 4) + 4) % 4 === 2 && (pn === 'idle' || pn === 'stand' || pn.startsWith('walk'))) {
     const mid = X.pt(vlerp(S.shL, S.shR, 0.5))[1];
     for (const k of ['L', 'R']) { const dz = Math.min(PL.armLiftMax || 99, PL.armLift * (X.pt(S['sh' + k])[1] - mid) * (SA / CA)); if (dz <= 0) continue; for (const j of ['el', 'ha']) S[j + k] = vadd(S[j + k], [0, 0, dz]); S['shA' + k] = vadd(S['sh' + k], [0, 0, dz]); }
@@ -2723,7 +2711,7 @@ Object.assign(POSES, { surfpad: 2, surf: 2, surfair: 1 });
 // a shopping cart (shared/vehicles.js cart): cartkick (8 frames, a foot kicking the ground), cartride (up on the back
 // rail), cartsit (in the basket)
 Object.assign(POSES, { cartkick: 8, cartride: 2, cartsit: 2, paddle: 4 });
-CARRY.push('trolley', 'cart', 'leads', 'guitar', 'call', 'map');
+CARRY.push('trolley', 'cart', 'leads', 'guitar', 'call', 'map', 'paper');
 Object.assign(ACC_HANDS, { trolley: 1, cart: 2, leads: 1, guitar: 2, call: 1, map: 2 });
 // the buskers (server personas.js BUSKS): sax, violin (and its stand), drums (upturned buckets), statue (a living statue
 // in bronze on its crate; statuebow when a coin drops); the guitarist has his amp and the open case
@@ -2964,6 +2952,10 @@ function accHands2(D, P, S, acc) {
   if (acc === 'violin') { P.hL = vadd(S.shL, mv(S.SP, [-2.0, 9.6, 1.2])); P.elL = [-1, -0.4, -0.3]; P.hR = vadd(S.chest, mv(S.SP, [3.4 - P.breath * 6, 6.4, 1.6])); P.elR = [1, -0.4, -0.2]; P.headYaw -= 0.35; P.headPitch += 0.12; return true; }   // (the bow drawn across: P.breath)
   if (acc === 'drums') { const k = P.breath > 0.2 ? 1 : 0; P.hL = [-3.6, 9.4, 13.4 + (k ? 3.4 : 0)]; P.hR = [3.6, 9.4, 13.4 + (k ? 0 : 3.4)]; P.elL = [-1, -0.4, -0.3]; P.elR = [1, -0.4, -0.3]; P.lean = 0.22; P.headPitch += 0.2; return true; }   // (the sticks coming down in turn)
   if (acc === 'map') { P.hR = vadd(S.chest, mv(S.SP, [4.4, 7.4, -1.6])); P.hL = vadd(S.chest, mv(S.SP, [-4.4, 7.4, -1.6])); P.elR = [1, -0.5, -0.5]; P.elL = [-1, -0.5, -0.5]; P.headPitch += 0.3; return true; }
+  if (acc === 'paper') {   // a newspaper open in both hands; on the move, over the head
+    if (P.gait) { P.hR = vadd(S.head, [8, 1, 12]); P.hL = vadd(S.head, [-8, 1, 12]); P.low = 1.2 + P.lean; return true; }
+    const y = P.low ? 9.6 : 8.2, z = P.low ? -7 : -1.6;
+    P.hR = vadd(S.chest, mv(S.SP, [9.4, y, z])); P.hL = vadd(S.chest, mv(S.SP, [-9.4, y, z])); P.elR = [1, -0.5, -0.5]; P.elL = [-1, -0.5, -0.5]; if (!P.low) P.headPitch += 0.3; return true; }
   if (acc === 'sponge') { P.hR = [2.0 + P.breath * 5, 13.4, 23 + P.breath * 3]; P.elR = [1, -0.3, -0.4]; P.lean = 0.16; return true; }   // (wiping the car's side)
   if (acc === 'easel') { P.hR = [2.6 + P.breath * 3, 12.2, 31 + P.breath * 4]; P.elR = [1, -0.4, -0.5]; P.hL = vadd(S.shL, [-2.6, 4.4, -r * 0.62]); P.elL = [-1, -0.3, -0.5]; P.headPitch += 0.08; return true; }   // (a dab of the brush, the palette low in the other hand)
   if (acc === 'cueup') { P.hR = vadd(S.shR, [1.8, 2.6, -r * 0.45]); P.elR = [1, -0.2, -0.7]; return true; }   // (the cue stood up beside him, waiting his turn)
@@ -3072,7 +3064,10 @@ function figure365(B, C, E, D, P, S, acc) {
     B(c, S.SP, [0.7, 0.5, 1.5], GR.ACC, 'radio', MAT('#2a2a2e', 0.3)); C(vadd(c, [0.3, 0, 1.4]), vadd(c, [0.3, 0, 3.6]), 0.16, 0.14, GR.ACC, 'aerial', M365.dark);
   } else if (acc === 'call') B(vadd(hR, [-0.6, 0.4, 1.4]), S.SP, [0.5, 1.0, 1.9], GR.ACC, 'phone', M365.dark);
   else if (acc === 'map') B(vmul(vadd(hR, S.haL), 0.5), mmul(S.SP, rx(-0.5)), [5.0, 0.25, 3.4], GR.ACC, 'map', MAT('#e8e0c0'));   // a tourist's map, open in both hands
+  else if (acc === 'paper') B(vadd(vmul(vadd(P.hR, P.hL), 0.5), mv(S.SP, [0, 0.3, P.low ? 0.4 : 3.2])), mmul(S.SP, rx(P.low ? -0.15 - P.low : -0.42)), [10.6, 0.3, 7], GR.ACC, 'paper', NEWS);
 }
+// newsprint, its fold and type
+const NEWS = (Q) => { const u = Math.abs(Q.l0), w = Q.l2; return cloth(u < 0.07 ? '#c4c0b4' : w > 0.46 && u < 0.86 ? '#3c3c46' : w < 0.22 && w > -0.72 && u > 0.22 && u < 0.84 ? '#a2a2a4' : '#dedacc'); };
 // the things people at their activities have by them (server activities.js), in the figure's frame (y ahead, z up)
 const ACT_PROPS = {
   statue(B, C, E) {   // the living statue's crate under its feet, its upturned hat on the ground in front with the coins in it
@@ -3230,9 +3225,23 @@ function sitBase(D, P) {
   P.fL = [-D.hipX - 0.9, 7.8, D.ank]; P.fR = [D.hipX + 0.9, 7.6, D.ank]; P.kneeL = P.kneeR = [0, 1, 0.8];
   return seat;
 }
-GAITS2.sitx = (D, P, f) => {
+// a newspaper, a phone, a call in the hands (pp): upright (0), slouched (1), a rest (4), leaning in (5)
+function sitHeld(D, P, seat, v, k, acc) {
+  const back = v === 1, rest = v === 4;
+  P.acc = true; P.low = rest;
+  P.lean = back ? -0.26 : v === 5 ? 0.4 : -0.04;
+  if (back) { P.pel = [0, 1.0, seat + 3.0]; P.fL = [-D.hipX - 1.4, 10.4, D.ank]; P.fR = [D.hipX + 1.2, 9.6, D.ank]; }
+  P.headYaw = rest ? (k ? 0.5 : -0.4) : k ? 0.2 : 0; P.headPitch = rest ? 0 : 0.14;
+  P.hands = (S) => {
+    P.hL = [-4.6, 6.4, seat + 6.4]; P.hR = [4.6, 6.4, seat + 6.4]; P.elL = [-1, -0.4, -0.3]; P.elR = [1, -0.4, -0.3];
+    accHands(D, P, S, acc);
+    if (rest && acc === 'phone') { P.hR[2] -= 6; P.hL[2] -= 6; P.headPitch = 0; }
+  };
+}
+GAITS2.sitx = (D, P, f, kind, acc) => {
   const seat = sitBase(D, P), v = Math.floor(f / 2) % 6, k = f & 1;
   P.breath = k * 0.35;
+  if (acc === 'paper' || acc === 'phone' || acc === 'call') return sitHeld(D, P, seat, v, k, acc);
   if (v === 0) {   // casually: upright, the hands resting on the thighs, a glance aside
     P.lean = -0.04; P.headPitch = 0.02; P.headYaw = k ? 0.3 : 0;
     P.hands = () => { P.hL = [-4.6, 6.4, seat + 6.4]; P.hR = [4.6, 6.4, seat + 6.4]; P.elL = [-1, -0.4, -0.3]; P.elR = [1, -0.4, -0.3]; };

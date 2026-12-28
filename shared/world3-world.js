@@ -83,6 +83,8 @@ import { desertWaters3 } from './world3-tinajas.js';
 import { desertKit3 } from './redrock.js';
 import { moreMansions3 } from './world3-mansions.js';
 import { desertCompound3 } from './world3-compound.js';
+import { matchSites3 } from './world3-arenas.js';   // (quick play's arenas, out on the empty plain - the owner, 12-24)
+import { titleHomes3 } from './world3-titlehomes.js';   // (the title homes - the owner, 12-27: earned, each where its title is played)
 import { clinics3, precincts3, southOnly3, DROP_SPECIALS3 } from './world3-medics.js';
 import { fenceGaps3 } from './world3-fencegaps.js';
 import { fenceExits3 } from './world3-fenceexits.js';
@@ -418,6 +420,8 @@ export function worldOpts(asked) {
       if (m.world3.farmYards && m.world3.farmYards.spots) { (m.parking ||= []).push(...m.world3.farmYards.spots); delete m.world3.farmYards.spots; }   // (the farms' tractors: parking spots after every spot there was - the kerbs' bays above among them)
       if (city) m.world3.fenceGapsLate = fenceGaps3(m);   // (the fences' gates again, for the drives and paths laid after the first pass - Park West Motors' drive shut by Greenfield Park's railings, the owner 12-04: world3-fencegaps.js; before the pumps, last on the list)
       m.world3.pumps = pumpProps3(m);   // (last: every filling station's pump a prop - its solid its own - at the end of the list: they go up, server props.js)   // (then: the buildings just south of a platform drawn low, its roof off the platform - the owner, 11-06: world3-rail.js)
+      if (city) m.world3.arenas = matchSites3(m, H3);   // (quick play's arenas - the owner, 12-24: "custom made areas with level design specific to the quick games" - out on the Sandpiper Coast's empty plain, each copy a place of its own: world3-arenas.js; the last of all, after the pumps - what grew there cleared where it stands, its own props at the end of the list, so no other prop's number moves)
+      if (city) m.world3.titleHomes = titleHomes3(m, H3);   // (last of all: the homes the titles' tiers give - the owner, 12-27: "put them in logical areas that support the play style of the different titles" - their buildings, homes, places and props at the very ends of their lists: world3-titlehomes.js)
     },
     // (v3b: shops, the stores and ATMs where you need them - world3-shops.js; map.js calls it after the street ATMs)
     pavement: city ? PAVEMENT3 : null,   // (v3b: the pavements' inner ring, street furniture only - map.js buildStreetProps)

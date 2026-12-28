@@ -167,6 +167,26 @@ export const MATCH = {
       air: { model: 'gunship', level: 520, ring: 1150, least: 800, away: 450, skies: 2, ringDps: 70, wall: 420, sep: 150,
         gun: { every: 0.1, dmg: 20, range: 760, spread: 0.03, sound: 'arifle' },
         bot: { aim: 0.05, thinkS: 0.5, cone: 0.07, burstS: 1, restS: 0.5, close: 0.9, strafe: 0.4, near: 230, breakS: 1, keep: 0.8 } } },
+    // TANK WARS (his lists of 12-23 16:51 and 12-25 02:28: "tank wars"; server/systems/tankwars.js): six Ironclads - the
+    // game's own (shared/vehicles.js tank), nothing of yours - in a level made for them, EVERYONE FOR THEMSELVES, bots in
+    // the empty places. Nobody is on foot: a seat is its tank, the hatch stays shut until the match is over, and a tank
+    // put out of action is its driver down - back in a fresh one at a spawn point MATCH.respawnS later. No guns in the
+    // kit: the fight is the cannon's (rules.js TANK - its reload, its shell's speed, range and blast). Played only in
+    // an arena laid for it (the site's `modes`): where there is none the phone does not list it.
+    //   shells   direct hits a fresh tank takes (in the city an Ironclad takes six: vehicles.js tank `rockets`)
+    //   wreckS   a wreck burns where it stands this long, then it is cleared away - cover for a moment, never a wall
+    //   creditS  a tank finished by its own shell, or by nobody's doing, is the point of whoever else hit it within this
+    //   apartPx  a fresh tank is put down at least this far from every other tank and wreck, where it can be
+    //   bots     at the ladder's sixth level (shared/dmbots.js LADDER: a lower level's ease stretches the waits and the
+    //            errors, a higher one's shortens them - a player's level moves with their wins and losses against bots)
+    //     seeS            from first seeing someone to the first shell at them
+    //     aimErr, leadK   how far off the gun is laid at the most (rad); how much of a moving tank's lead it takes
+    //     standPx         it closes to this and fights from there; rangePx: it fires no further than this; shyPx: nearer
+    //                     than this it backs off before it fires (a shell that close is the firer's own blast too)
+    //     stuckS, backS   meant to move and has not for stuckS: backS in reverse, turning, then another way
+    //     boredS          no shell away and no ground covered for this long: off to another part of the floor
+    gtw: { name: 'TANK WARS', line: 'six Ironclads, everyone for themselves - first to eight', seats: 6, teams: false, to: 8, matchS: 360, kit: [],
+      tanks: { shells: 3, wreckS: 9, creditS: 10, apartPx: 240, bots: { seeS: 0.7, aimErr: 0.07, leadK: 0.85, standPx: 420, rangePx: 780, shyPx: 270, stuckS: 1.2, backS: 1.0, boredS: 4 } } },
   },
 };
 

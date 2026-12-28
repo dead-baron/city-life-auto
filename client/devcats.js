@@ -20,9 +20,11 @@ const titleItems = () => [
   ...TIERS.map((n, tier) => [`${n} (its first rank)`, 'ttl', { op: 'tier', tier }]),   // (never a field named t or c: those are the message's own)
   ['👑 The top rank', 'ttl', { op: 'top' }], ['⬆ +1 rank', 'ttl', { op: 'up' }],
   ['✅ Finish today\'s job', 'ttl', { op: 'day' }], ['✅ Finish this week\'s job', 'ttl', { op: 'week' }], ['✅ Finish the trial it is on', 'ttl', { op: 'trial' }],
-  // TITLE HOMES GO HERE (the owner, 12-27: homes as a title's rewards - being built on another branch): a button for
-  // each title's home, "🏠 Go to my <title> home (tier n)", and one to be handed the home of the tier worn. Nothing is
-  // built for them here; add the items in this place and a heading for them in `heads` below.
+  // the title homes (the owner, 12-27: homes as a title's rewards - server/systems/titlehomes.js): the home of the title
+  // worn, by tier - handed over as the title hands it (dev.js 'titlehome': the title raised to that tier, so what the
+  // tiers on the way give comes too), and its door ('titlehomego'). No title named: the server takes the one worn.
+  ...TIERS.slice(1).map((n, i) => [`🏠 Give me its ${n} home`, 'titlehome', { tier: i + 1 }]),
+  ...TIERS.slice(1).map((n, i) => [`📍 Go to its ${n} home`, 'titlehomego', { tier: i + 1 }]),
   ['↺ Reset my titles (what was handed out stays)', 'ttl', { op: 'reset' }],
 ];
 const POLICE_RANKS = CAREERS.police.ranks;
@@ -113,7 +115,7 @@ export const DEV_SECTIONS = [
     ['💀 A test bounty on me (the golden skull)', 'bounty'], ['🎯 Licensed bounty hunter', 'hunter'], ['💀 Let me put a bounty on the nearest player', 'revenge'],
   ] },
   { id: 'titles', title: '🏅 Titles: ranks, rewards, jobs', items: titleItems(),
-    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial', [TITLE_KEYS.length + TIERS.length + 5]: 'Start over' } },
+    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial', [TITLE_KEYS.length + TIERS.length + 5]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + 5 + 2 * (TIERS.length - 1)]: 'Start over' } },
   { id: 'police', title: '👮 Police: rank, record, waits', items: [
     ...POLICE_RANKS.map((r, i) => [`${i ? '🛡' : '▫'} ${r.name}${i ? ' (plate worn)' : ''}`, 'pol', { op: 'rank', r: i }]),
     ['📄 A light record (it fades)', 'pol', { op: 'light' }], ['📕 A heavy record: 2 felonies', 'pol', { op: 'heavy' }], ['🗂 A paid record still being filed', 'pol', { op: 'file' }], ['🧽 Clear my record', 'record'],
