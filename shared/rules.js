@@ -217,7 +217,7 @@ export const BAIL_PER_STAR = 50;       // ...or out now for this much a star (fr
 // and not on offer again for againS, whether the hands were up yet or the officers had only begun to hold off (nobody
 // freezes a chase by stopping and starting); nor within calmS of hurting someone. No officer in sight for loseS: the
 // hands come down by themselves. (An officer already in the air, or a taser already fired, when you stop: too late.)
-export const GIVEUP = { stars: 3, stillS: 1, holdS: 0.25, stillPx: 14, seePx: 400, cuffPx: 30, standPx: 110, againS: 8, calmS: 3, loseS: 6, fineK: 0.5, jailK: 0.5, brokeS: 60 };
+export const GIVEUP = { stars: 3, stillS: 1, holdS: 0.25, stillPx: 14, seePx: 400, cuffPx: 30, standPx: 110, againS: 8, calmS: 3, loseS: 6, fineK: 0.5, jailK: 0.5, brokeS: 60, freshS: 6 };   // (freshS: stars that rose this lately are no surrender yet - caught in the act, you have this long to move)
 export { CELL_CAP } from './rules-base.js';             // people a cell takes (a prisoner goes to the cell with the fewest in it - shared/cells.js)
 export const CELL_WALK_S = 45;         // the walk from the police car to the cell: stuck longer than this, they're put in it
 export const INMATE_S = 240;           // an NPC crook the police arrest sits this long in the nearest station's cells
