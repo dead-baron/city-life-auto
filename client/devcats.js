@@ -14,12 +14,13 @@ import { CAREERS } from '../shared/rules.js';
 // worn - then put the one worn at any tier's first rank or the top (the rewards come as a player's do), a rank up, its
 // jobs and its trial finished, and all of it back to nothing. `heads` (client/devmenu.js fillSection): a heading before
 // the item at that place in the list.
-const T_ICON = { angler: '🎣', hunter: '🦌', driver: '🚕', pilot: '✈', medic: '🚑', farmer: '🌾', treasure: '🗺', racer: '🏁', thief: '🕶', bounty: '🎯' };
+const T_ICON = { angler: '🎣', hunter: '🦌', driver: '🚕', pilot: '✈', medic: '🚑', farmer: '🌾', treasure: '🗺', racer: '🏁', thief: '🕶', bounty: '🎯', arena: '⚔' };
 const titleItems = () => [
   ...TITLE_KEYS.map((k) => [`${T_ICON[k] || '🏅'} ${TITLES[k].name}`, 'ttl', { op: 'pick', k }]),
   ...TIERS.map((n, tier) => [`${n} (its first rank)`, 'ttl', { op: 'tier', tier }]),   // (never a field named t or c: those are the message's own)
   ['👑 The top rank', 'ttl', { op: 'top' }], ['⬆ +1 rank', 'ttl', { op: 'up' }],
   ['✅ Finish today\'s job', 'ttl', { op: 'day' }], ['✅ Finish this week\'s job', 'ttl', { op: 'week' }], ['✅ Finish the trial it is on', 'ttl', { op: 'trial' }],
+  ['⚔ Gladiator: the next feat of each mode badge', 'ttl', { op: 'feat' }],   // (the Arena title's badges: server/systems/arena.js devFeat)
   // the title homes (the owner, 12-27: homes as a title's rewards - server/systems/titlehomes.js): the home of the title
   // worn, by tier - handed over as the title hands it (dev.js 'titlehome': the title raised to that tier, so what the
   // tiers on the way give comes too), and its door ('titlehomego'). No title named: the server takes the one worn.
@@ -114,10 +115,12 @@ export const DEV_SECTIONS = [
     ['⚖ Courthouse', 'near', { k: 'courthouse' }], ['💥 Gang vs police shootout', 'shootout'], ['🚓 A staged police shootout to watch (again: over)', 'copscene'], ['🚓 ...the same at four stars (they hold fire while you stand in the line)', 'copscene', { stars: 4 }], ['🎯 Quick Play: a stand-in arena here (again: gone)', 'qparena'],
     ['💀 A test bounty on me (the golden skull)', 'bounty'], ['🎯 Licensed bounty hunter', 'hunter'], ['💀 Let me put a bounty on the nearest player', 'revenge'],
     ['🚚 Gold on Wheels: setup done, waits cleared', 'mission', { a: 'setup' }], ['🚚 ...take me to the tip\'s bank', 'mission', { a: 'bank' }], ['🚚 ...send my truck, stopped, me behind it', 'mission', { a: 'truck' }], ['🚚 ...a case from my truck in my hands', 'mission', { a: 'case' }], ['🚚 ...take me to a fence', 'mission', { a: 'fence' }], ['🚚 ...put the 45-minute wait on', 'mission', { a: 'cool' }],
+    ['🏦 The bank, loud: my own run (alone), waits cleared', 'mission', { k: 'bank', ap: 'loud', a: 'go' }], ['🏦 The bank, inside job: setups done', 'mission', { k: 'bank', ap: 'inside', a: 'setup' }], ['🏦 The bank, quiet: cased, setups done (then: Night)', 'mission', { k: 'bank', ap: 'quiet', a: 'setup' }], ['🏦 ...quiet, one camera left unmarked', 'mission', { k: 'bank', ap: 'quiet', a: 'setup', miss: 1 }],
+    ['🏦 ...take me to the bank\'s front', 'mission', { k: 'bank', a: 'front' }], ['🏦 ...to its alarm box', 'mission', { k: 'bank', a: 'box' }], ['🏦 ...to its vault door, a drill in my bag', 'mission', { k: 'bank', a: 'vault' }], ['🏦 ...the keycard\'s guard, back turned', 'mission', { k: 'bank', a: 'guard' }], ['🏦 ...a witness beside me', 'mission', { k: 'bank', a: 'witness' }], ['🏦 ...my drill nearly through', 'mission', { k: 'bank', a: 'open' }],
     ['🎯 A fugitive near me, the posting mine: ordinary (runs)', 'fugitive', { tier: 0, plan: 'run' }], ['🎯 ...dangerous (fights)', 'fugitive', { tier: 1, plan: 'fight' }], ['🎯 ...legendary, two bodyguards', 'fugitive', { tier: 2, plan: 'fight' }], ['🎯 ...ordinary, runs for a car', 'fugitive', { tier: 0, plan: 'car' }], ['🎯 ...ordinary, on the ground beside me (to detain or cuff)', 'fugitive', { tier: 0, plan: 'run', dist: 40, down: 30 }], ['🎯 Take me to a posted fugitive\'s hiding place', 'fugitive', { goto: 1 }],
   ] },
   { id: 'titles', title: '🏅 Titles: ranks, rewards, jobs', items: titleItems(),
-    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial', [TITLE_KEYS.length + TIERS.length + 5]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + 5 + 2 * (TIERS.length - 1)]: 'Start over' } },
+    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial (and the Gladiator\'s mode badges)', [TITLE_KEYS.length + TIERS.length + 6]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + 6 + 2 * (TIERS.length - 1)]: 'Start over' } },
   { id: 'police', title: '👮 Police: rank, record, waits', items: [
     ...POLICE_RANKS.map((r, i) => [`${i ? '🛡' : '▫'} ${r.name}${i ? ' (plate worn)' : ''}`, 'pol', { op: 'rank', r: i }]),
     ['📄 A light record (it fades)', 'pol', { op: 'light' }], ['📕 A heavy record: 2 felonies', 'pol', { op: 'heavy' }], ['🗂 A paid record still being filed', 'pol', { op: 'file' }], ['🧽 Clear my record', 'record'],

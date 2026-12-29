@@ -59,7 +59,20 @@ export const QRANK = {
     { id: 'qpplasma', name: 'Plasma cyan', hex: '#3df2ff', gift: 'qpplasma' },
     { id: 'qplaser', name: 'Laser magenta', hex: '#ff4fd8', gift: 'qplaser' },
   ],
+  // The season's LEAGUES (12-28, the plan's part 6: "Bronze to Diamond by season XP: the reward is for the league
+  // reached, not the place held, and nothing decays"): not a second ladder - names over this one's ranks, in bands.
+  // from: the first rank (its place in `ranks`, from 0) of the league. The league you stand in when a season ends is kept
+  // for good as a title plate - "S0 Gold League" (cosmetics.js noteLeague, called by seasons.js resetOne: the season's own
+  // payout) - drawn in gold from `gold` up. A season with no match counted: no league, no plate.
+  leagues: [{ name: 'Bronze', from: 0 }, { name: 'Silver', from: 3 }, { name: 'Gold', from: 6 }, { name: 'Platinum', from: 9 }, { name: 'Diamond', from: 11 }],
+  leagueGold: 2,
 };
+// the league (its place in QRANK.leagues, from 0) that rank r (from 0) stands in
+export function leagueAt(r) {
+  let l = 0;
+  for (let i = 1; i < QRANK.leagues.length; i++) if (r >= QRANK.leagues[i].from) l = i;
+  return l;
+}
 
 // the rank (its place in QRANK.ranks, from 0) that so much experience has reached
 export function rankAt(xp) {

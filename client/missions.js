@@ -3,7 +3,9 @@
 // Titles app's language (client/titles.js): TILES - Heists, Bounties, Runs, Rescue, Circuits, Story, only the ones that
 // hold something - and, in a tile, each job as a NOW card (its name, one line, the pay, the players, ONE button: Start
 // setup / Take the tip / Go now / Waypoint) over a short TRACK of its setups to the finale. The wait before the next
-// one and the week's featured job are on the card at a glance; an invitation is a card with one Join. Buttons only, so
+// one and the week's featured job are on the card at a glance; an invitation is a card with one Join. A job with
+// APPROACHES (the bank: loud, an inside job, quiet) shows them first, as three buttons - each one line: what it needs,
+// what it pays - then the one picked: its setups and finale on the track, and a way back to the three. Buttons only, so
 // the pad's menu keys work it (client/main.js focusables). Loaded when the app first opens (client/phone.js); the
 // styles come with the module (tokens only: test/uitokens.test.js).
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -13,7 +15,12 @@ const CSS = `
 .ms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0; }
 .ms-tile { display: grid; gap: 3px; align-content: start; text-align: left; min-height: var(--tap-l); padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); color: var(--cream); font: inherit; cursor: pointer; }
 .ms-tile.live { border-color: var(--gold); }
-.ms-tile.pfocus, .ms-go.pfocus, .ms-more button.pfocus { box-shadow: inset 0 0 0 2px var(--cream); }
+.ms-tile.pfocus, .ms-go.pfocus, .ms-more button.pfocus, .ms-ap.pfocus { box-shadow: inset 0 0 0 2px var(--cream); }
+.ms-aps { display: grid; gap: var(--s1); margin-top: var(--s1); }
+.ms-ap { display: grid; gap: 2px; text-align: left; min-height: var(--tap-l); padding: var(--s1) var(--s2); border: 2px solid var(--gold); background: var(--gold-t); color: var(--cream); font: inherit; cursor: pointer; }
+.ms-card .ms-ap b { font: 700 var(--fs-3)/1.1 var(--pixel); letter-spacing: .04em; }
+.ms-ap small { color: var(--cream); font: 600 var(--fs-2)/1.2 var(--ui); }
+.ms-ap i { font: 600 var(--fs-1)/1.2 var(--ui); font-style: normal; color: var(--gold); }
 .ms-tile b { font: 700 var(--fs-2)/1.1 var(--pixel); }
 .ms-tile small, .ms-card small, .ms-node small { color: var(--dim); }
 .ms-tile i { font: 700 var(--fs-1)/1 var(--pixel); font-style: normal; color: var(--gold); }
@@ -57,19 +64,22 @@ function doing(j) {
   const r = j.run;
   if (r) return r.st === 'ready' ? `${j.tip || r.line} Starts in \u0001${wait(r.left)}\u0002.` : r.line;
   if (j.st === 'cool') return `The next one in ${wait(j.cd)}.${j.tk.some((t) => t.st === 'done') ? ' Your setup is kept.' : ''}`;
+  if (j.st === 'pick') return 'Three ways in. Pick yours:';
   if (j.st === 'setup') { const s = j.tk.find((t) => t.st === 'now'); return s ? `${s.n}: ${s.line}` : j.line; }
   return j.why || j.tip || j.line;
 }
 // a job's NOW card (wide: on the overview too, when it is the job you are on) and, under it, its track
 function card(j, withTrack) {
-  const r = j.run, label = r ? (r.st === 'ready' ? 'READY' : r.st === 'getaway' ? 'GETAWAY' : 'ON NOW') : j.st === 'cool' ? 'WAIT' : j.st === 'setup' ? 'SETUP' : 'NOW';
-  let h = `<div class="ms-card${j.st === 'cool' ? ' wait' : ''}"><em>${label}</em><b>${esc(j.n)}</b><small>${esc(j.line)}</small>`;
+  const r = j.run, label = r ? (r.st === 'ready' ? 'READY' : r.st === 'getaway' ? 'GETAWAY' : 'ON NOW') : j.st === 'cool' ? 'WAIT' : j.st === 'pick' ? 'PICK' : j.st === 'setup' ? 'SETUP' : 'NOW';
+  let h = `<div class="ms-card${j.st === 'cool' ? ' wait' : ''}"><em>${label}${j.apn ? ` · ${esc(j.apn.toUpperCase())}` : ''}</em><b>${esc(j.n)}</b><small>${esc(j.line)}</small>`;
   h += chips([`${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '']);
   h += `<span class="ms-do">${esc(doing(j)).replace(/\u0001(.*?)\u0002/, (_, v) => tick(v))}</span>`;
-  if (j.su) h += bar(j.su.n, j.su.need) + `<small>${tick(j.su.n)} / ${j.su.need} s watched</small>`;
+  if (j.su) h += bar(j.su.n, j.su.need) + `<small>${tick(j.su.n)} / ${j.su.need} ${esc(j.su.unit || 's watched')}</small>`;
   if (r) h += `<small>Crew ${r.crew.length} / ${r.max}: ${esc(r.crew.join(', '))}${r.paid ? ` · paid so far ${usd(r.paid)}` : r.st !== 'ready' ? ` · the load ${usd(r.take)}` : ''}</small>`;
-  h += `<button class="ms-go" data-do="${esc(j.btn.a)}" data-k="${esc(j.k)}"${j.btn.dis || !j.btn.a ? ' disabled' : ''}>${esc(j.btn.label)}</button>`;
-  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' ? ' class="q"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
+  // (an approach to pick: its three buttons are the card's - each one line of what it needs, one of what it pays)
+  if (j.st === 'pick' && j.aps) h += '<div class="ms-aps">' + j.aps.map((a) => `<button class="ms-ap" data-ap="${esc(a.id)}" data-k="${esc(j.k)}"><b>${esc(a.n)}</b><small>${esc(a.line)}</small><i>${usd(a.pay[0])}-${usd(a.pay[1])} a crew · ${players(a.pl)}</i></button>`).join('') + '</div>';
+  if (j.btn) h += `<button class="ms-go" data-do="${esc(j.btn.a)}" data-k="${esc(j.k)}"${j.btn.dis || !j.btn.a ? ' disabled' : ''}>${esc(j.btn.label)}</button>`;
+  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'repick' ? ' class="q"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
   h += '</div>';
   if (withTrack) h += '<div class="ms-track">' + j.tk.map((t) => `<div class="ms-node ${t.st}${t.id === 'finale' ? ' fin' : ''}"><em>${t.st === 'done' ? `✓ DONE${t.h ? ` · ${t.h} h` : ''}` : t.st === 'now' ? 'NOW' : '&nbsp;'}</em><b>${esc(t.n)}</b><small>${esc(t.line)}</small></div>`).join('') + '</div>';
   return h;
@@ -114,6 +124,7 @@ export function render(el, D, ctx) {
     for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openT = null; shown = ''; render(last.el, last.D, last.ctx); if (ctx.refocus) ctx.refocus(); };
     for (const b of el.querySelectorAll('[data-app]')) b.onclick = () => { if (ctx.openApp) ctx.openApp(b.dataset.app); };
     for (const b of el.querySelectorAll('[data-join]')) b.onclick = () => go({ do: 'join', id: b.dataset.join });
+    for (const b of el.querySelectorAll('[data-ap]')) b.onclick = () => go({ do: 'ap', k: b.dataset.k, ap: b.dataset.ap });
     for (const b of el.querySelectorAll('[data-do]')) b.onclick = () => {
       const j = last.D.jobs.find((x) => x.k === b.dataset.k), a = b.dataset.do;
       if (a !== 'way') { go({ do: a, k: b.dataset.k }); return; }

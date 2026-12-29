@@ -13,6 +13,11 @@ import { SHIFT_TITLE, TITLES } from './rules-titles.js';
 
 export const TRIAL_XP = [60, 150, 300, 500];
 export const TRIAL_PAY = [0, 0, 2, 4, 6];   // (dollars an XP with n trials done: the sponsor comes with the second)
+// ...and a title whose sponsor pays another rate. The Gladiator's is half: quick play's dollars have a day's ceiling that
+// is about half of what honest work pays (rules-quickplay.js QUICK.day), and a sponsor at the full rate would have paid
+// more than that ceiling again on top of it.
+const TRIAL_PAY_OF = { arena: [0, 0, 1, 2, 3] };
+export const trialPay = (k, n) => (TRIAL_PAY_OF[k] || TRIAL_PAY)[n] || 0;
 // the kit of the first trial: [item, how many] (shared/items.js ITEMS - tools and supplies, yours like anything bought)
 export const TRIAL_KIT = {
   angler: [['gameRod', 1], ['glowlure', 10]], hunter: [['camoCloak', 1], ['coverScent', 5]], driver: [['coffee', 6], ['energy', 6]], pilot: [['parachute', 3], ['flare', 6]],
@@ -72,6 +77,15 @@ export const TRIALS = {
     { name: 'The long list', need: 12, ev: ['bounty'], what: (t) => `Bring in ${t.need} more` },
     { name: 'Nowhere to run', need: 25, ev: ['bounty'], what: (t) => `Bring in ${t.need} more` },
   ],
+  // (12-28: the Arena title - a quick play match played to its end and counted by the season ladder's gate, qprank.js
+  // award; d.fin: you were in it long enough to have finished it - rules-arena.js countS; d.fam: its badge family;
+  // d.top: the most kills of anyone in it. No kit: nothing this title gives is of use in a fight.)
+  arena: [
+    { name: 'Into the arena', need: 5, ev: ['match'], ok: (d) => !!d.fin, what: (t) => `Finish ${t.need} Quick Play matches, any mode` },
+    { name: 'First blood', need: 3, ev: ['match'], ok: (d) => !!d.fin && !!d.won, what: (t) => `Win ${t.need} matches, any mode` },
+    { name: 'All-rounder', need: 3, ev: ['match'], ok: (d) => !!d.fin && !!d.won, by: 'kinds', of: 'fam', what: (t) => `Win in ${t.need} different kinds of match - Gunfighter, Survivor, Duelist, Ace, Tanker` },
+    { name: 'Top of the board', need: 5, ev: ['match'], ok: (d) => !!d.fin && !!d.won && !!d.top, what: (t) => `Win ${t.need} matches with the most kills of anyone in them` },
+  ],
 };
 export const TRIAL_COUNT = 4;
 
@@ -91,6 +105,9 @@ export const TITLE_JOBS = {
   racer: { ev: ['race', 'raceWin', 'soccer', 'soccerWin'], day: 2, week: 10, what: (n) => `Finish ${n} street races or car soccer matches` },
   thief: { ev: ['rob', 'heist', 'fence'], day: 1, week: 5, what: (n) => some(n, 'Pull a job: a store, a heist or a sale to a fence', 'Pull # jobs: stores, heists or sales to a fence') },
   bounty: { ev: ['bounty'], day: 1, week: 4, what: (n) => some(n, 'Bring in a bounty alive', 'Bring in # bounties alive') },
+  // (the Arena title: the day's fills queues - any mode, win or lose; the week's is its own feat - weekOk: which of the
+  // day's matches count toward it, weekOf: counted by how many different d[weekOf], weekWhat: its line)
+  arena: { ev: ['match'], ok: (d) => !!d.fin, day: 2, week: 2, what: (n) => `Finish ${n} Quick Play matches, any mode`, weekOk: (d) => !!d.won, weekOf: 'mode', weekWhat: (n) => `Win in ${n} different modes` },
 };
 export const jobCounts = (k, ev, d) => { const j = TITLE_JOBS[k]; return !!j && j.ev.includes(ev) && (!j.ok || j.ok(d || {})); };
 export const trialOf = (k, i) => (TRIALS[k] && TRIALS[k][i]) || null;

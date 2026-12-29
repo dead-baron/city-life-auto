@@ -47,6 +47,16 @@ const CSS = `
 .tl-node.tier { border-top-width: 6px; }
 .tl-node b { font: 700 var(--fs-1)/1.1 var(--pixel); }
 .tl-node em { font: 700 var(--fs-1)/1 var(--pixel); font-style: normal; color: var(--gold); }
+.tl-bd { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s2); align-items: center; padding: var(--s2); margin-bottom: var(--s2); background: var(--navy3); border: 2px solid var(--line); }
+.tl-bd.got { border-color: var(--gold); }
+.tl-bd b { font: 700 var(--fs-2)/1.1 var(--pixel); }
+.tl-bd small, .tl-bd li { color: var(--dim); font: 500 var(--fs-1)/1.3 var(--ui); }
+.tl-bd small, .tl-bd ul, .tl-bd .tl-chips { grid-column: 1 / -1; }
+.tl-bd ul { list-style: none; margin: 2px 0; padding: 0; }
+.tl-bd li.y { color: var(--cream); }
+.tl-pips { display: flex; gap: 3px; }
+.tl-pips i { width: 10px; height: 10px; border: 2px solid var(--line); transform: rotate(45deg); margin: 0 2px; }
+.tl-pips i.y { background: var(--gold); border-color: var(--gold); }
 `;
 let styled = 0;
 const css = () => { if (styled || typeof document === 'undefined') return; styled = 1; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
@@ -68,6 +78,16 @@ function overview(D) {
   if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? 'var(--gold)' : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
   return h + '<p class="ph-hint">Crime, Police and Business keep their own ranks: the careers.</p>';
 }
+// The Arena title's own (server/systems/arena.js panelPart): its MODE BADGES - a card a family of match, four pips, the
+// feats under them with the one you are on counted - and the card you show beside your name on a match's score screen
+function badges(t) {
+  const pips = (b) => `<span class="tl-pips" aria-label="${b.pips} of ${b.of}">${b.feats.map((f) => `<i class="${f.done ? 'y' : ''}"></i>`).join('')}</span>`;
+  let h = '<h3>Mode badges</h3>' + t.bd.map((b) => `<div class="tl-bd${b.pips >= b.of ? ' got' : ''}"><b>${esc(b.n)}</b>${pips(b)}<small>${esc(b.modes)}</small><ul>${b.feats.map((f) => `<li class="${f.done ? 'y' : ''}">${f.done ? '◆' : '◇'} ${esc(f.name)}: ${esc(f.what)}${f.done || f.need < 2 ? '' : ` (${f.n}/${f.need})`}</li>`).join('')}</ul>${chips([`$${num(b.cash)}`, `"${b.plate}" plate`, `"${b.card}" card`])}</div>`).join('');
+  h += '<h3>Score card</h3>';
+  if (!t.cards.length) return h + `<p class="ph-hint">A line beside your name on a match's score screen - the first comes at ${esc(t.cardAt)}, one more with each badge.</p>`;
+  h += '<p class="ph-hint">The line beside your name on a match\'s score screen. Tap one to show it.</p>' + t.cards.map((c) => `<button class="ph-row tl-wear${c.on ? ' on' : ''}" data-card="${esc(c.id)}">${c.on ? '● ' : '○ '}${esc(c.t)}</button>`).join('');
+  return h + `<button class="ph-row tl-wear${t.nocard ? ' on' : ''}" data-card="none">${t.nocard ? '● ' : '○ '}Show none</button>`;
+}
 // one title: where you are, what you are on now, and the whole track
 function detail(D, t) {
   const on = D.w === t.k, card = (label, what, n, need, gives, done) => `<div class="tl-card${done ? ' done' : ''}"><b>${label}${done ? ' ✓' : ''}</b><span>${esc(what)}</span>${done ? '' : bar(n, need)}<small>${done ? 'Done' : `${num(n)} / ${num(need)}`}</small>${chips(gives)}</div>`;
@@ -80,6 +100,7 @@ function detail(D, t) {
   else h += `<div class="tl-card done"><b>TRIALS ✓</b><span>All ${q.of} done</span></div>`;
   if (q.pay) h += `<p class="ph-hint">Sponsor: $${q.pay} for every XP${q.paid ? ` - $${num(q.paid)} so far` : ''}.</p>`;
   h += '<h3>Track</h3><div class="tl-track">' + t.tk.map((x) => `<div class="tl-node${x.got ? ' got' : ''}${nextR && x.r === nextR.r ? ' next' : ''}${x.tier ? ' tier' : ''}"${nextR && x.r === nextR.r ? ' data-next="1"' : ''}><em>${x.got ? '✓ HAD' : nextR && x.r === nextR.r ? 'NEXT' : '&nbsp;'}</em><b>${esc(x.n)}</b>${chips([`$${num(x.cash)}`, ...x.more])}</div>`).join('') + '</div>';
+  if (t.bd) h += badges(t);
   if (t.xp) h += `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>`;
   return h;
 }
@@ -94,6 +115,7 @@ export function render(el, D, ctx) {
   for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openK = null; render(last.el, last.D, last.ctx); };
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
+  for (const b of el.querySelectorAll('[data-card]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'card', id: b.dataset.card });
   const nx = el.querySelector('[data-next]');   // (the track opens at what comes next)
   if (nx && nx.scrollIntoView) nx.scrollIntoView({ inline: 'center', block: 'nearest' });
 }

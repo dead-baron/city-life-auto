@@ -45,6 +45,11 @@ export const TITLES = {
     sym: ['...........', '...........', '.#########.', '###########', '##...#...##', '##...#...##', '###########', '.####.####.', '..##...##..', '...........', '...........'] },
   bounty: { name: 'Bounty Hunter', by: 'Bounties brought in alive - the wanted handed over, not killed.',
     sym: ['.....#.....', '...#####...', '..#..#..#..', '.#...#...#.', '.#.......#.', '####.#.####', '.#.......#.', '.#...#...#.', '..#..#..#..', '...#####...', '.....#.....'] },
+  // (12-28, the owner's "titles and rankings and rewards and progression systems for the quick play stuff too" - the plan's
+  // one Arena title: docs/HEISTS-AND-MISSIONS-PLAN.md part 6. Fed by quick play's matches through the season ladder's own
+  // gate - server/systems/qprank.js award; its badges, cards and looks: shared/rules-arena.js. Two crossed blades.)
+  arena: { name: 'Gladiator', by: 'Quick Play matches played to their end, any mode - a win counts more. A match you leave, or stand through, counts nothing.',
+    sym: ['#.........#', '##.......##', '.##.....##.', '..##...##..', '...##.##...', '....###....', '#..##.##..#', '##.#...#.##', '.###...###.', '..##...##..', '.#..#.#..#.'] },
 };
 // what a tier gives when it is reached (server/systems/titles.js give; once each, kept through a season's reset as the
 // title is): a prize into the bank at Skilled, Expert, Master and at the top rank, and at Master the title's own
@@ -97,7 +102,11 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the na
 //             its tier (ordinary, dangerous, legendary - rules.js FUGITIVE: none over a shift's `most`)
 export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 120 },
   treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
-  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100] };
+  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100],
+  // match     a quick play match played to its end: 1 XP for every `per` of the experience the season ladder COUNTED for it
+  //           (server/systems/qprank.js award - after its rules: more for a win, bots less, nothing for a match left or
+  //           stood through, the day's ceiling) - so the title is never climbed where the ladder is not
+  match: { per: 5 } };
 export const SHIFT_TITLE = {
   cab: 'driver', crazy: 'driver', bus: 'driver', mail: 'driver', haul: 'driver', towjob: 'driver', trainjob: 'driver', job: 'driver', forklift: 'driver',
   charter: 'pilot', dusting: 'pilot',

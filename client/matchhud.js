@@ -110,7 +110,7 @@ export const teamScore = (q, t) => (Array.isArray(q.sc) && Number.isFinite(Numbe
 // the board: the seats that are taken, best first - kills, then the fewer times down, then the seat
 // (more: the second number is better the higher it is - BATTLE ROYALE's kills behind its rounds)
 export function ranked(seats, more = false) {
-  return (seats || []).map((s, i) => (s ? { i, n: String(s.n ?? ''), k: num(s.k), d: num(s.d), t: num(s.t, -1), bot: !!s.bot, down: num(s.down) > 0 } : null)).filter(Boolean)
+  return (seats || []).map((s, i) => (s ? { i, n: String(s.n ?? ''), k: num(s.k), d: num(s.d), t: num(s.t, -1), bot: !!s.bot, down: num(s.down) > 0, c: s.c ? String(s.c) : '', ct: num(s.ct) } : null)).filter(Boolean)
     .sort((a, b) => b.k - a.k || (more ? b.d - a.d : a.d - b.d) || a.i - b.i);
 }
 // the board's two numbers' names: the word's own (two short words), else kills and times down
@@ -235,6 +235,8 @@ export function resultLines(res) {
   if (res.next) rank.push(`Next: ${String(res.next)}${res.left !== undefined ? ` in ${Math.max(0, Math.round(num(res.left))).toLocaleString('en-US')} XP` : ''}`);
   else if (res.next === '' && name) rank.push('Top rank');
   if (rank.length) more.push(rank.join(' - '));
+  // (the Arena title's share of it - server/systems/quickplay.js paidReal: axp the title's XP this match gave, aname the rank held now)
+  if (num(res.axp) > 0) more.push(`Arena title +${Math.round(num(res.axp)).toLocaleString('en-US')} XP${res.aname ? ` - ${String(res.aname)}` : ''}`);
   if (num(res.cap) > 0 && res.day !== undefined) more.push(num(res.day) >= num(res.cap) ? `Today's ${money(res.cap)} reached` : `Today ${money(res.day)} of ${money(res.cap)}`);
   return { cells, up: up > 0, upText: up ? `RANK UP${up > 1 ? ` x${up}` : ''}${name ? ` - ${name.toUpperCase()}` : ''}` : '', got: Array.isArray(res.got) ? res.got.map(String).filter(Boolean) : [], more };
 }
@@ -292,8 +294,12 @@ const CSS = `
 .mh-h.t1 span{color:var(--heat)}
 .mh-h+.mh-h,.mh-r+.mh-h{margin-top:var(--s1);border-top:2px solid var(--pad-ink);padding-top:2px}
 .mh-r i,.mh-h i{font-style:normal;color:var(--pad-mute);text-align:right}
-.mh-r span{overflow:hidden}
+.mh-r span{overflow:hidden;text-overflow:ellipsis}
 .mh-r span small{margin-left:6px;font:700 var(--fs-1) var(--pixel);color:var(--pad-mute)}
+.mh-r span small.cd{letter-spacing:.5px}
+.mh-r span small.c1{color:var(--pad-obj)}
+.mh-r span small.c2{color:var(--pad-cream)}
+.mh-r span small.c3{color:var(--pad-gold)}
 .mh-r b,.mh-h b,.mh-r em,.mh-h em{font-style:normal;text-align:right}
 .mh-r em,.mh-h em{color:var(--pad-mute)}
 .mh-r.me{background:var(--gold-t)}
@@ -394,14 +400,16 @@ function put(key, html, cls = null) {
   if (on && V.html[key] !== html) { V.html[key] = html; e.innerHTML = html; }
 }
 
-const rowHtml = (q, r, n, win) => `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}</span><b>${r.k}</b><em>${r.d}</em></div>`;
+// (a seat's card - the Arena title's line, server/systems/arena.js: beside the name on the RESULT's board only, where
+// there is the room and the time to read it; in the metal of its tone - bronze, silver, platinum)
+const rowHtml = (q, r, n, win, over = false) => `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}${over && r.c ? `<small class="cd c${Math.max(1, Math.min(3, r.ct | 0))}">◆ ${esc(r.c.toUpperCase())}</small>` : ''}</span><b>${r.k}</b><em>${r.d}</em></div>`;
 // the board's rows: with sides, each side under its name and total (mine first); without, everyone best first
 export function boardHtml(q, over = false, brief = false) {
   const R = rankedOf(q), [c1, c2] = colsOf(q);
-  if (!teamsOf(q)) return `<div class="mh-col"><div class="mh-h"><i></i><span>${brief ? '' : esc(String(q.name || 'MATCH').toUpperCase())}</span><b>${esc(c1)}</b><em>${esc(c2)}</em></div>${R.map((r, n) => rowHtml(q, r, n + 1, over && wonBy(q, r.i))).join('')}</div>`;
+  if (!teamsOf(q)) return `<div class="mh-col"><div class="mh-h"><i></i><span>${brief ? '' : esc(String(q.name || 'MATCH').toUpperCase())}</span><b>${esc(c1)}</b><em>${esc(c2)}</em></div>${R.map((r, n) => rowHtml(q, r, n + 1, over && wonBy(q, r.i), over)).join('')}</div>`;
   // (a phone's columns are narrow: "YOURS" there - and at their narrowest the side's name alone: your own row is marked)
   const me = q.seats[q.me], first = me && me.t === 1 ? 1 : 0, mine = brief ? '' : isTouch() ? ' - YOURS' : ' - YOUR TEAM';
-  return [first, first ^ 1].map((t) => `<div class="mh-col"><div class="mh-h t${t}"><i></i><span>${TEAMS[t]}${me && me.t === t ? mine : ''}</span><b>${teamScore(q, t)}</b><em>D</em></div>${R.filter((r) => r.t === t).map((r, n) => rowHtml(q, r, n + 1, over && q.win === t)).join('')}</div>`).join('');
+  return [first, first ^ 1].map((t) => `<div class="mh-col"><div class="mh-h t${t}"><i></i><span>${TEAMS[t]}${me && me.t === t ? mine : ''}</span><b>${teamScore(q, t)}</b><em>D</em></div>${R.filter((r) => r.t === t).map((r, n) => rowHtml(q, r, n + 1, over && q.win === t, over)).join('')}</div>`).join('');
 }
 // the board for the middle of the screen (the result; the peek): two columns where the screen is wide enough for them -
 // the two sides side by side, or, on a phone on its side, eight seats in two fours; upright, one under the other
@@ -410,7 +418,7 @@ function boardCols(q, two, over, brief = false) {
   if (!two || teamsOf(q)) return boardHtml(q, over, brief);
   // (the match's name once, over the first column of the result - the peek hangs from the line that says it already)
   const rows = rankedOf(q), half = Math.ceil(rows.length / 2), [c1, c2] = colsOf(q), head = (k) => `<div class="mh-h"><i></i><span>${over && !k ? esc(String(q.name || 'MATCH').toUpperCase()) : ''}</span><b>${esc(c1)}</b><em>${esc(c2)}</em></div>`;
-  return [rows.slice(0, half), rows.slice(half)].map((part, k) => `<div class="mh-col">${head(k)}${part.map((r, n) => rowHtml(q, r, n + 1 + k * half, over && wonBy(q, r.i))).join('')}</div>`).join('');
+  return [rows.slice(0, half), rows.slice(half)].map((part, k) => `<div class="mh-col">${head(k)}${part.map((r, n) => rowHtml(q, r, n + 1 + k * half, over && wonBy(q, r.i), over)).join('')}</div>`).join('');
 }
 const cellHtml = (c, mid = false, low = false) => (mid ? `<div class="mh-c mh-m${low ? ' low' : ''}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></div>` : `<div class="mh-c ${c.cls}"><small>${esc(c.label)}</small><b>${esc(c.score)}</b></div>`);
 const feedHtml = (L) => `${L.who ? `<span class="${L.ca}">${esc(L.who)}</span>` : ''}${glyph(L.glyph)}<span class="${L.cb}">${esc(L.whom)}</span>`;
