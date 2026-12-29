@@ -64,7 +64,7 @@ function doing(j) {
   const r = j.run;
   if (r) return r.st === 'ready' ? `${j.tip || r.line} Starts in \u0001${wait(r.left)}\u0002.` : r.line;
   if (j.st === 'cool') return `The next one in ${wait(j.cd)}.${j.tk.some((t) => t.st === 'done') ? ' Your setup is kept.' : ''}`;
-  if (j.st === 'pick') return 'Three ways in. Pick yours:';
+  if (j.st === 'pick') return 'Three ways to do it. Pick yours:';
   if (j.st === 'setup') { const s = j.tk.find((t) => t.st === 'now'); return s ? `${s.n}: ${s.line}` : j.line; }
   return j.why || j.tip || j.line;
 }

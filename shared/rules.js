@@ -606,7 +606,7 @@ export const STAR_HEAT = [0, 20, 70, 160, 400, 900, 2000];
 export const WANTED_MAX = STAR_HEAT.length - 1;      // the top star
 // crimes that are at least so many stars at once, whatever a star's heat is (law.js CRIMES stars, firstHeat): striking or
 // shooting at an officer, killing one, a blast in public, a train robbed - as they were while a star's heat was half this
-export const CRIME_STARS = { copPunch: 2, copAssault: 2, copMurder: 3, explosion: 2, trainRobbery: 2 };
+export const CRIME_STARS = { copPunch: 2, copAssault: 2, copMurder: 3, explosion: 2, trainRobbery: 2, smuggling: 2 };
 export const HEAT_CAP = STAR_HEAT[WANTED_MAX] + 200; // heat stops here (the top star's own span: it cools like the rest)
 export function starsForHeat(heat) {
   let s = 0;

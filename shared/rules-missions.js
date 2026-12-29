@@ -32,7 +32,8 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 //   id, tile, name, line (one line), players [min, max], crime (law.js CRIMES type: the record, or null), note (the
 //   progress event a paid finale reports for everyone paid - careers.js note), first ($ once per player),
 //   keepsake (a wardrobe piece's name, or null: none yet), setups [{ id, name, line, type, ... }] (0-2),
-//   finale { name, line }, steps { state: one line } and the job's own numbers. A kind may have APPROACHES
+//   word ('tip' unless it says otherwise: "Take the call"), finale { name, line }, steps { state: one line (the app's card) }, hud { state: a few words (the HUD's card, beside
+//   how far: missions.js hud) } and the job's own numbers. A kind may have APPROACHES
 //   (approaches { id: { id, name, needs (one line), players, setups [ids], k, load, finale } }): the player picks one
 //   before anything else (profile.ms.k[kind].ap) - its setups, players and load are the ones that count.
 // GOLD ON WHEELS (plan item 1): the calendar's own IronVault truck, sent for one crew.
@@ -60,6 +61,7 @@ export const MISSION_KINDS = {
       guards: 'Deal with the guards, then open the back doors.',
       getaway: 'Carry the cases to a fence.',
     },
+    hud: { ready: 'Get to the truck\'s route', truck: 'Stop the gold truck', guards: 'The guards, then the back doors', getaway: 'Carry the cases to a fence' },
   },
   // THE BANK, THREE WAYS (plan item 3; the owner, 12-26: "bank robberies done several ways"; server/systems/bankjob.js):
   // ONE job with three APPROACHES - picked in the app before anything else, changed any time you are not on a run. An
@@ -123,8 +125,94 @@ export const MISSION_KINDS = {
       silent: 'The drill is working, quietly. Stay out of sight.',
       getaway: 'Carry the crates to a fence.',
     },
+    hud: { ready: 'Get to the bank', drill: 'Drill on the vault door', drilling: 'Hold them off, mind the drill', card: 'Swipe the card at the vault', box: 'Cut the alarm at its box', qdrill: 'Drill on the vault door', silent: 'Stay out of sight', getaway: 'Carry the crates to a fence' },
+  },
+  // THE RUN (plan item 4: smuggling, "contraband from the coast to a buyer inland, by boat, truck or plane";
+  // server/systems/smuggling.js): no setup - pick a way, take the tip, fetch the goods where they are waiting and bring
+  // them to a buyer far off without being looked over on the way. The light one of the crime jobs: a run is worth what a
+  // good quarter of an hour is, a clean and quick one more.
+  //   crates, price  the goods in each vehicle, and what the buyer pays for one that arrives (the condition: a crate
+  //            knocked off in a crash and left behind is not paid)
+  //   players  each of a crew has a vehicle and a load of their own (more to look at than the police have eyes for);
+  //            crewK: the whole take is this many times as much, by crew size
+  //   cleanK   nobody ever saw what you carry: this much on top; fastK: there within the par: this much on top. par: the
+  //            way's length at `pace` px a second and `parS` seconds
+  //   dumpK    the black market takes the goods from anyone at this share of the buyer's price - what a thief gets for them
+  //   dropPx, slowPx, handS  handed over within dropPx of the buyer, slower than slowPx, for handS seconds - never while wanted
+  //   fetchS   to get to the goods; then the way at `slack` times its par (slackS at the least)
+  //   warnAt, fadeS  being looked over goes from 0 to 1: a warning at warnAt; out of their eyes it is gone in fadeS seconds
+  // WATER: the harbor's patrol boats (boats.js: they are out there already, and one more is kept ahead of a run): within
+  //   seePx and in plain sight one has read your cargo in lookS seconds. Go round them.
+  // ROAD: officers, in cars and at the two posts the police put on the way: within seePx and in sight they look twice
+  //   only at someone going faster than fastPx - lookS seconds of it. Drive like you have nothing to hide.
+  // AIR: the radar sees whatever is higher than radarPx (lookS seconds). Stay low - over the trees, round the towers.
+  run: {
+    id: 'run', tile: 'runs', name: 'The Run', line: 'Contraband, from the coast to a buyer.', icon: 'boat',
+    players: [1, 3], crime: 'smuggling', note: 'smuggle', first: 1000, keepsake: null,
+    crewK: [1, 1.1, 1.2], cleanK: 0.25, fastK: 0.15, dumpK: 0.5,
+    slowPx: 70, handS: 3, fetchS: 600, slack: 2.4, slackS: 300, warnAt: 0.35, fadeS: 6,
+    approaches: {
+      water: { id: 'water', name: 'By water', needs: 'A loaded speedboat. Stay clear of the patrol boats.', players: [1, 3], setups: [], veh: 'speedboat',
+        crates: 2, price: 2400, way: [9000, 42000], pace: 420, parS: 30, seePx: 430, lookS: 2.5, dropPx: 280, aheadPx: [1300, 2300], ahead: 2,
+        finale: { name: 'Along the coast', line: 'Fetch the boat, keep clear of the patrols, bring it in to the buyer.' } },
+      road: { id: 'road', name: 'By road', needs: 'A loaded pickup. No speeding where an officer can see.', players: [1, 3], setups: [], veh: 'pickup',
+        crates: 3, price: 1300, way: [9000, 40000], pace: 360, parS: 40, seePx: 400, lookS: 1.8, dropPx: 260, fastPx: 330, posts: [0.4, 0.75], postPx: 1700,
+        finale: { name: 'Inland', line: 'Fetch the truck, drive easy past the law, bring it to the buyer.' } },
+      air: { id: 'air', name: 'By air', needs: 'A loaded crop duster. Fly low, under the radar.', players: [1, 2], setups: [], veh: 'duster',
+        crates: 1, price: 5600, way: [9000, 120000], pace: 640, parS: 60, radarPx: 256, lookS: 4, dropPx: 900,
+        finale: { name: 'Under the radar', line: 'Fetch the plane, stay low, set it down at the buyer\'s strip.' } },
+    },
+    setups: [],
+    finale: { name: 'The run', line: 'By water, by road or by air.' },
+    steps: {
+      ready: 'The goods are loaded soon. Get to them.',
+      fetch: 'Get to the goods. They are loaded and waiting.',
+      water: 'Bring the boat to the buyer. Stay clear of the patrol boats.',
+      road: 'Drive to the buyer. No speeding where an officer can see.',
+      air: 'Fly to the buyer\'s strip. Stay low, under the radar.',
+      warnwater: 'A patrol boat is looking you over. Get away from it.',
+      warnroad: 'An officer is looking at you. Slow down.',
+      warnair: 'The radar has you. Get lower.',
+      made: 'They know what you carry. Lose them, then find the buyer.',
+      hand: 'Handing it over. Stay where you are.',
+      again: 'A crate has come off. Pick it up, or leave it.',
+    },
+    hud: { ready: 'Get to the goods', fetch: 'Get to the goods', water: 'To the buyer - keep off the patrols', road: 'To the buyer - easy past the law', air: 'To the strip - stay low', warnwater: 'They are looking you over!', warnroad: 'An officer is looking - slow down!', warnair: 'The radar has you - get lower!', made: 'They know. Lose them first', hand: 'Handing it over - stay there', again: 'A crate came off' },
+  },
+  // MAJOR INCIDENT (plan item 6: "the call every unit hears"; server/systems/incident.js): the first honest one, and the
+  // Rescue tile's. A pile-up somewhere in the city or out on the land: an ambulance for each of the crew at the hospital
+  // nearest them, then the scene - people lying hurt by the road. No setup, no crime, no fail but nobody saved.
+  //   hurt     [walking wounded, badly hurt] by crew size. The first are treated where they lie (treatS seconds of
+  //            [[action]] held by them); the others are treated, helped into an ambulance (three to one) and driven to any
+  //            hospital
+  //   pay      for each one saved, split among the crew; allK more on top when nobody was lost. With one of these every
+  //            MISSION.cooldownS the best of it is one and a half times a best honest shift an hour (the plan's rail)
+  //   reachS   to get there; lifeS a badly hurt one lasts untreated once the first of you is there; rideS more once
+  //            treated; waitS the walking wounded wait
+  //   sitePx   how far off it is; copPay, copPts, copS, copPx: an officer on duty this near the scene for this long kept
+  //            the traffic away from it - paid as the armored truck's escort is
+  incident: {
+    id: 'incident', tile: 'rescue', name: 'Major Incident', line: 'A pile-up, and people hurt all along the road.', icon: 'cross', word: 'call',
+    players: [1, 4], crime: null, note: 'incident', first: 1000, keepsake: null, setups: [],
+    hurt: [[4, 2], [6, 4], [8, 5], [10, 6]], pay: { minor: 250, bad: 750 }, allK: 0.25,
+    treatS: 3, treatPx: 60, reachS: 420, lifeS: 200, rideS: 260, waitS: 420, alongPx: 170, hospitalPx: 460,
+    sitePx: [2600, 12000], copPay: 300, copPts: 2, copS: 45, copPx: 600,
+    finale: { name: 'The scene', line: 'Treat them, the worst first, and get those to a hospital.' },
+    steps: {
+      ready: 'Every unit is wanted. Get to a hospital: an ambulance is waiting.',
+      fetch: 'Take your ambulance to the pile-up.',
+      scene: 'Hold the action button by each of them. The worst hurt first (the red rings).',
+      load: 'Treated: bring an ambulance alongside.',
+      hospital: 'Get them to a hospital. Any one will do.',
+    },
+    hud: { ready: 'Get to a hospital', fetch: 'Get to your ambulance', drive: 'Get to the pile-up', scene: 'Treat them - the red rings first', load: 'Bring the ambulance alongside', hospital: 'Get them to a hospital' },
   },
 };
+export const RUN = MISSION_KINDS.run;
+export const INCIDENT = MISSION_KINDS.incident;
+export const incidentPay = (n) => { const [a, b] = INCIDENT.hurt[Math.max(1, Math.min(INCIDENT.players[1], n)) - 1]; return a * INCIDENT.pay.minor + b * INCIDENT.pay.bad; };
+// what the buyer pays a crew of n for all of it (no bonus): each has a vehicle and its load
+export const runPay = (ap, n) => { const A = RUN.approaches[ap], k = Math.max(1, Math.min(A.players[1], n)); return Math.round(A.crates * A.price * k * RUN.crewK[k - 1]); };
 export const GOW = MISSION_KINDS.gow;
 export const BANK = MISSION_KINDS.bank;
 
@@ -135,7 +223,8 @@ export const setupsOf = (kind, ap) => { const A = approachOf(kind, ap); return A
 // the crates a crew of n finds (by the approach, where the kind has them: the n-th row, the last for a bigger crew)
 export const loadOf = (kind, n, ap) => { const L = (approachOf(kind, ap) || kind).load; return L[Math.max(1, Math.min(L.length, n)) - 1]; };
 // what a job's load is worth to a crew of n (the take before any bonus): its crates, and the drawers' cash where it has any
-export const takeOf = (kind, n, ap) => { let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
+// (the Run's goods have the buyer's price, not the fence's: runPay; an incident is paid by who was saved: incidentPay)
+export const takeOf = (kind, n, ap) => { if (kind === INCIDENT) return incidentPay(n); if (kind.crewK) return runPay(ap || Object.keys(kind.approaches)[0], n); let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
 // the players a job takes: [fewest, most] - an approach's own, or (none named) the kind's
 export const playersOf = (kind, ap) => (approachOf(kind, ap) || kind).players;
 // the pay range a crew: [the smallest crew's, the biggest crew's] - of one approach, or (none named) across them all
