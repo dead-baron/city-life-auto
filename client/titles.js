@@ -34,6 +34,8 @@ const CSS = `
 .tl-head b { font: 700 var(--fs-4)/1.1 var(--pixel); display: block; }
 .tl-head span { color: var(--gold); font: 700 var(--fs-2)/1.3 var(--pixel); }
 .tl-head .pbar { display: block; margin: 3px 0; }
+.tl-ms { display: grid; gap: 2px; text-align: left; }
+.tl-ms small { color: var(--dim); }
 .tl-card { display: grid; gap: 3px; padding: var(--s2); margin-bottom: var(--s2); background: var(--navy3); border-left: 4px solid var(--gold); }
 .tl-card.done { border-left-color: var(--line); opacity: .65; }
 .tl-card b { font: 700 var(--fs-1)/1 var(--pixel); color: var(--gold); letter-spacing: .04em; }
@@ -135,6 +137,8 @@ function detail(D, t) {
   if (q.name) h += card(`TRIAL ${q.done + 1} OF ${q.of} - ${q.name.toUpperCase()}`, q.what, q.n, q.need, [`+${q.xp} XP`, q.kit ? 'Tool kit' : '', q.to ? `Sponsor $${q.to} / XP` : ''], 0);
   else h += `<div class="tl-card done"><b>TRIALS ✓</b><span>All ${q.of} done</span></div>`;
   if (q.pay) h += `<p class="ph-hint">Sponsor: $${q.pay} for every XP${q.paid ? ` - $${num(q.paid)} so far` : ''}.</p>`;
+  if (t.ms && t.ms.length) h += `<h3>Mission${t.ms.length > 1 ? 's' : ''}</h3>` + t.ms.map((m) => `<button class="ph-row tl-ms" data-ms="${esc(m.a)}" data-t="${esc(m.t || '')}"><b>${esc(m.n)}</b><small>${esc(m.line)}</small></button>`).join('');
+  if (t.cl) h += `<h3>Club</h3><button class="ph-row tl-ms" data-cl="${esc(t.k)}"${t.cl.x === undefined ? ' disabled' : ''}><b>${esc(t.cl.n)}</b><small>${t.cl.in ? `You are in. ${esc(t.cl.at)}` : t.cl.open ? `Open to you - ask at ${esc(t.cl.at)}` : `Opens at ${esc(t.cl.need)}`}</small></button>`;
   h += '<h3>Track</h3><div class="tl-track">' + t.tk.map((x) => `<div class="tl-node${x.got ? ' got' : ''}${nextR && x.r === nextR.r ? ' next' : ''}${x.tier ? ' tier' : ''}"${nextR && x.r === nextR.r ? ' data-next="1"' : ''}><em>${x.got ? '✓ HAD' : nextR && x.r === nextR.r ? 'NEXT' : '&nbsp;'}</em><b>${esc(x.n)}</b>${chips([`$${num(x.cash)}`, ...x.more])}</div>`).join('') + '</div>';
   if (t.bd) h += badges(t);
   if (t.xp) h += `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>`;
@@ -152,6 +156,10 @@ export function render(el, D, ctx) {
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-card]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'card', id: b.dataset.card });
+  // (a mission of the title's: its app, open at its tile)
+  for (const b of el.querySelectorAll('[data-ms]')) b.onclick = () => { if (b.dataset.ms !== 'missions') ctx.openApp(b.dataset.ms); else import('./missions.js').then((m) => { m.openTile(b.dataset.t); ctx.openApp('missions'); }); };
+  // (its club: the way there)
+  for (const b of el.querySelectorAll('[data-cl]')) b.onclick = () => { const q = D.list.find((x) => x.k === b.dataset.cl).cl; ctx.setWaypoint({ x: q.x, y: q.y, label: q.at }); ctx.toast(`Waypoint: ${q.at}`, 'info'); };
   for (const b of el.querySelectorAll('[data-look]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'look', k: b.dataset.look, i: +b.dataset.i });
   const nx = el.querySelector('[data-next]');   // (the track opens at what comes next)
   if (nx && nx.scrollIntoView) nx.scrollIntoView({ inline: 'center', block: 'nearest' });

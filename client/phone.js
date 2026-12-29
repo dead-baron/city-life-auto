@@ -112,6 +112,8 @@ export function createPhone(ctx) {
 
   // the season badges you've earned and the titles kept with their season (server seasons.js badges)
   const seasRow = (z) => (z ? `<div class="ph-st"><span class="ic">${pix('star')}</span>Seasons<b>${z.played.length ? z.played.map((n) => `S${n}`).join(' · ') : `S${z.n}`}</b></div>${z.titles.length ? `<p class="ph-hint">Kept for good: ${z.titles.map(esc).join(', ')}</p>` : ''}` : '');
+  // (an app that opens another: Missions its Bounties board, a title's page its missions)
+  const actx = () => ({ ...ctx, openApp: (a) => { screen = a; render(); if (a === 'bounties') ctx.send({ t: 'phone', a: 'bounties' }); if (ctx.refocus) ctx.refocus(); } });
   function render() {
     const el = $('ph-screen');
     $('ph-back').classList.toggle('hidden', screen === 'home');
@@ -151,12 +153,11 @@ export function createPhone(ctx) {
       el.innerHTML = '<p class="ph-empty">Loading…</p>';
       import('./guide.js').then((mod) => { GD = mod; if (screen === 'guide') render(); }).catch((e) => console.warn('[guide]', e));
     } else if (screen === 'missions') {   // (client/missions.js; its Bounties tile opens the Bounties app)
-      const mctx = { ...ctx, openApp: (a) => { screen = a; render(); if (a === 'bounties') ctx.send({ t: 'phone', a: 'bounties' }); if (ctx.refocus) ctx.refocus(); } };
-      if (MS) { MS.render(el, msData, mctx); return; }
+      if (MS) { MS.render(el, msData, actx()); return; }
       el.innerHTML = '<p class="ph-empty">Loading…</p>';
       import('./missions.js').then((mod) => { MS = mod; if (screen === 'missions') render(); }).catch((e) => console.warn('[missions]', e));
     } else if (screen === 'titles') {   // (client/titles.js)
-      if (TL) { TL.render(el, tlData, ctx); return; }
+      if (TL) { TL.render(el, tlData, actx()); return; }
       el.innerHTML = '<p class="ph-empty">Loading…</p>';
       import('./titles.js').then((mod) => { TL = mod; if (screen === 'titles') render(); }).catch((e) => console.warn('[titles]', e));
     } else if (screen === 'fishlog') {   // (your cooler, every kind you've caught, the records: client/fishlog.js)

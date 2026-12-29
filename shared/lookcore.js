@@ -562,10 +562,8 @@ add('under', 'Bath towel', 'mf', 'lounge beach', 0, 'clothing', { k: 'towel', bk
 add('under', 'Towel round the hips', 'mf', 'lounge beach', 0, 'clothing', { bk: 'towel', bath: 1 }, 'white', 'sky');
 add('jacket', 'Arena jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'red');
 add('jacket', 'Legend jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'white', 'gold');
-// the titles' Master pieces (shared/rules-titles.js `master`; server/systems/titles.js gives them): gift pieces, each the
-// art of a piece the shops sell in a colorway of its own - no new sprite art. (The owner, 12-26: "fur coats and leather
-// jackets ... like a albino fur trenchcoat"; docs/ENDGAME-PLAN-2026-12-26.md, the signature rewards.) At the end of the
-// list, after quick play's two: the numbers before them do not move.
+// the titles' Master pieces (rules-titles.js `master`): gift pieces, each a shop piece's art in a colorway of its own (the
+// owner, 12-26: "a albino fur trenchcoat"; ENDGAME-PLAN-2026-12-26.md)
 add('jacket', 'Albino fur coat', 'mf', 'hifashion outdoors winter', 0, 'gift', { k: 'fur', gift: 1 }, 'white');
 add('jacket', "Captain's oilskin", 'mf', 'outdoors winter', 0, 'gift', { k: 'jacket', gloss: 1, gift: 1 }, 'navy');
 add('jacket', 'Racing leathers', 'mf', 'street streetwear', 0, 'gift', { k: 'leather', gift: 1 }, 'red');
@@ -576,6 +574,26 @@ add('jacket', "Prospector's coat", 'mf', 'outdoors retro western', 0, 'gift', { 
 add('jacket', 'Podium jacket', 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'royal blue', 'silver');
 add('jacket', "Burglar's jacket", 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'black');
 add('jacket', "Bounty coat", 'mf', 'outdoors retro western', 0, 'gift', { k: 'coat', gift: 1 }, 'charcoal');
+// the jobs' keepsakes (rules-missions.js `keepsake`), at the end of the list: the numbers before them do not move
+add('hat', 'IronVault cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'navy', 'gold');
+add('jacket', "Safecracker's waistcoat", 'mf', 'smart retro nightclub', 0, 'gift', { k: 'vest', gift: 1 }, 'black', 'gold');
+add('jacket', "Smuggler's cloak", 'mf', 'outdoors alt winter', 0, 'gift', { k: 'coat', dr: 'cloak', gift: 1 }, 'navy', 'silver');
+add('jacket', 'First responder jacket', 'mf', 'work outdoors', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'orange', 'silver');
+add('jacket', "IronVault driver's vest", 'mf', 'work', 0, 'gift', { k: 'vest', pockets: 1, gift: 1 }, 'navy', 'gold');
+add('hat', "Barnstormer's helmet", 'mf', 'retro outdoors', 0, 'gift', { k: 'skatehelmet', gog: 1, pp: 1, gift: 1 }, 'brown', 'cream');
+add('hat', 'Expedition hat', 'mf', 'outdoors western', 0, 'gift', { k: 'cowboy', flat: 1, gift: 1 }, 'khaki', 'red');
+add('jacket', "Tracker's parka", 'mf', 'winter outdoors', 0, 'gift', { k: 'puffer', furhood: 1, pp: 1, gift: 1 }, 'white', 'cream');
+add('jacket', 'Blue ribbon waistcoat', 'mf', 'western smart retro', 0, 'gift', { k: 'vest', gift: 1 }, 'denim', 'white');
+add('jacket', 'Checkered flag jacket', 'mf', 'streetwear street retro', 0, 'gift', { k: 'jacket', p: 2, zipped: 1, gift: 1 }, 'white', 'black');
+add('hat', "Angler's bucket hat", 'mf', 'outdoors beach', 0, 'gift', { k: 'bucket', gift: 1 }, 'teal', 'cream');
+add('jacket', "High roller's jacket", 'mf', 'nightclub hifashion', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'plum', 'gold');
+// the clubs' (rules-clubs.js; d.cut: whose patch - clubs.js)
+add('jacket', 'Back Room coat', 'mf', 'street alt', 0, 'gift', { k: 'leather', gift: 1 }, 'charcoal');
+add('jacket', "Bondsman's duster", 'mf', 'western outdoors retro', 0, 'gift', { k: 'coat', gift: 1 }, 'forest');
+add('jacket', 'Major Crimes windbreaker', 'mf', 'work street', 0, 'gift', { k: 'jacket', zipped: 1, gift: 1 }, 'navy', 'gold');
+add('jacket', 'Ashcrow cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 0, gift: 1 }, 'black', 'red');
+add('jacket', 'Drifter cut', 'mf', 'street western', 0, 'gift', { k: 'vest', cut: 1, gift: 1 }, 'slate', 'cream');
+add('jacket', 'Jackal cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 2, gift: 1 }, 'plum', 'gold');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);
@@ -760,7 +778,7 @@ export function lookArt(L, opt = {}) {
   }
   if (jk) {   // worn open over the top: the top's colour down the front
     const under = A.top;
-    A.top = { kind: jk.d.k === 'hoodie' ? 'ziphoodie' : jk.d.k, color: HEX(O.jacket.c), color2: HEX(O.jacket.t), trim: HEX(O.jacket.t), inner: under.kind === 'none' ? null : under.color, innerKind: under.kind, pattern: pat(O.jacket), quilt: jk.d.quilt ? 1 : 0, studs: jk.d.studs ? 1 : 0, fringe: jk.d.fringe ? 1 : 0, bomber: jk.d.bomber ? 1 : 0, varsity: jk.d.varsity ? 1 : 0, gloss: jk.d.gloss ? 1 : 0, robe: jk.d.robe ? 1 : 0, len: under.len || 0, under: under.kind, ...(jk.d.pockets ? { pockets: 1 } : null), ...(jk.d.pfd ? { pfd: 1 } : null), ...(jk.d.shine ? { shine: 1 } : null), ...(isZipped(O.jacket) ? { zipped: isZipped(O.jacket) } : null), ...(jk.d.onestrap ? { onestrap: 1 } : null), ...(jk.d.block ? { block: 1 } : null), ...(jk.d.sherpa ? { sherpa: 1 } : null), ...(jk.d.riot ? { riot: 1 } : null), ...(jk.d.ragged ? { ragged: 1 } : null), ...(jk.d.furhood ? { furhood: 1 } : null), ...(jk.d.draped ? { draped: 1, sleeve: ['none', 'tank', 'tube', 'bra', 'crop', 'bikini'].includes(under.kind) ? 'skin' : under.color, innerKind: under.kind, bareUnder: ['none', 'tank', 'tube', 'bra', 'crop', 'bikini'].includes(under.kind) ? 1 : 0 } : null) };
+    A.top = { kind: jk.d.k === 'hoodie' ? 'ziphoodie' : jk.d.k, color: HEX(O.jacket.c), color2: HEX(O.jacket.t), trim: HEX(O.jacket.t), inner: under.kind === 'none' ? null : under.color, innerKind: under.kind, pattern: pat(O.jacket), quilt: jk.d.quilt ? 1 : 0, studs: jk.d.studs ? 1 : 0, fringe: jk.d.fringe ? 1 : 0, bomber: jk.d.bomber ? 1 : 0, varsity: jk.d.varsity ? 1 : 0, gloss: jk.d.gloss ? 1 : 0, robe: jk.d.robe ? 1 : 0, len: under.len || 0, under: under.kind, ...(jk.d.pockets ? { pockets: 1 } : null), ...(jk.d.cut !== undefined ? { patch: jk.d.cut } : null), ...(jk.d.pfd ? { pfd: 1 } : null), ...(jk.d.shine ? { shine: 1 } : null), ...(isZipped(O.jacket) ? { zipped: isZipped(O.jacket) } : null), ...(jk.d.onestrap ? { onestrap: 1 } : null), ...(jk.d.block ? { block: 1 } : null), ...(jk.d.sherpa ? { sherpa: 1 } : null), ...(jk.d.riot ? { riot: 1 } : null), ...(jk.d.ragged ? { ragged: 1 } : null), ...(jk.d.furhood ? { furhood: 1 } : null), ...(jk.d.draped ? { draped: 1, sleeve: ['none', 'tank', 'tube', 'bra', 'crop', 'bikini'].includes(under.kind) ? 'skin' : under.color, innerKind: under.kind, bareUnder: ['none', 'tank', 'tube', 'bra', 'crop', 'bikini'].includes(under.kind) ? 1 : 0 } : null) };
     if (jk.d.k === 'vest') A.top.sleeve = under.kind === 'none' || under.kind === 'tank' || under.kind === 'tube' || under.kind === 'bra' || under.kind === 'crop' || under.kind === 'bikini' ? 'skin' : under.color;
     if (jk.d.k === 'kevlar') { A.top.kind = 'kevlar'; A.top.color = under.color || A.top.color; A.top.color2 = HEX(O.jacket.c); A.top.sleeve = under.kind === 'none' || under.kind === 'tank' ? 'skin' : under.color; A.top.chevrons = under.chevrons || 0; }   // (the plates over the shirt, the shirt's sleeves)
     if (jk.d.k === 'apron' || jk.d.k === 'overalls') {   // (worn over the top: the shirt round them is the top - its colour, its sleeves, a flannel's check - or bare skin)

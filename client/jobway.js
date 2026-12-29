@@ -30,7 +30,7 @@ export function drawJobWay(g, S, view, sp, now, z) {
       return;
     }
   }
-  if (j.marks) marks(g, j.marks, now);   // (Crazy Taxi's fares waving, a mail round's stops: rings on the ground)
+  if (j.marks) marks(g, S, j.marks, now);   // (Crazy Taxi's fares waving, a mail round's stops: rings on the ground)
   if (j.slot) slotMark(g, j.slot, now, u);   // (the forklift's: the loading bay's slot the pallet goes in, lit up)
   if (j.crazy && !j.veh && j.stage !== 'wait') bigArrow(g, sp, j, now, u);   // (Crazy Taxi's arrow over you, at the target)
   if (j.veh) { g.restore(); return; }   // (get to the job's truck first: its own ring and arrow - main.js drawJobTruck)
@@ -53,8 +53,9 @@ export function drawJobWay(g, S, view, sp, now, z) {
 // rings of studs on the ground: [x, y, kind] - a Crazy Taxi fare by its trip (g short, y longer, r long), a mail stop (m letters,
 // p a parcel)
 const MARK = { g: '#3ddc84', y: '#ffd21f', r: '#ff5a4a', m: '#5ab0ff', p: '#e2bd57' };
-function marks(g, L, now) {
-  for (const [x, y, k] of L) { const r = k === 'm' || k === 'p' ? 26 : 44; studRing(g, x, y, r, r * 0.6, MARK[k] || COL, now + x * 0.01, { wash: true }); }
+// (a mark with an id is round someone who moves: drawn where the page has them now, not where they were when it was sent)
+function marks(g, S, L, now) {
+  for (const [x0, y0, k, id] of L) { const e = id && S.ents ? S.ents.get(id) : null, on = !!e && e.rx !== undefined, x = on ? e.rx : x0, y = on ? e.ry : y0; const r = k === 'm' || k === 'p' ? 26 : 44; studRing(g, x, y, r, r * 0.6, MARK[k] || COL, now + x * 0.01, { wash: true }); }
 }
 // The loading bay's slot the server picked for your pallet (server forklift.js target: [x, y, fx, fy, w, d, n] - its
 // middle, the way the forks go in, its width and depth, its number): its box edged in yellow studs with a white light

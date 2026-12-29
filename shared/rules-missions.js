@@ -68,7 +68,7 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 // THE JOBS. A job kind is data (and, on the server, a module that registers its finale's code under the same id):
 //   id, tile, name, line (one line), players [min, max], crime (law.js CRIMES type: the record, or null), note (the
 //   progress event a paid finale reports for everyone paid - careers.js note), first ($ once per player),
-//   keepsake (a wardrobe piece's name, or null: none yet), setups [{ id, name, line, type, ... }] (0-2),
+//   keepsake (a wardrobe piece only this job gives, the first time it is paid: its name in shared/lookcore.js, or null), setups [{ id, name, line, type, ... }] (0-2),
 //   word ('tip' unless it says otherwise: "Take the call"), finale { name, line }, steps { state: one line (the app's card) }, hud { state: a few words (the HUD's card, beside
 //   how far: missions.js hud) } and the job's own numbers. A kind may have APPROACHES
 //   (approaches { id: { id, name, needs (one line), players, setups [ids], k, load, finale } }): the player picks one
@@ -87,10 +87,10 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 export const MISSION_KINDS = {
   gow: {
     id: 'gow', tile: 'heists', name: 'Gold on Wheels', line: 'Stop the gold before it reaches the bank.',
-    players: [1, 4], crime: 'truckHeist', note: 'heist', first: 2000, keepsake: null, hands: 1, haul: 1,
+    players: [1, 4], crime: 'truckHeist', note: 'heist', first: 2000, keepsake: 'IronVault cap', hands: 1, haul: 1,
     load: [[4, 2], [4, 4], [4, 4, 3], [4, 4, 3, 1]], back: [0, 1, 1, 1], escort: [0, 0, 1, 1],
     windowS: 480, getawayS: 900,
-    setups: [{ id: 'scout', name: 'Scout the pick-up', line: 'Watch the bank the gold leaves from.', type: 'watch', px: 320, s: 20 }],
+    setups: [{ id: 'scout', name: 'Scout the pick-up', line: 'Watch the bank the gold leaves from.', hud: 'Watch the bank', type: 'watch', px: 320, s: 20 }],
     finale: { name: 'The truck', line: 'Stop it, open the back, fence the cases.' },
     steps: {
       ready: 'The truck leaves soon. Get to its route.',
@@ -99,7 +99,7 @@ export const MISSION_KINDS = {
       getaway: 'Carry the cases to a fence.',
       haul: 'Drive the cases to the far buyer. Everyone knows.',
     },
-    hud: { ready: 'Get to the truck\'s route', truck: 'Stop the gold truck', guards: 'The guards, then the back doors', getaway: 'Carry the cases to a fence', haul: 'To the far buyer - they all know' },
+    hud: { ready: 'Get to the truck\'s route', truck: 'Stop the gold truck', guards: 'The guards, then the doors', getaway: 'Carry the cases to a fence', haul: 'Far buyer - they all know' },
   },
   // THE BANK, THREE WAYS (plan item 3; the owner, 12-26: "bank robberies done several ways"; server/systems/bankjob.js):
   // ONE job with three APPROACHES - picked in the app before anything else, changed any time you are not on a run. An
@@ -133,7 +133,7 @@ export const MISSION_KINDS = {
   //            foot), then the alarm box found - that bank is the one cased
   bank: {
     id: 'bank', tile: 'heists', name: 'The Bank, Three Ways', line: 'The same vault, your style.',
-    players: [1, 4], crime: 'heist', note: 'heist', first: 2000, keepsake: null,
+    players: [1, 4], crime: 'heist', note: 'heist', first: 2000, keepsake: "Safecracker's waistcoat",
     cash: HEIST.cash, windowS: 600, getawayS: 900, haul: 1,
     approaches: {
       loud: { id: 'loud', name: 'Loud', needs: 'A thermal drill, and a crew or hired hands. It rings at once.', players: [2, 4], setups: [], k: 1, hands: 1,
@@ -148,9 +148,9 @@ export const MISSION_KINDS = {
         finale: { name: 'The vault, unseen', line: 'Cut the alarm, drill in silence, slip away.' } },
     },
     setups: [
-      { id: 'key', name: 'The guard\'s keycard', line: 'Knock a bank\'s guard down, or lift it from behind.', type: 'take', nearPx: 900, reach: 40, behind: 1.9 },
-      { id: 'times', name: 'The teller\'s timetable', line: 'Stand in a bank\'s lobby by day.', type: 'watch', px: 420, s: 30 },
-      { id: 'cams', name: 'Case the bank', line: 'Walk round it, mark any street camera, then find the alarm box.', type: 'marks', px: 80 },
+      { id: 'key', name: 'The guard\'s keycard', line: 'Knock a bank\'s guard down, or lift it from behind.', hud: 'A bank guard\'s keycard', type: 'take', nearPx: 900, reach: 40, behind: 1.9 },
+      { id: 'times', name: 'The teller\'s timetable', line: 'Stand in a bank\'s lobby by day.', hud: 'Stand in the bank\'s lobby', type: 'watch', px: 420, s: 30 },
+      { id: 'cams', name: 'Case the bank', line: 'Walk round it, mark any street camera, then find the alarm box.', hud: 'Walk round the bank', type: 'marks', px: 80 },
     ],
     finale: { name: 'The vault', line: 'Loud, by keycard, or unseen.' },
     steps: {
@@ -164,7 +164,47 @@ export const MISSION_KINDS = {
       getaway: 'Carry the crates to a fence.',
       haul: 'Drive the crates to the far buyer. Everyone knows.',
     },
-    hud: { ready: 'Get to the bank', drill: 'Drill on the vault door', drilling: 'Hold them off, mind the drill', card: 'Swipe the card at the vault', box: 'Cut the alarm at its box', qdrill: 'Drill on the vault door', silent: 'Stay out of sight', getaway: 'Carry the crates to a fence', haul: 'To the far buyer - they all know' },
+    hud: { ready: 'Get to the bank', drill: 'Drill on the vault door', drilling: 'Hold out - mind the drill', card: 'Swipe the card at the vault', box: 'Cut the alarm at its box', qdrill: 'Drill on the vault door', silent: 'Stay out of sight', getaway: 'Carry the crates to a fence', haul: 'Far buyer - they all know' },
+  },
+  // THE CAGE (plan item 9, the casino heist: "the cage at the back of the grand casino"; server/systems/cage.js): a casino's
+  // cash cage, two ways. The richest of them, so it asks a longer wait: cooldownS, its own (waitOf).
+  //   approaches   clean (two setups, one to three of you, nobody the wiser) and loud (two to four, or one with hired hands).
+  //            load: the cases of chips by crew size (cargo tiers), the richest first out: clean pays more than loud does
+  //   bagS     the cage is bagged in this long in all, by whoever stands within `reach` px of it; helpK: each one more of them
+  //            adds this much to the pace. A case is out at every even part of it
+  //   guards   on the floor, by the casino's tier (1 old town, 2 resort, 3 grand), one more for a loud job; lookS: how long one
+  //            stands looking at the cage; guardPx, look: how far one sees, and how far to either side (radians); susS: seen
+  //            bagging for this long, or a weapon in hand, and it is a loud job from then on - they shout, and shoot shoutS seconds after
+  //   missS    clean to the end: the alarm goes when the count is missed, this long after the last case
+  //   nearPx   the guards come on once you are this near; windowS: to empty it; getawayS: to a fence, as the bank's
+  //   setups   shift: s seconds on a casino's floor. jacket: a dealer on a break by the door (there once you are within
+  //            nearPx) - paid `pay` for it, or knocked down (reach)
+  cage: {
+    id: 'cage', tile: 'heists', name: 'The Cage', line: 'A casino, its cash cage, and the floor between.', icon: 'money',
+    players: [1, 4], crime: 'heist', note: 'heist', first: 3000, keepsake: "High roller's jacket", cooldownS: 5400,
+    windowS: 720, getawayS: 900, haul: 1, bagS: 44, helpK: 0.6, reach: 54, guards: [2, 3, 4], lookS: 5, restS: [7, 13], guardPx: 250, look: 0.85, susS: 1.25, shoutS: 1.75, missS: 150, nearPx: 1500,
+    approaches: {
+      clean: { id: 'clean', name: 'Clean', needs: 'The shift change learned, and a dealer\'s jacket. No guns.', players: [1, 3], setups: ['shift', 'jacket'], k: 1.4,
+        load: [[4, 3, 2, 2], [4, 4, 4, 2], [4, 4, 4, 4, 3]],
+        finale: { name: 'The cage, clean', line: 'Bag it while nobody looks. Walk out.' } },
+      loud: { id: 'loud', name: 'Loud', needs: 'Guns, and a crew or hired hands. It rings at once.', players: [2, 4], setups: [], k: 1, hands: 1,
+        load: [[4, 2, 2], [4, 4, 3, 2, 2], [4, 4, 4, 3, 2, 2], [4, 4, 4, 4, 3, 3, 2]],
+        finale: { name: 'The cage, loud', line: 'Hold the floor, empty the cage, get out.' } },
+    },
+    setups: [
+      { id: 'shift', name: 'The shift change', line: 'Stand among the players on a casino\'s floor.', hud: 'Stand on the casino floor', type: 'watch', px: 900, s: 60 },
+      { id: 'jacket', name: 'A dealer\'s jacket', line: 'A dealer on a break by the door: buy it, or take it.', hud: 'The dealer on a break', type: 'take', nearPx: 900, reach: 44, pay: 500 },
+    ],
+    finale: { name: 'The cage', line: 'Clean, or loud.' },
+    steps: {
+      ready: 'Get to the casino. It starts soon.',
+      enter: 'Go in, and across the floor to the cage.',
+      bag: 'Bag the cage. Stop while a guard is looking.',
+      hold: 'Bag the cage and hold the floor.',
+      getaway: 'Carry the cases to a fence.',
+      haul: 'Drive the cases to the far buyer. Everyone knows.',
+    },
+    hud: { ready: 'Get to the casino', enter: 'Go in, to the cage', bag: 'Bag it - watch the guards', hold: 'Bag it, and hold the floor', getaway: 'Carry the cases to a fence', haul: 'Far buyer - they all know' },
   },
   // THE RUN (plan item 4: smuggling, "contraband from the coast to a buyer inland, by boat, truck or plane";
   // server/systems/smuggling.js): no setup - pick a way, take the tip, fetch the goods where they are waiting and bring
@@ -187,7 +227,7 @@ export const MISSION_KINDS = {
   // AIR: the radar sees whatever is higher than radarPx (lookS seconds). Stay low - over the trees, round the towers.
   run: {
     id: 'run', tile: 'runs', name: 'The Run', line: 'Contraband, from the coast to a buyer.', icon: 'boat',
-    players: [1, 3], crime: 'smuggling', note: 'smuggle', first: 1000, keepsake: null,
+    players: [1, 3], crime: 'smuggling', note: 'smuggle', first: 1000, keepsake: "Smuggler's cloak",
     crewK: [1, 1.1, 1.2], cleanK: 0.25, fastK: 0.15, dumpK: 0.5,
     slowPx: 70, handS: 3, fetchS: 600, slack: 2.4, slackS: 300, warnAt: 0.35, fadeS: 6,
     approaches: {
@@ -216,7 +256,7 @@ export const MISSION_KINDS = {
       hand: 'Handing it over. Stay where you are.',
       again: 'A crate has come off. Pick it up, or leave it.',
     },
-    hud: { ready: 'Get to the goods', fetch: 'Get to the goods', water: 'To the buyer - keep off the patrols', road: 'To the buyer - easy past the law', air: 'To the strip - stay low', warnwater: 'They are looking you over!', warnroad: 'An officer is looking - slow down!', warnair: 'The radar has you - get lower!', made: 'They know. Lose them first', hand: 'Handing it over - stay there', again: 'A crate came off' },
+    hud: { ready: 'Get to the goods', fetch: 'Get to the goods', water: 'Buyer ahead - dodge patrols', road: 'To the buyer - drive easy', air: 'To the strip - stay low', warnwater: 'They are looking you over!', warnroad: 'Slow down - you are watched', warnair: 'Radar has you - get lower!', made: 'They know. Lose them first', hand: 'Handing over - stay there', again: 'A crate came off' },
   },
   // MAJOR INCIDENT (plan item 6: "the call every unit hears"; server/systems/incident.js): the first honest one, and the
   // Rescue tile's. A pile-up somewhere in the city or out on the land: an ambulance for each of the crew at the hospital
@@ -232,7 +272,7 @@ export const MISSION_KINDS = {
   //            the traffic away from it - paid as the armored truck's escort is
   incident: {
     id: 'incident', tile: 'rescue', name: 'Major Incident', line: 'A pile-up, and people hurt all along the road.', icon: 'medkit', word: 'call',
-    players: [1, 4], crime: null, note: 'incident', first: 1000, keepsake: null, setups: [],
+    players: [1, 4], crime: null, note: 'incident', first: 1000, keepsake: 'First responder jacket', setups: [],
     hurt: [[4, 2], [6, 4], [8, 5], [10, 6]], pay: { minor: 250, bad: 750 }, allK: 0.25,
     treatS: 3, treatPx: 60, reachS: 420, lifeS: 200, rideS: 260, waitS: 420, alongPx: 170, hospitalPx: 460,
     sitePx: [2600, 12000], copPay: 300, copPts: 2, copS: 45, copPx: 600,
@@ -244,7 +284,7 @@ export const MISSION_KINDS = {
       load: 'Treated: bring an ambulance alongside.',
       hospital: 'Get them to a hospital. Any one will do.',
     },
-    hud: { ready: 'Get to a hospital', fetch: 'Get to your ambulance', drive: 'Get to the pile-up', scene: 'Treat them - the red rings first', load: 'Bring the ambulance alongside', hospital: 'Get them to a hospital' },
+    hud: { ready: 'Get to a hospital', fetch: 'Get to your ambulance', drive: 'Get to the pile-up', scene: 'Treat the red rings first', load: 'Bring the ambulance close', hospital: 'Get them to a hospital' },
   },
   // SECURE HAUL (plan item 7, the Driver's: "the honest mirror of the Long Haul, driving bullion"; server/systems/securehaul.js):
   // IronVault is short of a driver. Its truck from one bank to a second, where more is loaded, and on to a third - you at
@@ -261,7 +301,7 @@ export const MISSION_KINDS = {
   //   copPay, copPts, copS, copPx   an officer on duty this near it for this long, when it comes in: as the armored truck's escort
   secure: {
     id: 'secure', tile: 'runs', name: 'Secure Haul', line: 'Bank gold, door to door. You drive.', icon: 'car', word: 'job',
-    players: [1, 4], crime: null, note: 'secure', first: 1000, keepsake: null, setups: [],
+    players: [1, 4], crime: null, note: 'secure', first: 1000, keepsake: "IronVault driver's vest", setups: [],
     whole: [2400, 4400, 6000, 7200], soundK: 0.25, soundHp: 0.7,
     reachS: 420, loadS: 14, stopPx: 300, slowPx: 30, dropPx: 300, pace: 300, slack: 2.6, slackS: 300,
     raids: [0.2, 0.75], raidN: 2, thiefS: 12, spill: [4, 2], copPay: 400, copPts: 2, copS: 45, copPx: 700,
@@ -273,7 +313,7 @@ export const MISSION_KINDS = {
       load: 'Stay by the bank while the gold is loaded. Hold them off.',
       second: 'Now the last leg. Bring it in - in one piece pays more.',
     },
-    hud: { ready: 'Get to the truck', fetch: 'Take the wheel of the truck', first: 'To the second bank - keep moving', load: 'Stay put while it is loaded', second: 'To the last bank, in one piece' },
+    hud: { ready: 'Get to the truck', fetch: 'Take the wheel of the truck', first: 'Second bank - keep moving', load: 'Stay put while it is loaded', second: 'Last bank - in one piece' },
   },
   // VIP TOUR (plan item 7, the Pilot's: "a three-leg VIP tour with one demanding client and a tip that grows with each smooth
   // leg"; server/systems/viptour.js): one pilot, the charter company's helicopter, one client, three stops, and a wish for
@@ -284,7 +324,7 @@ export const MISSION_KINDS = {
   //            highPx, highS: this high for this long in all
   vip: {
     id: 'vip', tile: 'runs', name: 'VIP Tour', line: 'One client, three stops, no patience.', icon: 'air', word: 'booking',
-    players: [1, 1], crime: null, note: 'vip', first: 1000, keepsake: null, setups: [],
+    players: [1, 1], crime: null, note: 'vip', first: 1000, keepsake: "Barnstormer's helmet", setups: [],
     legs: 3, leg: 450, tips: [250, 500, 900], whole: [3000],
     way: [3500, 26000], waitS: 600, destR: 260, parS: 35, pace: 360, sightPx: 520, highPx: 640, highS: 12,
     finale: { name: 'The tour', line: 'Three stops, a wish for each, a bigger tip every time.' },
@@ -294,7 +334,7 @@ export const MISSION_KINDS = {
       pickup: 'Land by your client and let them climb in.',
       leg: 'Fly them to the next stop, the way they want it.',
     },
-    hud: { ready: 'The helicopter is being readied', fetch: 'Get to the helicopter', pickup: 'Land by your client', leg: 'To the next stop' },
+    hud: { ready: 'Your helicopter is coming', fetch: 'Get to the helicopter', pickup: 'Land by your client', leg: 'To the next stop' },
   },
   // THE TORN MAP (plan item 8, the Treasure Hunter's: "three linked map scraps to a guarded cache"; server/systems/tornmap.js):
   // a map in three pieces. The first says so many paces from a landmark's door; dug up there, the second, for another
@@ -304,7 +344,7 @@ export const MISSION_KINDS = {
   //   guards   how many wait at the cache, by crew size; seePx: they see you from here; nearPx: they are there once you are this near
   tornmap: {
     id: 'tornmap', tile: 'expeditions', name: 'The Torn Map', line: 'Three pieces, one cache, and rivals on it.', icon: 'map', word: 'lead',
-    players: [1, 3], crime: null, note: 'tornmap', first: 1000, keepsake: null, setups: [],
+    players: [1, 3], crime: null, note: 'tornmap', first: 1000, keepsake: 'Expedition hat', setups: [],
     whole: [2900, 4800, 6300], legs: 3, legTiles: [140, 900], legS: 900, guards: [3, 4, 5], seePx: 300, nearPx: 1100,
     finale: { name: 'The cache', line: 'Two digs for the pieces, a third for what they hide.' },
     steps: {
@@ -317,17 +357,127 @@ export const MISSION_KINDS = {
     },
     hud: { ready: 'You have the first piece', first: 'Count the paces, then dig', second: 'Count the paces, then dig', third: 'Count the paces, then dig', guards: 'Rivals at the cache!', dig: 'Dig up the cache' },
   },
+  // ON THE TRAIL (plan item 8, the Hunter's: "a legendary animal tracked across two regions"; server/systems/legend.js): the
+  // signs of one of the pure white animals (shared/fauna.js, each kind's legend), and at the end of them the animal.
+  //   whole    the pay by crew size, split; cleanK: this much on top for a clean kill, or for its picture taken alive. With what
+  //            its pelt sells for (items.js legend_*: $650 to $1,300, the skinner's) about one and a half best honest shifts an hour
+  //   kinds    which of them; signs: so many, `gap` tiles apart (the least and the most); signS, huntS: the time for each, and
+  //            for the animal; sightPx: a sign is seen from here (twice as far with your dog); readPx: and looked at from here
+  //   fuzz     the way points this many tiles off, at the most; moveS: how often it is set again as the animal moves on
+  //   nearPx   it is about once you are this near; photoPx: near enough for a picture
+  legend: {
+    id: 'legend', tile: 'expeditions', name: 'On the Trail', line: 'Something pure white, three signs ahead of you.', icon: 'eye', word: 'lead',
+    players: [1, 3], crime: null, note: 'legend', first: 1000, keepsake: "Tracker's parka", setups: [],
+    whole: [1800, 3300, 4500], cleanK: 0.25, kinds: ['deer', 'elk', 'moose', 'mtgoat', 'boar', 'blackbear', 'cougar', 'wolf'],
+    signs: 3, gap: [80, 170], signS: 480, huntS: 900, sightPx: 300, readPx: 64, fuzz: 9, moveS: 15, nearPx: 1300, photoPx: 420,
+    finale: { name: 'The animal', line: 'Three signs to find, then a rifle or a camera.' },
+    steps: {
+      ready: 'Somebody has seen it. It starts soon.',
+      first: 'Search the ground for its first signs.',
+      second: 'It moved on. Find where it went.',
+      third: 'You are gaining on it. One more sign.',
+      hunt: 'It is close. Go quietly: a rifle or a picture, the same pay.',
+      skin: 'It is down. Skin it.',
+    },
+    hud: { ready: 'Somebody has seen it', first: 'Look for its tracks', second: 'It moved on - find a sign', third: 'Gaining - one more sign', hunt: 'Go quietly - it is close', skin: 'Skin it' },
+  },
+  // THE BLUE RIBBON (plan item 8, the Farmer's: "a prize harvest for the county fair"; server/systems/fair.js): a farm's field
+  // cut for the judges, and the pick of it driven to the fair at a market across the country.
+  //   whole    first prize by crew size, split; placeK: what first, second and third are of it. First alone is about one and a
+  //            half best honest shifts an hour
+  //   rows     how many are cut, by crew size (a combine each); fieldPx, rowPx: a field this near the farm, its rows no longer
+  //   marks    out of a hundred: the crop in, how quickly it was cut (all of them at `par`, none at twice that), how it looks
+  //            (knockPts off for every knock on the road); rivals: the marks of the other two, from the least to the most
+  //   pace, turnS   par: the rows' length at `pace`, and a turn at the end of each pass; slack: how much longer than par until
+  //            the judges leave; least: with this much of it in, it still counts
+  //   reachS   to get to a combine; drive, slackS: the time for the road, as the long haul's; dropPx, slowPx: handed over
+  //   at, way  where a fair may be (places on the map), and how far off, px
+  fair: {
+    id: 'fair', tile: 'expeditions', name: 'The Blue Ribbon', line: 'The county fair is today. Bring the best crop.', icon: 'sun', word: 'job',
+    players: [1, 3], crime: null, note: 'fair', first: 1000, keepsake: 'Blue ribbon waistcoat', setups: [],
+    whole: [2900, 4800, 6300], placeK: [1, 0.75, 0.55], rows: [10, 16, 20], fieldPx: 4200, rowPx: 2400,
+    marks: { crop: 40, quick: 30, looks: 30 }, knockPts: 8, rivals: [[74, 88], [55, 70]], pace: 130, turnS: 14, slack: 2.4, least: 0.6,
+    reachS: 480, drive: 330, slackS: 300, dropPx: 260, slowPx: 40, at: ['market', 'farmstand', 'fruitstand', 'grocery'], way: [6000, 60000],
+    finale: { name: 'The judges', line: 'Cut the field, then drive it in without a bruise.' },
+    steps: {
+      ready: 'The farm is getting its combine out. It starts soon.',
+      fetch: 'Get to the farm and climb into a combine.',
+      reap: 'Cut the field: the header takes two rows at a time.',
+      load: 'The pick of it is on the farm\'s pickup. Take the wheel.',
+      show: 'Drive it to the fair. Every knock bruises it:',
+    },
+    hud: { ready: 'The combine is coming out', fetch: 'Climb into a combine', reap: 'Cut it, two rows at a time', load: 'Take the farm\'s pickup', show: 'To the fair, no bruises' },
+  },
+  // THE CIRCUIT (plan item 7, the Racer's: "a weekly circuit of standings and a final over race night"; server/systems/circuit.js):
+  // three races through the streets in an evening, three rivals with names, one table.
+  //   whole    the winner's prize by crew size, split; placeK: what first, second, third and last are of it. First alone is about
+  //            one and a half best honest shifts an hour
+  //   races, points   how many, and what first, second ... in each is worth; rivals: how many of them; skill: each one's pace
+  //            (racers.js: 1 is a tenth under its car's top speed), in cars held to the crew's best (never
+  //            under `slowest` px/s). Measured on the tests' map, empty streets: about 480, 430 and 370 px/s over a race
+  //   runPx    a race's length by road; gridPx: its first street at least this long; cpEvery, cpPx: a checkpoint this often,
+  //            passed within this much of it; startPx: on the line; waitS: the rest of the crew are waited for; countS
+  //   reachS, gapS   to get to the first line, and to the next ones; pace, slack, slackS: how long until a race is over
+  //   nearPx   the rivals line up once you are this near; farPx: another evening is offered this far from the last one
+  //   lend     the car lent to whoever has none
+  circuit: {
+    id: 'circuit', tile: 'circuits', name: 'The Circuit', line: 'Three races, three rivals, one table.', icon: 'gas', word: 'job',
+    players: [1, 3], crime: null, note: 'circuit', first: 1000, keepsake: 'Checkered flag jacket', setups: [],
+    whole: [2900, 4800, 6300], placeK: [1, 0.7, 0.5, 0.35], races: 3, points: [10, 7, 5, 3, 2, 1], rivals: 3, skill: [0.82, 0.74, 0.66],
+    models: ['sports', 'muscle', 'hothatch', 'convertible'], slowest: 520, lend: 'hothatch',
+    runPx: [16000, 28000], gridPx: 620, cpEvery: 1200, cpPx: 190, startPx: 240, waitS: 45, countS: 5,
+    reachS: 480, gapS: 300, pace: 260, slack: 2.2, slackS: 30, nearPx: 1300, farPx: 9000,
+    finale: { name: 'The last race', line: 'Points for every race. The table decides.' },
+    steps: {
+      ready: 'The organisers are closing the streets. It starts soon.',
+      grid: 'Drive onto the start line.',
+      race: 'Through every checkpoint, to the finish.',
+    },
+    hud: { ready: 'Streets are being closed', grid: 'Drive onto the start line', race: 'To the next checkpoint' },
+  },
+  // THREE WATERS (plan item 7, the Angler's: "a weekly circuit of standings and a final over the derby"; server/systems/waters.js):
+  // an angling match in three rounds, at a lake, on a river and by the sea, against three anglers with names; one table.
+  //   whole    the winner's prize by crew size, split; placeK: what first, second, third and last are of it. First alone is about
+  //            one and a half best honest shifts an hour, and the fish are the player's besides
+  //   fishS    a round's clock, from when the first of the crew is within nearPx of the water, on foot; graceS: a fish on the
+  //            line at the end of it may still come in; waterPx: landed this near the place, it counts
+  //   rivals   what each of them scores in a round, from the least to the most (the derby's points: a player who lands four or
+  //            five fish in a round has a best of about 55, measured over the game's own bite tables)
+  //   points   what first, second ... in a round is worth
+  //   reach    how far a water is looked for, tiles; apart: two of them are never nearer each other, px; reachS, gapS: to get
+  //            to the first, and to the next ones; farPx: another day is offered this far from the last one
+  waters: {
+    id: 'waters', tile: 'circuits', name: 'Three Waters', line: 'A lake, a river and the sea. Best fish at each.', icon: 'fish', word: 'job',
+    players: [1, 3], crime: null, note: 'waters', first: 1000, keepsake: "Angler's bucket hat", setups: [],
+    whole: [2800, 4600, 6000], placeK: [1, 0.7, 0.5, 0.35], points: [10, 7, 5, 3], rivals: [[46, 74], [38, 64], [28, 54]],
+    fishS: 180, graceS: 40, nearPx: 420, waterPx: 1100, reach: 260, apart: 1600, reachS: 600, gapS: 480, farPx: 9000,
+    finale: { name: 'The last water', line: 'Only your best fish counts at each.' },
+    steps: {
+      ready: 'The others are getting their rods out. It starts soon.',
+      travel: 'Get to the water. The clock starts when you are there.',
+      fish: 'Land the best fish you can before the time is up.',
+    },
+    hud: { ready: 'The others are setting up', travel: 'Get to the water', fish: 'Land your best fish' },
+  },
 };
+// which jobs feed which title (server/systems/titles.js pays the XP; a title's page in the Titles app lists its own; '#bounties':
+// not a kind of this frame but a board of its own - the Bounties app)
+export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'run'], bounty: ['#bounties'], medic: ['incident'], driver: ['secure', 'run'], pilot: ['vip', 'run'], treasure: ['tornmap'], hunter: ['legend'], farmer: ['fair'], racer: ['circuit'], angler: ['waters'] };
 export const RUN = MISSION_KINDS.run;
 export const INCIDENT = MISSION_KINDS.incident;
 export const SECURE = MISSION_KINDS.secure;
 export const VIP = MISSION_KINDS.vip;
 export const TORNMAP = MISSION_KINDS.tornmap;
+export const LEGEND = MISSION_KINDS.legend;
+export const FAIR = MISSION_KINDS.fair;
+export const CIRCUIT = MISSION_KINDS.circuit;
+export const WATERS3 = MISSION_KINDS.waters;
 export const incidentPay = (n) => { const [a, b] = INCIDENT.hurt[Math.max(1, Math.min(INCIDENT.players[1], n)) - 1]; return a * INCIDENT.pay.minor + b * INCIDENT.pay.bad; };
 // what the buyer pays a crew of n for all of it (no bonus): each has a vehicle and its load
 export const runPay = (ap, n) => { const A = RUN.approaches[ap], k = Math.max(1, Math.min(A.players[1], n)); return Math.round(A.crates * A.price * k * RUN.crewK[k - 1]); };
 export const GOW = MISSION_KINDS.gow;
 export const BANK = MISSION_KINDS.bank;
+export const CAGE = MISSION_KINDS.cage;
 
 // an approach of a kind that has them (the bank's 'loud' | 'inside' | 'quiet'), or null
 export const approachOf = (kind, ap) => (kind.approaches && ap && Object.hasOwn(kind.approaches, ap) ? kind.approaches[ap] : null);
@@ -356,4 +506,6 @@ export function featuredKind(ms, ids = Object.keys(MISSION_KINDS)) {
 // THE RAILS (plan section 8), from the data: the best an honest shift pays an hour, and what one member of a crew of
 // n can earn an hour from a job at one finale a cooldown (no bonus)
 export const bestShiftHour = () => Math.round(shiftBest('bar') * 3600 / SHIFT.everyS);
-export const hourOf = (kind, n, ap) => Math.round((takeOf(kind, n, ap) / n) * 3600 / MISSION.cooldownS);
+// (a kind may ask a longer wait of its own: the casino's cage)
+export const waitOf = (kind) => kind.cooldownS || MISSION.cooldownS;
+export const hourOf = (kind, n, ap) => Math.round((takeOf(kind, n, ap) / n) * 3600 / waitOf(kind));

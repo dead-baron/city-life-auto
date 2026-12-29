@@ -65,7 +65,7 @@ function doing(j) {
   const r = j.run;
   if (r) return r.st === 'ready' ? `${j.tip || r.line} Starts in \u0001${wait(r.left)}\u0002.` : r.line;
   if (j.st === 'cool') return `The next one in ${wait(j.cd)}.${j.tk.some((t) => t.st === 'done') ? ' Your setup is kept.' : ''}`;
-  if (j.st === 'pick') return 'Three ways to do it. Pick yours:';
+  if (j.st === 'pick') return `${j.aps && j.aps.length === 2 ? 'Two' : 'Three'} ways to do it. Pick yours:`;
   if (j.st === 'setup') { const s = j.tk.find((t) => t.st === 'now'); return s ? `${s.n}: ${s.line}` : j.line; }
   return j.why || j.tip || j.line;
 }
@@ -73,7 +73,7 @@ function doing(j) {
 function card(j, withTrack) {
   const r = j.run, label = r ? (r.st === 'ready' ? 'READY' : r.st === 'getaway' ? 'GETAWAY' : 'ON NOW') : j.st === 'cool' ? 'WAIT' : j.st === 'pick' ? 'PICK' : j.st === 'setup' ? 'SETUP' : 'NOW';
   let h = `<div class="ms-card${j.st === 'cool' ? ' wait' : ''}"><em>${label}${j.apn ? ` · ${esc(j.apn.toUpperCase())}` : ''}</em><b>${esc(j.n)}</b><small>${esc(j.line)}</small>`;
-  h += chips([j.pay[0] === j.pay[1] ? `up to ${usd(j.pay[1])}` : `${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '']);
+  h += chips([j.pay[0] === j.pay[1] ? `up to ${usd(j.pay[1])}` : `${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '', j.ks ? [`Keepsake: ${j.ks}`] : '']);
   h += `<span class="ms-do">${esc(doing(j)).replace(/\u0001(.*?)\u0002/, (_, v) => tick(v))}</span>`;
   if (j.su) h += bar(j.su.n, j.su.need) + `<small>${tick(j.su.n)} / ${j.su.need} ${esc(j.su.unit || 's watched')}</small>`;
   if (r) h += `<small>Crew ${r.crew.length} / ${r.max}: ${esc(r.crew.join(', '))}${r.paid ? ` · paid so far ${usd(r.paid)}` : r.st !== 'ready' ? ` · the load ${usd(r.take)}` : ''}</small>`;
@@ -81,7 +81,7 @@ function card(j, withTrack) {
   // (an approach to pick: its three buttons are the card's - each one line of what it needs, one of what it pays)
   if (j.st === 'pick' && j.aps) h += '<div class="ms-aps">' + j.aps.map((a) => `<button class="ms-ap" data-ap="${esc(a.id)}" data-k="${esc(j.k)}"><b>${esc(a.n)}</b><small>${esc(a.line)}</small><i>${usd(a.pay[0])}-${usd(a.pay[1])} a crew · ${players(a.pl)}</i></button>`).join('') + '</div>';
   if (j.btn) h += `<button class="ms-go" data-do="${esc(j.btn.a)}" data-k="${esc(j.k)}"${j.btn.dis || !j.btn.a ? ' disabled' : ''}>${esc(j.btn.label)}</button>`;
-  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'repick' || m.a === 'nohire' ? ' class="q"' : m.a === 'haul' || m.a === 'hire' ? ' class="w"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
+  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'setoff' || m.a === 'repick' || m.a === 'nohire' ? ' class="q"' : m.a === 'haul' || m.a === 'hire' ? ' class="w"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
   h += '</div>';
   if (withTrack) h += '<div class="ms-track">' + j.tk.map((t) => `<div class="ms-node ${t.st}${t.id === 'finale' ? ' fin' : ''}"><em>${t.st === 'done' ? `✓ DONE${t.h ? ` · ${t.h} h` : ''}` : t.st === 'now' ? 'NOW' : '&nbsp;'}</em><b>${esc(t.n)}</b><small>${esc(t.line)}</small></div>`).join('') + '</div>';
   return h;
@@ -99,14 +99,19 @@ function overview(D) {
   }).join('') + '</div>';
   return h + `<p class="ph-hint">A setup is kept ${D.keep} hours. A failed job keeps it.</p>`;
 }
-// one tile: its jobs, each a NOW card and its track
-const tilePage = (D, t) => `<button class="ph-row" data-back="1">← All missions</button><h3>${esc(t.n)}</h3>` + invites(D) + (D.jobs.filter((j) => j.tile === t.id).map((j) => card(j, true)).join('') || '<p class="ph-empty">Nothing here yet.</p>');
+// one tile: its jobs, each a NOW card and its track - the one you are on first, then the one whose setup you are on (12-29, two
+// players on a page: Secure Haul taken, and The Run's three ways still on top)
+const first = (j) => (j.run ? 2 : j.su ? 1 : 0);
+const tilePage = (D, t) => `<button class="ph-row" data-back="1">← All missions</button><h3>${esc(t.n)}</h3>` + invites(D) + (D.jobs.filter((j) => j.tile === t.id).sort((a, b) => first(b) - first(a)).map((j) => card(j, true)).join('') || '<p class="ph-empty">Nothing here yet.</p>');
 
-let asked = 0, last = null, openT = null, shown = '', poll = 0;
+let asked = 0, last = null, openT = null, shown = '', poll = 0, liveK = '';
+export function openTile(id) { openT = id || null; shown = ''; }   // (opened from a title's page at its own jobs: titles.js)
 export function render(el, D, ctx) {
   if (!D) { el.innerHTML = '<p class="ph-empty">Loading…</p>'; shown = ''; if (!asked) { asked = 1; ctx.send({ t: 'phone', a: 'missions' }); } return; }
   asked = 0; last = { el, D, ctx }; css();
-  const t = openT && D.tiles.find((x) => x.id === openT);
+  const t = openT && D.tiles.find((x) => x.id === openT), lk = (D.jobs.find((j) => first(j)) || {}).k || '';
+  if (lk && lk !== liveK) el.scrollTop = 0;   // (just taken: it is at the top)
+  liveK = lk;
   const html = `<div class="ms-root">${D.err ? `<p class="ph-hint ms-err">${esc(D.err)}</p>` : ''}${t ? tilePage(D, t) : overview(D)}</div>`;
   // (the same page again - an answer to the look every few seconds below: nothing redrawn, the pad's place kept; only
   // its moving numbers differ: they are set where they stand)
