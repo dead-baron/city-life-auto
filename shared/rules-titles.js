@@ -28,15 +28,15 @@ export const TITLES = {
     sym: ['...........', '...##....#.', '..####..##.', '.######.##.', '#########..', '#.#######..', '#########..', '.######.##.', '..####..##.', '...##....#.', '...........'] },
   hunter: { name: 'Hunter', by: 'Animals field-dressed - a clean kill pays more, a legendary animal far more.',
     sym: ['#..#...#..#', '#.##...##.#', '###.....###', '.##.....##.', '..#######..', '..#######..', '..#.###.#..', '..#######..', '...#####...', '...#.#.#...', '....###....'] },
-  driver: { name: 'Driver', by: 'Paid shifts on the road and the rails: taxi, bus, mail, haulage, towing, deliveries, the trains. The Run, by road.',
+  driver: { name: 'Driver', by: 'Paid shifts on the road and the rails: taxi, bus, mail, haulage, towing, deliveries, the trains. The Run, by road. Secure hauls.',
     sym: ['...#####...', '.##.....##.', '.#.......#.', '#...###...#', '###########', '#...###...#', '#....#....#', '.#...#...#.', '.##..#..##.', '...#####...', '...........'] },
-  pilot: { name: 'Pilot', by: 'Paid flying: charter flights and crop dusting. The Run, by air.',
+  pilot: { name: 'Pilot', by: 'Paid flying: charter flights and crop dusting. The Run, by air. VIP tours.',
     sym: ['...........', '#....#....#', '##..###..##', '###.###.###', '###########', '.#########.', '..#######..', '....###....', '....###....', '.....#.....', '...........'] },
   medic: { name: 'Medic', by: 'Paid shifts saving people: paramedic, firefighter, search and rescue, the coast guard. Major incidents.',
     sym: ['....###....', '....###....', '....###....', '....###....', '###########', '###########', '###########', '....###....', '....###....', '....###....', '....###....'] },
   farmer: { name: 'Farmer', by: 'Paid work on the land: the farm, the fields, the woods.',
     sym: ['.....#.....', '....###....', '..#.###.#..', '..##.#.##..', '...#####...', '..#.###.#..', '..##.#.##..', '...#####...', '.....#.....', '.....#.....', '.....#.....'] },
-  treasure: { name: 'Treasure Hunter', by: 'Buried chests dug up from a map scrap - the richer the chest, the more.',
+  treasure: { name: 'Treasure Hunter', by: 'Buried chests dug up from a map scrap - the richer the chest, the more. Torn maps.',
     sym: ['...........', '..#######..', '.#########.', '###.###.###', '.#########.', '..#######..', '...#####...', '....###....', '.....#.....', '...........', '...........'] },
   racer: { name: 'Racer', by: 'Street races run to the line - a win counts most. Car soccer matches played out.',
     sym: ['##.##.##.#.', '##.##.##.#.', '..#..#..##.', '##.##.##.#.', '##.##.##.#.', '..#..#..##.', '#..........', '#..........', '#..........', '#..........', '#..........'] },
@@ -102,7 +102,7 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the na
 //             its tier (ordinary, dangerous, legendary - rules.js FUGITIVE: none over a shift's `most`)
 export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 120 },
   treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
-  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, smuggle: { thief: 40, road: 25, air: 40 }, incident: 90, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100],
+  rob: { base: 8, per: 50, most: 40, clean: 6 }, heist: 80, smuggle: { thief: 40, road: 25, air: 40 }, incident: 90, secure: 90, vip: 90, tornmap: 90, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100],
   // match     a quick play match played to its end: 1 XP for every `per` of the experience the season ladder COUNTED for it
   //           (server/systems/qprank.js award - after its rules: more for a win, bots less, nothing for a match left or
   //           stood through, the day's ceiling) - so the title is never climbed where the ladder is not

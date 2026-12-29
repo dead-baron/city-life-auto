@@ -57,6 +57,13 @@ const CSS = `
 .tl-pips { display: flex; gap: 3px; }
 .tl-pips i { width: 10px; height: 10px; border: 2px solid var(--line); transform: rotate(45deg); margin: 0 2px; }
 .tl-pips i.y { background: var(--gold); border-color: var(--gold); }
+.tl-lk { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0; }
+.tl-lk button { display: grid; gap: 3px; justify-items: center; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); color: var(--cream); font: inherit; cursor: pointer; }
+.tl-lk button.on { border-color: var(--gold); }
+.tl-lk button.no { opacity: .6; cursor: default; }
+.tl-lk img, .tl-lk span { width: 132px; max-width: 100%; height: 64px; object-fit: contain; image-rendering: pixelated; }
+.tl-lk b { font: 700 var(--fs-1)/1.1 var(--pixel); }
+.tl-lk small { color: var(--dim); }
 `;
 let styled = 0;
 const css = () => { if (styled || typeof document === 'undefined') return; styled = 1; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
@@ -75,6 +82,7 @@ function overview(D) {
   let h = '<p class="ph-hint">Tap a title to see its track.</p><div class="tl-grid">' + L.map(tile).join('');
   if (D.all) h += `<div class="tl-tile tl-all"><span></span><span><b>Master of all</b><br><small>${D.all.n} / ${D.all.of} titles mastered - something waits at the top</small></span>${bar(D.all.n, D.all.of)}</div>`;
   h += '</div>';
+  if (D.looks) { const on = [...D.looks.f, ...D.looks.t].filter((q) => q.i && q.own).length, of = D.looks.f.length + D.looks.t.length - 2; h += `<button class="ph-row" data-open="looks">★ Finishes and trails: ${on} of ${of} yours</button>`; }
   if (D.also && D.also.length) h += '<h3>Yours for being there</h3>' + D.also.map((q) => `<div class="ph-skl tl-row"><span class="ic">${symSvg(q.s, q.g ? 'var(--gold)' : TIER_C[2])}</span><span class="nm"><span class="ph-skl-t">${esc(q.t)}</span><button class="ph-row tl-wear${q.on ? ' on' : ''}" data-tp="${q.on ? '' : esc(q.id)}">${q.on ? `Wearing "${esc(q.t)}" - take it off` : `Wear "${esc(q.t)}" over your name`}</button></span></div>`).join('');
   return h + '<p class="ph-hint">Crime, Police and Business keep their own ranks: the careers.</p>';
 }
@@ -87,6 +95,34 @@ function badges(t) {
   if (!t.cards.length) return h + `<p class="ph-hint">A line beside your name on a match's score screen - the first comes at ${esc(t.cardAt)}, one more with each badge.</p>`;
   h += '<p class="ph-hint">The line beside your name on a match\'s score screen. Tap one to show it.</p>' + t.cards.map((c) => `<button class="ph-row tl-wear${c.on ? ' on' : ''}" data-card="${esc(c.id)}">${c.on ? '● ' : '○ '}${esc(c.t)}</button>`).join('');
   return h + `<button class="ph-row tl-wear${t.nocard ? ' on' : ''}" data-card="none">${t.nocard ? '● ' : '○ '}Show none</button>`;
+}
+// Finishes and trails (server/systems/masterlooks.js): what a Master earns to be seen in - a finish on the weapons in your
+// hands (and on a vehicle at a paint shop), a trail as you run - each with its picture, drawn by the renderer's own code
+// (client/art2/looks.js), what it takes, and whether it is on
+const PICS = new Map();   // 'f1' | 't2' -> a picture's URL
+let picAsk = 0;
+function pics() {
+  if (picAsk) return;
+  picAsk = 1;
+  Promise.all([import('./art2/items.js'), import('./art2/looks.js')]).then(([I, L]) => {
+    const put = (g, G, x0, y0, k) => { for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) { const o = (y * G.w + x) * 4; if (!G.col[o + 3]) continue; g.fillStyle = `rgb(${G.col[o]},${G.col[o + 1]},${G.col[o + 2]})`; g.fillRect(x0 + x * k, y0 + y * k, k, k); } };
+    const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    for (let n = 0; n < 4; n++) {
+      const c = canvas(132, 64), g = c.getContext('2d');
+      ['pistol', 'rifle'].forEach((k, i) => { const draw = () => I.icon(k, 32); put(g, n ? L.arm(I.ITEMS, k, n, draw) : draw(), i * 66, 0, 2); });
+      PICS.set('f' + n, c.toDataURL());
+      if (!n) continue;
+      const t = canvas(132, 64), q = t.getContext('2d');
+      for (let i = 0; i < 26; i++) { const u = i / 26, r = (a) => { const v = Math.sin((i + 1) * a) * 43758.5453; return v - Math.floor(v); }; put(q, L.mote(n, Math.floor(r(12.9) * (n === 2 ? 4 : 3)), u > 0.7 ? 0 : u > 0.35 ? 1 : 2), 4 + u * 112, 14 + r(78.2) * 32, 2); }
+      PICS.set('t' + n, t.toDataURL());
+    }
+    if (last && openK === 'looks') render(last.el, last.D, last.ctx);
+  }).catch((e) => console.warn('[titles] looks', e));
+}
+function looksPage(D) {
+  pics();
+  const row = (L, what, pre) => '<div class="tl-lk">' + L.map((q) => `<button class="${q.on ? 'on' : ''}${q.own ? '' : ' no'}" ${q.own ? `data-look="${what}" data-i="${q.i}"` : 'disabled'}>${PICS.get(pre + q.i) ? `<img src="${PICS.get(pre + q.i)}" alt="">` : '<span></span>'}<b>${esc(q.n)}</b><small>${q.on ? 'On' : q.own ? 'Tap to put on' : esc(q.need)}</small></button>`).join('') + '</div>';
+  return `<button class="ph-row" data-back="1">← All titles</button><h3>Weapon finish</h3><p class="ph-hint">On every gun and blade you hold. A paint shop puts the same finishes on a vehicle of yours.</p>${row(D.looks.f, 'wf', 'f')}<h3>Trail</h3><p class="ph-hint">Behind you as you run.</p>${row(D.looks.t, 'tr', 't')}<p class="ph-hint">Looks only: nothing here hits harder or goes faster.</p>`;
 }
 // one title: where you are, what you are on now, and the whole track
 function detail(D, t) {
@@ -110,12 +146,13 @@ export function render(el, D, ctx) {
   if (!D) { el.innerHTML = '<p class="ph-empty">Loading…</p>'; if (!asked) { asked = 1; ctx.send({ t: 'phone', a: 'titles' }); } return; }
   asked = 0; last = { el, D, ctx }; css();
   const t = openK && D.list.find((x) => x.k === openK);
-  el.innerHTML = IRID + (D.err ? `<p class="ph-hint re-bad">${esc(D.err)}</p>` : '') + (t ? detail(D, t) : overview(D));
+  el.innerHTML = IRID + (D.err ? `<p class="ph-hint re-bad">${esc(D.err)}</p>` : '') + (openK === 'looks' && D.looks ? looksPage(D) : t ? detail(D, t) : overview(D));
   for (const b of el.querySelectorAll('[data-open]')) b.onclick = () => { openK = b.dataset.open; render(last.el, last.D, last.ctx); el.scrollTop = 0; };
   for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openK = null; render(last.el, last.D, last.ctx); };
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-card]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'card', id: b.dataset.card });
+  for (const b of el.querySelectorAll('[data-look]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'look', k: b.dataset.look, i: +b.dataset.i });
   const nx = el.querySelector('[data-next]');   // (the track opens at what comes next)
   if (nx && nx.scrollIntoView) nx.scrollIntoView({ inline: 'center', block: 'nearest' });
 }

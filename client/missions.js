@@ -39,7 +39,8 @@ const CSS = `
 .ms-more { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
 .ms-more button { min-height: var(--tap); padding: 0 var(--s2); border: 1px solid var(--line); background: var(--navy2); color: var(--cream); font: 600 var(--fs-2)/1.1 var(--ui); cursor: pointer; }
 .ms-more button:disabled { opacity: .45; cursor: default; }
-.ms-more button.q { grid-column: 1 / -1; color: var(--dim); }
+.ms-more button.q, .ms-more button.w { grid-column: 1 / -1; }
+.ms-more button.q { color: var(--dim); }
 .ms-track { display: flex; align-items: stretch; gap: var(--s2); overflow-x: auto; padding: var(--s1) 0 var(--s2); }
 .ms-node { flex: 1 0 96px; display: grid; gap: 3px; align-content: start; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); }
 .ms-node.done { opacity: .6; }
@@ -72,14 +73,15 @@ function doing(j) {
 function card(j, withTrack) {
   const r = j.run, label = r ? (r.st === 'ready' ? 'READY' : r.st === 'getaway' ? 'GETAWAY' : 'ON NOW') : j.st === 'cool' ? 'WAIT' : j.st === 'pick' ? 'PICK' : j.st === 'setup' ? 'SETUP' : 'NOW';
   let h = `<div class="ms-card${j.st === 'cool' ? ' wait' : ''}"><em>${label}${j.apn ? ` · ${esc(j.apn.toUpperCase())}` : ''}</em><b>${esc(j.n)}</b><small>${esc(j.line)}</small>`;
-  h += chips([`${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '']);
+  h += chips([j.pay[0] === j.pay[1] ? `up to ${usd(j.pay[1])}` : `${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '']);
   h += `<span class="ms-do">${esc(doing(j)).replace(/\u0001(.*?)\u0002/, (_, v) => tick(v))}</span>`;
   if (j.su) h += bar(j.su.n, j.su.need) + `<small>${tick(j.su.n)} / ${j.su.need} ${esc(j.su.unit || 's watched')}</small>`;
   if (r) h += `<small>Crew ${r.crew.length} / ${r.max}: ${esc(r.crew.join(', '))}${r.paid ? ` · paid so far ${usd(r.paid)}` : r.st !== 'ready' ? ` · the load ${usd(r.take)}` : ''}</small>`;
+  if (r && r.hands) h += `<small>Hired hands: ${r.hands.map((q) => esc(q.n) + (q.down ? ' (down)' : '')).join(', ')} · they take ${r.hcut}% of what is fenced</small>`;
   // (an approach to pick: its three buttons are the card's - each one line of what it needs, one of what it pays)
   if (j.st === 'pick' && j.aps) h += '<div class="ms-aps">' + j.aps.map((a) => `<button class="ms-ap" data-ap="${esc(a.id)}" data-k="${esc(j.k)}"><b>${esc(a.n)}</b><small>${esc(a.line)}</small><i>${usd(a.pay[0])}-${usd(a.pay[1])} a crew · ${players(a.pl)}</i></button>`).join('') + '</div>';
   if (j.btn) h += `<button class="ms-go" data-do="${esc(j.btn.a)}" data-k="${esc(j.k)}"${j.btn.dis || !j.btn.a ? ' disabled' : ''}>${esc(j.btn.label)}</button>`;
-  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'repick' ? ' class="q"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
+  if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'repick' || m.a === 'nohire' ? ' class="q"' : m.a === 'haul' || m.a === 'hire' ? ' class="w"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
   h += '</div>';
   if (withTrack) h += '<div class="ms-track">' + j.tk.map((t) => `<div class="ms-node ${t.st}${t.id === 'finale' ? ' fin' : ''}"><em>${t.st === 'done' ? `✓ DONE${t.h ? ` · ${t.h} h` : ''}` : t.st === 'now' ? 'NOW' : '&nbsp;'}</em><b>${esc(t.n)}</b><small>${esc(t.line)}</small></div>`).join('') + '</div>';
   return h;

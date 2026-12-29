@@ -230,13 +230,18 @@ export const TOW_TILT = 0.11;
 // st.tow from a vehicle's wire record (main.js keeps the extra byte: bits 0-1 the end up - 1 nose, 2 tail - bit 2 being winched)
 export const towOf = (extra) => { const e = (extra | 0) & 3; return !e ? 0 : (e === 2 ? -1 : 1) * ((extra & 4) ? 1 : 2); };
 const stKey = (s) => (s.tip ? 'P' : '') + (s.wreck ? 'W' : '') + (s.burn ? 'B' : '') + (s.lights ? 'L' : '') + (s.siren ? 'S' + s.siren : '') + (s.brake ? 'K' : '') + (s.rev ? 'R' : '') + (s.bloody ? 'X' : '') + (s.dmg ? 'D' + s.dmg + 'z' + s.zones + 'o' + s.off : '') + (s.holes ? 'H' + s.holes : '') + (s.half ? 'C' + s.cut + s.half : '') + (s.reel ? 'r' + s.reel : '') || '-';   // (reel: a combine's reel turning - a third of a bat a step)
+// (a Master's finish: the tint 100 + its number, shared/rules-looks.js - built in the finish's own base paint, the finish
+// put over it as it turns by art2/looks.js, which a worker loads the first time one is wanted: useLooks)
+let LK = null;
+export const useLooks = (m) => { LK = m; };
+const tintPaint = (t) => carPaint(t > 100 ? ['#dca52b', '#c3c9df', '#8c1d2b'][t - 101] : PAINTS[t]);
 function vehLook(d) {
   const t = vehType(d), tn = d.tn ?? -1, p = (((d.p ?? 0) % PAINTS.length) + PAINTS.length) % PAINTS.length;
-  if (CIVIL.has(t) || CIVIL_X.has(t)) return { t, paint: carPaint(PAINTS[tn >= 0 ? tn : p]), worn: vehDef(d).worn ? 1 : 0 };   // (worn: the starter cars - shared/vehicles.js)
-  if (WORK.has(t)) return { t, cab: tn >= 0 ? carPaint(PAINTS[tn]) : p % 5 < 2 ? undefined : CABS[p % CABS.length] };   // 2 in 5 keep the model's own cab
+  if (CIVIL.has(t) || CIVIL_X.has(t)) return { t, paint: tn >= 0 ? tintPaint(tn) : carPaint(PAINTS[p]), worn: vehDef(d).worn ? 1 : 0 };   // (worn: the starter cars - shared/vehicles.js)
+  if (WORK.has(t)) return { t, cab: tn >= 0 ? tintPaint(tn) : p % 5 < 2 ? undefined : CABS[p % CABS.length] };   // 2 in 5 keep the model's own cab
   if (t === 'limo' && tn < 0) return (d.vr ?? 0) % 3 ? { t } : { t, paint: '#e8e6e0' };   // (a stretch: black, one in three white - never the spawn's paint)
   if (t === 'bus' && tn < 0) return { t, band: carPaint(PAINTS[p]), num: lineNo(d.vr ?? 0) };   // a bus wears its line's colour in a band (server transit.js)
-  return tn >= 0 ? { t, paint: carPaint(PAINTS[tn]) } : { t };
+  return tn >= 0 ? { t, paint: tintPaint(tn) } : { t };
 }
 // WRECK + BURN: the fresh wreck still burning (charred, embers glowing; the host adds the fire); WRECK: the
 // burnt-out shell (a bicycle just buckles); BURN alone: on fire before it blows (hp < 15%)
@@ -277,7 +282,8 @@ export const vehModelOf = (d, st) => vehModel(d, normSt(st, vehType(d)));
 // vehicle's centre on the ground
 export function vehicleSprite(d, st, hi = 0, N = 32) {
   const s = normSt(st, vehType(d)), C = vehModel(d, s), a = wrapHi(hi, N) * TAU / N;
-  return trimSprite(renderCompact(C, a, { dither: 0.35, px: ART_PX, lift: s.tow ? Math.sign(s.tow) * TOW_TILT * (Math.abs(s.tow) === 2 ? 1 : 0.5) : 0 }));
+  const draw = (M) => trimSprite(renderCompact(M, a, { dither: 0.35, px: ART_PX, lift: s.tow ? Math.sign(s.tow) * TOW_TILT * (Math.abs(s.tow) === 2 ? 1 : 0.5) : 0 }));
+  return LK && d.tn > 100 ? LK.car(C, a, d.tn, draw) : draw(C);
 }
 // lamp and fitting positions in local coordinates at heading 0 (+x forward, +y right, z up, origin the
 // centre on the ground): head / tail / brake / rev lamps [[x, y, z]], siren [[x, y, z, colour]] (0 red,

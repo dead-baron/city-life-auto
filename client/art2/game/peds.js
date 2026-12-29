@@ -310,7 +310,7 @@ export function blinkAt(id, now) {
 export const BLINKS = /^(idle|sit|sitx|sitlow|lean|phone)/;   // (the poses a blink shows in: standing and sitting still)
 export function pedKey(app, pose, dir8, frame, weapon, opt = {}) {
   const pn = normPose(pose), n = PED_POSES[pn] || 1, k = weaponItem(weapon);
-  return `${PLON ? '~' : ''}${appKey(app, opt)}|${pn}|${flatDir(pn, dir8)}|${(((frame | 0) % n) + n) % n}|${k || ''}${opt.bc && k === 'energyBlade' ? '|bc' + opt.bc : ''}${opt.cut ? '|cut' + opt.cut : ''}${opt.bl ? '|bl' : ''}`;
+  return `${PLON ? '~' : ''}${appKey(app, opt)}|${pn}|${flatDir(pn, dir8)}|${(((frame | 0) % n) + n) % n}|${k || ''}${opt.bc && k === 'energyBlade' ? '|bc' + opt.bc : opt.wf && k ? '|wf' + opt.wf : ''}${opt.cut ? '|cut' + opt.cut : ''}${opt.bl ? '|bl' : ''}`;
 }
 // The plasma blade in another colour (the descriptor's bc): items.js draws it blue and glowing - the blade's pixels carry
 // its glow [70, 150, 255], the white-hot core's [210, 235, 255] (people.js keeps an item pixel's glow as it is, and gives
@@ -341,11 +341,14 @@ export function umbrellaTop(dir8, out = [0, 0, 0], k = 1) {
   out[0] = X * k; out[1] = Y * k * UMB_SA - 2; out[2] = top;
   return out;
 }
+let LK = null;
+export const useLooks = (m) => { LK = m; };
 export function pedSprite(app, pose, dir8, frame, weapon, opt = {}) {
   const A = isServer(app) ? adaptApp(app, opt.ar || app.ar, opt) : app || {};
   const d = (8 - flatDir(normPose(pose), dir8)) % 8;
   const k = weaponItem(weapon);
-  const G = person(PLON && PLM.baron && A.founder ? PLM.baron.app(A, normPose(pose), frame | 0) : A, d, normPose(pose), frame | 0, k ? { held: k, tight: true, blink: opt.bl } : { tight: true, blink: opt.bl });
+  const draw = () => person(PLON && PLM.baron && A.founder ? PLM.baron.app(A, normPose(pose), frame | 0) : A, d, normPose(pose), frame | 0, k ? { held: k, tight: true, blink: opt.bl } : { tight: true, blink: opt.bl });
+  const G = LK && opt.wf && k ? LK.arm(ITEMS, k, opt.wf, draw) : draw();   // (a Master's finish on what they hold: art2/looks.js)
   if (opt.bc && k === 'energyBlade') recolorBlade(G, opt.bc);
   return opt.cut ? cutGBuf(G, opt.cut, 7) : G;   // (cut in two by the plasma blade: one half, a little apart from the other, the edge seared)
 }

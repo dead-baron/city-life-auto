@@ -421,7 +421,8 @@ function repFrame(p, now) {
   if (p._cv !== p.d.cv) { p._cv = p.d.cv; p._cvAt = now; }
   return now - (p._cvAt ?? -9) < 0.45 ? 1 : 0;
 }
-const bladeOpt = (p, wpn) => (wpn === PLASMA_I && p.d && p.d.bc ? BLADE_OPT[p.d.bc] : undefined);
+const FIN_OPT = [undefined, { wf: 1 }, { wf: 2 }, { wf: 3 }];   // (a Master's finish on the weapon in hand: the descriptor's wf - art2/looks.js)
+const bladeOpt = (p, wpn) => (!p.d || !wpn ? undefined : wpn === PLASMA_I ? BLADE_OPT[p.d.bc | 0] : FIN_OPT[p.d.wf | 0]);
 // the depth a boat under a bridge is held to: over the water (ground, tested 4 px down) and a pier (4), under a deck (6)
 const UNDER_Z = 1.5;
 // signal lenses red, amber, green (v1's SIG_COL), and as light colours
@@ -2999,6 +3000,8 @@ export class World2 {
   // as the workers start, so that is the first second at most).
   _particles(F) {
     this.Pd && this.Pd.baronFx(this, F);
+    if (this.LK) this.LK.trail(this, F);   // (a Master's trail: art2/looks.js, loaded when someone who has one comes into view)
+    else if (F.peds && F.peds.some((p) => p.d && p.d.tr)) { this.LK = { trail() {} }; import(new URL('../looks.js', import.meta.url).href).then((m) => { this.LK = m; }, () => {}); }
     const fx = F.fx, E = this.E, o = this.opts, A = this.A && this.A.fxKey && this.A.v1ParticleFx ? this.A : null;
     if (!A) return;
     const x0 = this.vx0 - 40, x1 = this.vx1 + 40, y0 = this.vy0 - 40, y1 = this.vy1 + 120;

@@ -15,7 +15,7 @@
 //                finale of it); featureOf: week n features the n-th of the jobs counted round, over at least this many
 //                weeks - so with one job built it is featured one week in three, not every week
 //   playerMost   no finale pays one player more than this (the first-time bonus aside)
-//   handCut      a hired NPC hand's cut of the take (plan, Phase B: NOT BUILT - the number waits here for it)
+//   handCut      what the hired hands take of whatever is fenced (HANDS, below)
 //   sharePx      "there" for a finale's crime: this near it (as CREW.share at a vault)
 import { CRATE_PAY, HEIST, CREW } from './rules.js';
 import { SHIFT, shiftBest } from './rules-shifts.js';
@@ -25,8 +25,45 @@ export const MISSION = {
   inviteForS: 60, inviteS: 120, noticeS: 120,
   featureK: 1.5, featureOf: 3, playerMost: 20000, handCut: 0.4, sharePx: CREW.share,
 };
+// HIRED HANDS (plan section 3, "solo with NPC crew"; server/systems/hands.js): someone alone on a job that has `hands: 1`
+// (Gold on Wheels; the bank, loud, which takes two) can take on a pair before it starts. Not the bank by keycard, which one
+// person can do as it is (with them it came to $11,160 a time, past the plan's rail), nor the quiet way: two more to be seen. The approved plan's word: "who take about 40%".
+//   n         they come as a pair; as: for the load, for what guards it and for how many it takes they count as this many
+//             more of the crew. So the pay stands inside the plan's rail (three to five best honest shifts an hour) alone
+//             with hands too: Gold on Wheels $16,000 less their cut is $9,600 against $9,200 alone
+//   cut       of whatever is fenced - whatever becomes of them (nobody gains by getting them shot)
+//   hp, arms, aimK   what they can take, what they carry, how steady they aim (an armored truck's guards 0.75, a mall's 1.5)
+//   copStars  they fire on the police only from this many stars of yours up, and only at officers who are after you
+//   grudgeS   someone who hurt you or them is fair game for this long; seePx, firePx, standPx, leashPx: how far they look,
+//             shoot, stand off, and stray from you; everyS: between two shots
+//   nearPx    how near they keep; ridePx, stepOffPx: they get in from this near, and out below this speed
+//   fromPx    where they turn up from (out of sight); lostPx, stuckS: this far behind, or held up this long, they turn up again; wedgeS: wedged between things this long, they climb out
+//   clearS    to clear a jammed drill; reach; haulPx: a vehicle with a bed this near is loaded; fetchPx: a loose case this
+//             near is fetched; fencePx: a fence this near is carried to; leavePx: driven off from this far, a case is let drop
+export const HANDS = {
+  n: 2, as: 1, cut: MISSION.handCut, hp: 170, arms: ['smg', 'pistol'], aimK: 1.25, copStars: 2, grudgeS: 12, seePx: 430, firePx: 380, standPx: 210, leashPx: 520, everyS: [0.28, 0.75],
+  nearPx: 52, ridePx: 700, stepOffPx: 60, fromPx: [420, 900], lostPx: 900, stuckS: 6, wedgeS: 2.5, clearS: 4, reach: 40, haulPx: 620, fetchPx: 420, fencePx: 420, leavePx: 260,
+  names: ['Dez', 'Marla', 'Frankie', 'Oso', 'Nix', 'Teague', 'Lupe', 'Rook', 'Sully', 'Wren', 'Baz', 'Coyle'], looks: ['worker', 'casual'],
+};
+// THE LONG HAUL (plan item 5: "the richest loads must be driven the length of the world while everyone knows"; the approved
+// "pays: 1.5x the finale it follows"; server/systems/longhaul.js): not a job of its own but a choice in the getaway of a
+// job with `haul: 1` (Gold on Wheels; the bank, any way): the cases go to a fence near by as ever, or - once one of them is
+// loaded in a crew member's vehicle - across the map to a buyer who pays more.
+//   k        the buyer pays the fence's price this many times; waitK: and the wait before the crew's next job of that kind
+//            is this many times as long, from the moment it is chosen - so an hour of it pays what an hour of the job did
+//            (the plan's rail of three to five best shifts holds as it did)
+//   way      how far by road, px; pace, slack, slackS: the time for it - `slack` times the way at `pace`, slackS at least
+//   dropPx, slowPx, handS   handed over within dropPx of the buyer, slower than slowPx, for handS seconds - never while wanted
+//   tellS    the crew is marked: officers on duty and licensed hunters hear the district they are in, this often
+//   rivals   a rival crew's car comes for the load at these parts of the way, rivalN in it; posts: officers by the road at
+//            these parts, who know the load within seePx and in sight - postStars stars, once a post
+//   mostPlayers  nobody is asked to share it with more than were on the job; a thief who brings it in is paid the same
+export const HAUL = {
+  k: 1.5, waitK: 1.5, way: [12000, 60000], pace: 300, slack: 2.4, slackS: 420, dropPx: 260, slowPx: 70, handS: 4,
+  tellS: 40, rivals: [0.28, 0.62], rivalN: 3, posts: [0.45, 0.8], postPx: 1700, seePx: 380, postStars: 3,
+};
 // the app's tiles, in order (client/missions.js shows the ones that hold something)
-export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['runs', 'Runs'], ['rescue', 'Rescue'], ['circuits', 'Circuits'], ['story', 'Story']];
+export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['runs', 'Runs'], ['rescue', 'Rescue'], ['expeditions', 'Expeditions'], ['circuits', 'Circuits'], ['story', 'Story']];
 
 // THE JOBS. A job kind is data (and, on the server, a module that registers its finale's code under the same id):
 //   id, tile, name, line (one line), players [min, max], crime (law.js CRIMES type: the record, or null), note (the
@@ -42,7 +79,7 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 //              one is fenced. One player $9,200, two $16,000, three $19,200, four $19,500: the plan's $12,000-$20,000 a
 //              crew holds for crews; one player alone is under it ON PURPOSE - at the plan's 45 minutes a finale,
 //              $12,000 alone is six times a best honest shift an hour, and the plan's rail is three to five (hired
-//              hands, who will take handCut of a solo take, are Phase B). gowHour() below is that sum.
+//              hands make a crew of two of one player and take handCut of it: $9,600 - HANDS). hourOf() below is that sum.
 //   back       a third guard riding in the back, by crew size; escort: a squad car behind the truck (three or more)
 //   windowS    the truck's run lasts at most this long: unopened by then, the gold is in the bank
 //   getawayS   from the back open to the last case fenced: after it the job is closed with what was fenced
@@ -50,7 +87,7 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 export const MISSION_KINDS = {
   gow: {
     id: 'gow', tile: 'heists', name: 'Gold on Wheels', line: 'Stop the gold before it reaches the bank.',
-    players: [1, 4], crime: 'truckHeist', note: 'heist', first: 2000, keepsake: null,
+    players: [1, 4], crime: 'truckHeist', note: 'heist', first: 2000, keepsake: null, hands: 1, haul: 1,
     load: [[4, 2], [4, 4], [4, 4, 3], [4, 4, 3, 1]], back: [0, 1, 1, 1], escort: [0, 0, 1, 1],
     windowS: 480, getawayS: 900,
     setups: [{ id: 'scout', name: 'Scout the pick-up', line: 'Watch the bank the gold leaves from.', type: 'watch', px: 320, s: 20 }],
@@ -60,8 +97,9 @@ export const MISSION_KINDS = {
       truck: 'Stop the truck: block it, ram it or shoot at it.',
       guards: 'Deal with the guards, then open the back doors.',
       getaway: 'Carry the cases to a fence.',
+      haul: 'Drive the cases to the far buyer. Everyone knows.',
     },
-    hud: { ready: 'Get to the truck\'s route', truck: 'Stop the gold truck', guards: 'The guards, then the back doors', getaway: 'Carry the cases to a fence' },
+    hud: { ready: 'Get to the truck\'s route', truck: 'Stop the gold truck', guards: 'The guards, then the back doors', getaway: 'Carry the cases to a fence', haul: 'To the far buyer - they all know' },
   },
   // THE BANK, THREE WAYS (plan item 3; the owner, 12-26: "bank robberies done several ways"; server/systems/bankjob.js):
   // ONE job with three APPROACHES - picked in the app before anything else, changed any time you are not on a run. An
@@ -96,9 +134,9 @@ export const MISSION_KINDS = {
   bank: {
     id: 'bank', tile: 'heists', name: 'The Bank, Three Ways', line: 'The same vault, your style.',
     players: [1, 4], crime: 'heist', note: 'heist', first: 2000, keepsake: null,
-    cash: HEIST.cash, windowS: 600, getawayS: 900,
+    cash: HEIST.cash, windowS: 600, getawayS: 900, haul: 1,
     approaches: {
-      loud: { id: 'loud', name: 'Loud', needs: 'A thermal drill and a crew. The alarm rings at once.', players: [2, 4], setups: [], k: 1,
+      loud: { id: 'loud', name: 'Loud', needs: 'A thermal drill, and a crew or hired hands. It rings at once.', players: [2, 4], setups: [], k: 1, hands: 1,
         load: [[3], [4, 2, 1], [4, 3, 3, 2], [4, 4, 3, 2, 2]],
         finale: { name: 'The vault, loud', line: 'Set the drill, hold them off, fence the crates.' } },
       inside: { id: 'inside', name: 'Inside job', needs: 'A guard\'s keycard and the tellers\' timetable. No drill.', players: [1, 3], setups: ['key', 'times'], k: 1.3, openS: 90,
@@ -124,8 +162,9 @@ export const MISSION_KINDS = {
       qdrill: 'The alarm is cut. Set the thermal drill on the vault door.',
       silent: 'The drill is working, quietly. Stay out of sight.',
       getaway: 'Carry the crates to a fence.',
+      haul: 'Drive the crates to the far buyer. Everyone knows.',
     },
-    hud: { ready: 'Get to the bank', drill: 'Drill on the vault door', drilling: 'Hold them off, mind the drill', card: 'Swipe the card at the vault', box: 'Cut the alarm at its box', qdrill: 'Drill on the vault door', silent: 'Stay out of sight', getaway: 'Carry the crates to a fence' },
+    hud: { ready: 'Get to the bank', drill: 'Drill on the vault door', drilling: 'Hold them off, mind the drill', card: 'Swipe the card at the vault', box: 'Cut the alarm at its box', qdrill: 'Drill on the vault door', silent: 'Stay out of sight', getaway: 'Carry the crates to a fence', haul: 'To the far buyer - they all know' },
   },
   // THE RUN (plan item 4: smuggling, "contraband from the coast to a buyer inland, by boat, truck or plane";
   // server/systems/smuggling.js): no setup - pick a way, take the tip, fetch the goods where they are waiting and bring
@@ -192,7 +231,7 @@ export const MISSION_KINDS = {
   //   sitePx   how far off it is; copPay, copPts, copS, copPx: an officer on duty this near the scene for this long kept
   //            the traffic away from it - paid as the armored truck's escort is
   incident: {
-    id: 'incident', tile: 'rescue', name: 'Major Incident', line: 'A pile-up, and people hurt all along the road.', icon: 'cross', word: 'call',
+    id: 'incident', tile: 'rescue', name: 'Major Incident', line: 'A pile-up, and people hurt all along the road.', icon: 'medkit', word: 'call',
     players: [1, 4], crime: null, note: 'incident', first: 1000, keepsake: null, setups: [],
     hurt: [[4, 2], [6, 4], [8, 5], [10, 6]], pay: { minor: 250, bad: 750 }, allK: 0.25,
     treatS: 3, treatPx: 60, reachS: 420, lifeS: 200, rideS: 260, waitS: 420, alongPx: 170, hospitalPx: 460,
@@ -207,9 +246,83 @@ export const MISSION_KINDS = {
     },
     hud: { ready: 'Get to a hospital', fetch: 'Get to your ambulance', drive: 'Get to the pile-up', scene: 'Treat them - the red rings first', load: 'Bring the ambulance alongside', hospital: 'Get them to a hospital' },
   },
+  // SECURE HAUL (plan item 7, the Driver's: "the honest mirror of the Long Haul, driving bullion"; server/systems/securehaul.js):
+  // IronVault is short of a driver. Its truck from one bank to a second, where more is loaded, and on to a third - you at
+  // the wheel, the rest of the crew along in it or behind it - with hijackers after it all the way. No setup, no crime.
+  //   whole    the pay by crew size, split as ever; soundK: this much on top when the truck comes in with soundHp of its
+  //            health or more. The best of it is about one and a half best honest shifts an hour each (the plan's rail)
+  //   reachS   to get to the truck; loadS: standing at the second bank while it is loaded, within stopPx of its door and
+  //            slower than slowPx; dropPx: the third bank; pace, slack, slackS: the time for each leg, as the long haul's
+  //   raids    a hijackers' car comes at these parts of the two legs together, and one more at the loading; raidN in it, one
+  //            more for a crew of three or four
+  //   thiefS   somebody who is not of the crew at its wheel this long: its cut-out stops it and the doors open. That, or the
+  //            truck wrecked by another player, spills `spill` (cargo tiers) for whoever is there; wrecked any other way the
+  //            dye packs have gone off, and there is nothing in it for anybody
+  //   copPay, copPts, copS, copPx   an officer on duty this near it for this long, when it comes in: as the armored truck's escort
+  secure: {
+    id: 'secure', tile: 'runs', name: 'Secure Haul', line: 'Bank gold, door to door. You drive.', icon: 'car', word: 'job',
+    players: [1, 4], crime: null, note: 'secure', first: 1000, keepsake: null, setups: [],
+    whole: [2400, 4400, 6000, 7200], soundK: 0.25, soundHp: 0.7,
+    reachS: 420, loadS: 14, stopPx: 300, slowPx: 30, dropPx: 300, pace: 300, slack: 2.6, slackS: 300,
+    raids: [0.2, 0.75], raidN: 2, thiefS: 12, spill: [4, 2], copPay: 400, copPts: 2, copS: 45, copPx: 700,
+    finale: { name: 'The haul', line: 'Two banks, one truck, and hijackers all the way.' },
+    steps: {
+      ready: 'The truck is loaded soon. Get to it.',
+      fetch: 'Get to the IronVault truck and take the wheel.',
+      first: 'Drive to the second bank. Keep moving: they want what is in the back.',
+      load: 'Stay by the bank while the gold is loaded. Hold them off.',
+      second: 'Now the last leg. Bring it in - in one piece pays more.',
+    },
+    hud: { ready: 'Get to the truck', fetch: 'Take the wheel of the truck', first: 'To the second bank - keep moving', load: 'Stay put while it is loaded', second: 'To the last bank, in one piece' },
+  },
+  // VIP TOUR (plan item 7, the Pilot's: "a three-leg VIP tour with one demanding client and a tip that grows with each smooth
+  // leg"; server/systems/viptour.js): one pilot, the charter company's helicopter, one client, three stops, and a wish for
+  // each leg - be quick, be smooth, over a landmark, up high.
+  //   leg      each stop pays this; tips: and a wish met this much on top - the first, the second, the third met
+  //   way      how far a leg is, px; waitS: the client waits this long to be picked up; destR: landed within it of the stop
+  //   parS, pace    'quick': the leg inside parS seconds and its length at `pace`; sightPx: 'over it' is this near it;
+  //            highPx, highS: this high for this long in all
+  vip: {
+    id: 'vip', tile: 'runs', name: 'VIP Tour', line: 'One client, three stops, no patience.', icon: 'air', word: 'booking',
+    players: [1, 1], crime: null, note: 'vip', first: 1000, keepsake: null, setups: [],
+    legs: 3, leg: 450, tips: [250, 500, 900], whole: [3000],
+    way: [3500, 26000], waitS: 600, destR: 260, parS: 35, pace: 360, sightPx: 520, highPx: 640, highS: 12,
+    finale: { name: 'The tour', line: 'Three stops, a wish for each, a bigger tip every time.' },
+    steps: {
+      ready: 'The helicopter is being readied. It starts soon.',
+      fetch: 'Get to the charter helicopter.',
+      pickup: 'Land by your client and let them climb in.',
+      leg: 'Fly them to the next stop, the way they want it.',
+    },
+    hud: { ready: 'The helicopter is being readied', fetch: 'Get to the helicopter', pickup: 'Land by your client', leg: 'To the next stop' },
+  },
+  // THE TORN MAP (plan item 8, the Treasure Hunter's: "three linked map scraps to a guarded cache"; server/systems/tornmap.js):
+  // a map in three pieces. The first says so many paces from a landmark's door; dug up there, the second, for another
+  // landmark; and the third is where the cache lies - and somebody got there first. Alone or up to three of you.
+  //   whole    the pay by crew size, split as ever: about one and a half best honest shifts an hour alone, less each in a crew
+  //   legTiles how far from one landmark to the next, tiles; legS: the time for each piece
+  //   guards   how many wait at the cache, by crew size; seePx: they see you from here; nearPx: they are there once you are this near
+  tornmap: {
+    id: 'tornmap', tile: 'expeditions', name: 'The Torn Map', line: 'Three pieces, one cache, and rivals on it.', icon: 'map', word: 'lead',
+    players: [1, 3], crime: null, note: 'tornmap', first: 1000, keepsake: null, setups: [],
+    whole: [2900, 4800, 6300], legs: 3, legTiles: [140, 900], legS: 900, guards: [3, 4, 5], seePx: 300, nearPx: 1100,
+    finale: { name: 'The cache', line: 'Two digs for the pieces, a third for what they hide.' },
+    steps: {
+      ready: 'You have the first piece. It starts soon.',
+      first: 'The first piece: count the paces from the landmark, and dig.',
+      second: 'The second piece: another landmark, and dig again.',
+      third: 'The last piece. Somebody may have read it too.',
+      guards: 'Rivals are at the cache. Deal with them first.',
+      dig: 'They are gone. Dig it up.',
+    },
+    hud: { ready: 'You have the first piece', first: 'Count the paces, then dig', second: 'Count the paces, then dig', third: 'Count the paces, then dig', guards: 'Rivals at the cache!', dig: 'Dig up the cache' },
+  },
 };
 export const RUN = MISSION_KINDS.run;
 export const INCIDENT = MISSION_KINDS.incident;
+export const SECURE = MISSION_KINDS.secure;
+export const VIP = MISSION_KINDS.vip;
+export const TORNMAP = MISSION_KINDS.tornmap;
 export const incidentPay = (n) => { const [a, b] = INCIDENT.hurt[Math.max(1, Math.min(INCIDENT.players[1], n)) - 1]; return a * INCIDENT.pay.minor + b * INCIDENT.pay.bad; };
 // what the buyer pays a crew of n for all of it (no bonus): each has a vehicle and its load
 export const runPay = (ap, n) => { const A = RUN.approaches[ap], k = Math.max(1, Math.min(A.players[1], n)); return Math.round(A.crates * A.price * k * RUN.crewK[k - 1]); };
@@ -224,7 +337,7 @@ export const setupsOf = (kind, ap) => { const A = approachOf(kind, ap); return A
 export const loadOf = (kind, n, ap) => { const L = (approachOf(kind, ap) || kind).load; return L[Math.max(1, Math.min(L.length, n)) - 1]; };
 // what a job's load is worth to a crew of n (the take before any bonus): its crates, and the drawers' cash where it has any
 // (the Run's goods have the buyer's price, not the fence's: runPay; an incident is paid by who was saved: incidentPay)
-export const takeOf = (kind, n, ap) => { if (kind === INCIDENT) return incidentPay(n); if (kind.crewK) return runPay(ap || Object.keys(kind.approaches)[0], n); let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
+export const takeOf = (kind, n, ap) => { if (kind === INCIDENT) return incidentPay(n); if (kind.whole) return kind.whole[Math.max(1, Math.min(kind.whole.length, n)) - 1]; if (kind.crewK) return runPay(ap || Object.keys(kind.approaches)[0], n); let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
 // the players a job takes: [fewest, most] - an approach's own, or (none named) the kind's
 export const playersOf = (kind, ap) => (approachOf(kind, ap) || kind).players;
 // the pay range a crew: [the smallest crew's, the biggest crew's] - of one approach, or (none named) across them all
