@@ -96,7 +96,10 @@ function badges(t) {
   h += '<h3>Score card</h3>';
   if (!t.cards.length) return h + `<p class="ph-hint">A line beside your name on a match's score screen - the first comes at ${esc(t.cardAt)}, one more with each badge.</p>`;
   h += '<p class="ph-hint">The line beside your name on a match\'s score screen. Tap one to show it.</p>' + t.cards.map((c) => `<button class="ph-row tl-wear${c.on ? ' on' : ''}" data-card="${esc(c.id)}">${c.on ? '● ' : '○ '}${esc(c.t)}</button>`).join('');
-  return h + `<button class="ph-row tl-wear${t.nocard ? ' on' : ''}" data-card="none">${t.nocard ? '● ' : '○ '}Show none</button>`;
+  h += `<button class="ph-row tl-wear${t.nocard ? ' on' : ''}" data-card="none">${t.nocard ? '● ' : '○ '}Show none</button>`;
+  if (!t.paints || !t.paints.length) return h;
+  return h + '<h3>Match paint</h3><p class="ph-hint">What your own tank and gunship wear in Quick Play. Tap one to use it.</p>' + t.paints.map((c) => `<button class="ph-row tl-wear${c.on ? ' on' : ''}" data-paint="${esc(c.id)}">${c.on ? '● ' : '○ '}${esc(c.t)}</button>`).join('')
+    + `<button class="ph-row tl-wear${t.nopaint ? ' on' : ''}" data-paint="none">${t.nopaint ? '● ' : '○ '}Plain</button>`;
 }
 // Finishes and trails (server/systems/masterlooks.js): what a Master earns to be seen in - a finish on the weapons in your
 // hands (and on a vehicle at a paint shop), a trail as you run - each with its picture, drawn by the renderer's own code
@@ -155,6 +158,7 @@ export function render(el, D, ctx) {
   for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openK = null; render(last.el, last.D, last.ctx); };
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
+  for (const b of el.querySelectorAll('[data-paint]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'paint', id: b.dataset.paint });
   for (const b of el.querySelectorAll('[data-card]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'card', id: b.dataset.card });
   // (a mission of the title's: its app, open at its tile)
   for (const b of el.querySelectorAll('[data-ms]')) b.onclick = () => { if (b.dataset.ms !== 'missions') ctx.openApp(b.dataset.ms); else import('./missions.js').then((m) => { m.openTile(b.dataset.t); ctx.openApp('missions'); }); };

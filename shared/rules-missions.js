@@ -506,7 +506,7 @@ export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'tower', 'run'], 
 // what stands in the trophy case for each kind of job, once you have its keepsake (server/systems/trophies.js; drawn by client/art2/
 // props-home.js trophyCase). The place in the list is the bit it is sent as: a new one goes at the end
 export const TROPHIES = [['gow', 'a gold bar'], ['bank', 'a vault door'], ['cage', 'casino chips'], ['tower', 'a glass tower'], ['run', 'a boat'], ['incident', 'a first aid case'], ['secure', 'a shield'],
-  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter']];
+  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter'], ['story2', 'a street sign']];
 // a vehicle of its own for whoever has been paid for a job this many times (shared/vehicles2.js: never for sale; into your garage for
 // good, `keep`, as a title's are): missions.js finish
 export const JOB_VEHICLE_AT = 5;

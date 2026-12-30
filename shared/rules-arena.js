@@ -24,6 +24,11 @@
 //             from Skilled up (the title's own), one for each family's badge. You show one - the last earned unless you
 //             pick another on the title's page. tone: the metal the page writes it in (client/matchhud.js). Short: a
 //             phone held upright has some sixteen letters beside a name (looked at, 12-28) - the test holds them to it
+//   paints    what your own match's tank and gunship are painted in (TANK WARS, GUNSHIPS), for everyone in it to see: one for each
+//             tier from Skilled, one more with the Tanker's and the Ace's badge (`fam`). You wear one - the last earned unless
+//             you pick another on the title's page. tank: a paint of shared/vehicles.js PAINTS, or 100 + a finish of
+//             rules-looks.js; air: the livery in client/art2/aircraft.js LIVERIES.gunship (GUNSHIP_VR + it on the wire). Loud
+//             ones only: a paint that hides you would be power
 //   color     the name colour Expert gives (cosmetics.js: a gift - not on the style counter's shelf)
 import { MATCH } from './rules-quickplay.js';
 
@@ -49,6 +54,13 @@ export const ARENA = {
     { id: 't1', t: 'Arena blooded', tier: 1, tone: 1 },
     { id: 't2', t: 'Crowd favorite', tier: 2, tone: 2 },
     { id: 't3', t: 'Arena master', tier: 3, tone: 3 },
+  ],
+  paints: [
+    { id: 'ptank', t: 'Hazard yellow', fam: 'tank', tank: 4, air: 4 },
+    { id: 'pace', t: 'Sky teal', fam: 'ace', tank: 9, air: 5 },
+    { id: 'p1', t: 'Desert tan', tier: 1, tank: 11, air: 1 },
+    { id: 'p2', t: 'Arena red', tier: 2, tank: 103, air: 2 },
+    { id: 'p3', t: "Champion's gold", tier: 3, tank: 101, air: 3 },
   ],
   color: { id: 'arlaurel', name: 'Laurel green', hex: '#b4f04a', gift: 'arlaurel', tier: 2 },
   plates: [
@@ -78,6 +90,11 @@ export function cardsOf(tier, S) {
   for (const f of FAMILY_KEYS) if (pipsOf(f, S && S[f]) >= FEAT_COUNT) out.push({ id: `f:${f}`, t: ARENA.families[f].card, tone: 2 });
   return out;
 }
+export const GUNSHIP_VR = 1000;   // (a gunship's variant from here up is a livery: anyone else's - the police's, the army's - is the plain grey)
+export function paintsOf(tier, S) { return ARENA.paints.filter((c) => (c.tier ? tier >= c.tier : pipsOf(c.fam, S && S[c.fam]) >= FEAT_COUNT)); }
+// the banner for your home's wall (shared/homedecor.js `banner`, given with the title's first step or badge): what is on it, as the
+// placed piece's look - a bit a family's badge, in this list's order, then the title's tier held (0..3) from bit 5
+export const bannerBits = (tier, S) => FAMILY_KEYS.reduce((b, f, i) => (pipsOf(f, S && S[f]) >= FEAT_COUNT ? b | (1 << i) : b), 0) | (tier << 5);
 // (every mode has its family, and only one)
 for (const m of Object.keys(MATCH.modes)) if (FAMILY_KEYS.filter((f) => ARENA.families[f].modes.includes(m)).length !== 1) throw new Error(`rules-arena: ${m}`);
 // did the match's account R earn family f its standout feat

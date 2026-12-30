@@ -669,7 +669,7 @@ function piece(b, p, P, L) {
 }
 // a decoration's colour in this view, and whether it's a round thing (a vase, a globe, a tree, a chandelier)
 const DECO_FLAT = { 2: ['#e8c040'], 0: ['#a8c4d4'], 1: ['#f2eee0'], 3: ['#8a6440'], 8: ['#e8dcc0'], 9: ['#4a8a9a'], '/': ['#c88a48'], '|': ['#8a2a34'], ';': ['#f0d8a0'], '~': ['#ff466e'], ',': ['#f8ecc0', 1],
-  '*': ['#e8404a', 1], '?': ['#eceae2'], '(': ['#3a78b0', 1], ')': ['#8a6440'], '<': ['#3a8ab8'], '-': ['#2a6a3a', 1], ']': ['#a06c42'], '>': ['#a06c42'], '[': ['#8a6440'], '{': ['#3a2418'], '}': ['#6a2a1e'], '"': ['#c8a050'] };
+  '*': ['#e8404a', 1], '?': ['#eceae2'], '(': ['#3a78b0', 1], ')': ['#8a6440'], '<': ['#3a8ab8'], '-': ['#2a6a3a', 1], ']': ['#a06c42'], '>': ['#a06c42'], '[': ['#8a6440'], '{': ['#3a2418'], '}': ['#6a2a1e'], '"': ['#c8a050'], '!': ['#a02434'] };
 
 // ---- decorating (H67): where the piece in your hands would go - green where it fits, red where it can't - or the spot
 // in front of you (and the piece of yours on it) outlined; the server says the same (shared/homedecor.js canPlace)

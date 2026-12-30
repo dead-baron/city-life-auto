@@ -597,9 +597,10 @@ add('jacket', 'Jackal cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 2, 
 add('jewel', "Deacon's ring", 'mf', 'retro', 0, 'gift', { chain: 1, gift: 1 }, 'black');
 add('jewel', "The captain's watch", 'mf', 'retro', 0, 'gift', { watch: 1, gift: 1 }, 'brown');   // (the story's)
 add('hat', 'Night watch cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'black', 'silver');
-// (12-29, the clubs' own walls - rules-clubs.js: three legends brought in alive; five loads brought back in a week)
 add('hat', "Manhunter's hat", 'mf', 'outdoors western retro', 0, 'gift', { k: 'cowboy', flat: 1, gift: 1 }, 'black', 'gold');
 add('hat', 'Commendation cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'navy', 'silver');
+add('hat', "Gus's hat", 'mf', 'retro smart', 0, 'gift', { k: 'fedora', gift: 1 }, 'cream', 'brown');
+add('glasses', "Alma's reading glasses", 'mf', 'retro smart', 0, 'gift', { k: 'round', f: 'half', gift: 1 }, 'purple');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

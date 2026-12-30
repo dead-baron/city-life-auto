@@ -1055,7 +1055,7 @@ const CASE_THINGS = [
   ['.....', '.ggg.', '.GGG.', 'ggggg', 'GGGGG'], ['.sss.', 'sSsSs', 'ssgss', 'sSsSs', '.sss.'], ['..r..', '..w..', 'r.k.b', 'w.w.w', 'r.k.b'], ['..c..', '.cBc.', '.cBc.', '.cBc.', '.cBc.'],
   ['..k..', '..ww.', '..www', 'kkkkk', '.kkk.'], ['.kkk.', 'wwrww', 'wrrrw', 'wwrww', 'wwwww'], ['bbbbb', 'bbgbb', 'bgggb', '.bgb.', '..b..'], ['nn..n', '.nnnn', '..s..', 'nnnn.', 'n..nn'],
   ['tttt.', '.tntt', '.ttrt', '.nttt', '.tttt'], ['n...n', 'nn.nn', '.n.n.', '.nnn.', '..n..'], ['.bbb.', 'bwwwb', 'bwwwb', '.bbb.', '.B.B.'], ['nwkwk', 'nkwkw', 'nwkwk', 'n....', 'n....'],
-  ['.....', 'c.cc.', 'ccckc', 'c.BB.', '..G..'], ['.o...', '.oS..', '.sss.', '.sSs.', '.sss.'],
+  ['.....', 'c.cc.', 'ccckc', 'c.BB.', '..G..'], ['.o...', '.oS..', '.sss.', '.sSs.', '.sss.'], ['bbbbb', 'bwwwb', 'bbbbb', '..S..', '..S..'],
 ];
 export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   const P = L4(tier), m = new Vox(w, d, 58), f = d - 5, x0 = w / 2 - 31;
@@ -1073,6 +1073,25 @@ export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   });
   return m;
 }
+// the Arena's banner (look: shared/rules-arena.js bannerBits - a bit a mode badge, then the Gladiator's tier from bit 5): deep red
+// cloth on a brass pole, swallow-tailed, the title's two crossed blades, and a stud for each of the five badges - its own colour
+// once it is won, a dark hole until then; the hem in the tier's metal
+const BANNER_HEM = ['#7a4e2a', '#c0844a', '#c8d0dc', '#f0c040'], BANNER_STUD = ['#ff7a3a', '#5ad06a', '#b86af0', '#5ac8f8', '#f4d03a'];
+const BLADES = ['#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....', '.#.#.#.#.', '..#...#..', '.#.#.#.#.', '#.......#'];
+export function arenaBanner(w = 32, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 48), cx = w / 2, z1 = 44, tr = (look >> 5) & 3;
+  const cloth = m.mat({ ramp: R('#a02434'), k: 3, shade: (x) => Math.sin(x * 0.75) * 0.7 }), hem = m.mat({ ramp: R(BANNER_HEM[tr]), k: 4 }), brass = m.mat({ ramp: R('#c8a050'), k: 4 }), pale = m.mat({ ramp: R('#f2e6c8'), k: 4 }), hole = m.mat({ ramp: R('#4a1018'), k: 2 });
+  const foot = (x) => 11 + Math.max(0, 7 - Math.abs(x + 0.5 - cx)) * 0.9;   // (the tail's notch)
+  m.fill((x, y, z) => { const u = Math.abs(x + 0.5 - cx), f = foot(x); return u > 11 || z < f ? -1 : u > 9.6 || z < f + 1.6 ? hem : cloth; }, cx - 11, 0, 10, cx + 11, 2, z1);
+  m.box(cx - 13, 0, z1, cx + 13, 3, z1 + 2, brass); for (const s of [-1, 1]) m.box(cx + s * 13 - 1, 0, z1 - 1, cx + s * 13 + 1, 3, z1 + 3, brass);
+  BLADES.forEach((row, r) => { for (let c = 0; c < 9; c++) if (row[c] === '#') m.box(cx - 9 + c * 2, 2, 42 - r * 2 - 1, cx - 7 + c * 2, 3, 42 - r * 2 + 1, r > 4 ? brass : pale); });
+  BANNER_STUD.forEach((hex, i) => {
+    const own = (look >> i) & 1, q = own ? m.mat({ ramp: R(hex), k: 4, emi: [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).concat(40), flag: F_NOCAST }) : hole, x = cx - 10 + i * 4;
+    m.box(x, 2, 19, x + 4, 3, 24, hole); m.box(x + (i < 3 ? 0 : 1), 2, 20, x + (i < 3 ? 3 : 4), 4, 23, q);
+  });
+  void tier; void on;
+  return m;
+}
 // which of them have a lit state (homeart2.js makes them again as the lights come on), and the light each throws into
 // the room at night: [height, kind - a lamp's warm pool, a screen's cold one, a neon's own colour]
 export const LIT = new Set([';', '~', ',', '<', '-', '>', '}', '"']);
@@ -1080,4 +1099,4 @@ export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '
 
 export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub,
   2: poster, 0: mirror, 1: wallClock, 3: wallShelf, 8: antlers, 9: mountedFish, '/': wallGuitar, '|': curtains, ';': sconce, '~': neon, ',': chandelier,
-  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase };
+  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase, '!': arenaBanner };

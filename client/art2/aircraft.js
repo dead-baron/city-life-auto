@@ -41,8 +41,10 @@ export const LIVERIES = {
   heli: [{}, { body: '#c8302c', trim: '#26282e', lower: '#c8302c' }, { body: '#26282e', trim: '#e0b040', lower: '#26282e', tip: '#e0b040' }, { body: '#f2c230', trim: '#2a2c32', lower: '#f2c230' }, { body: '#e9edf2', trim: '#2f8a5a', lower: '#e9edf2' }],
   plane: [{}, { trim: '#2c55b8' }, { body: '#f2c230', trim: '#26282e' }, { body: '#ece4cc', trim: '#2f7a3c' }, { body: '#2a3448', trim: '#e8e8e4' }],
   seaplane: [{}, { body: '#e8a020', trim: '#26282e' }, { body: '#2f6ab0', trim: '#f1f2f0' }],
+  // (a Gladiator's own in a match, by shared/rules-arena.js paints: desert tan, Arena red, gold, hazard yellow, sky teal)
+  gunship: [{}, { body: '#a8824e', trim: '#d8c092', lower: '#7a5c34' }, { body: '#a02434', trim: '#e8b84a', lower: '#5e1520' }, { body: '#dca52b', trim: '#fff0b0', lower: '#8a5e14', tip: '#fff0b0' }, { body: '#f2c21b', trim: '#26282e', lower: '#26282e' }, { body: '#25b8c0', trim: '#eef6f6', lower: '#14707a' }],
 };
-export const liveryOf = (type, vr) => (LIVERIES[type] ? (((vr | 0) % LIVERIES[type].length) + LIVERIES[type].length) % LIVERIES[type].length : 0);
+export const liveryOf = (type, vr) => (type === 'gunship' ? (vr > 1000 && vr - 1000 < LIVERIES.gunship.length ? vr - 1000 : 0) : LIVERIES[type] ? (((vr | 0) % LIVERIES[type].length) + LIVERIES[type].length) % LIVERIES[type].length : 0);
 const typeOf = (type, li) => (li && LIVERIES[type] ? { ...TYPES[type], ...LIVERIES[type][li] } : TYPES[type] || TYPES.heli);
 export const LIFT = 0.66;   // (render/aircraft.js V2_LIFT: px up the screen per px of altitude)
 const R6 = (h, n = 6, k = 3, o) => ramp(h, n, k, o);

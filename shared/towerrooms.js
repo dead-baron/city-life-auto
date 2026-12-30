@@ -1,8 +1,10 @@
 // The Top Floor (docs/HEISTS-AND-MISSIONS-PLAN.md item 10, the tower job; server/systems/tower.js runs it): the four floors, a
 // little level of their own as a home's rooms are (shared/homelayout.js draws the plans, homeinside.js walks you round them) - not
 // part of the map, so nothing of the world changes. Pure data, read by the server and by the page that draws them.
+//   the first four are the ones it began with; after them, others that stand in for one of those (`slot`) - which a run has is drawn when
+//   it starts (tower.js), so the way up is not the same twice
 //   plan      rows of tiles in homelayout.js's letters; here J is a rack of servers, k a desk, I the front desk, Q a shelf of
-//             files, G the case with the prize, E the lift up, D the way you came (the street door, then the lift down)
+//             files, W a statue, G the case with the prize, E the lift up, D the way you came (the street door, then the lift down)
 //   guards    each: p, the points of his round [tx, ty, how long he stands there] (tiles), walked in turn; off: where he begins
 //   cams      { at, a, sw, s } where it hangs, which way it looks (radians), how far it turns to each side, and in how long
 //   notes     desks with a number on them (all of them read: the lift's code); breakers: the switches (all of them off at once:
@@ -83,7 +85,67 @@ export const TOWER_FLOORS = [
     guards: [{ p: [[1, 1, 1], [22, 1, 1], [22, 12, 1], [1, 12, 1]], off: 0 }, { p: [[2, 7, 1.6], [21, 7, 1.6]], off: 0 }, { p: [[22, 9, 1.4], [1, 9, 1.4]], off: 0 }],
     cams: [], notes: [], breakers: [],
     beams: [{ b: [10, 2, 16, 2], on: [2.6, 1.8, 0] }, { b: [16, 2, 16, 6], on: [2.6, 1.8, 1.1] }, { b: [10, 6, 16, 6], on: [2.6, 1.8, 2.2] }, { b: [10, 2, 10, 6], on: [2.6, 1.8, 3.3] }] },
+  // ---- the other floors (12-29): the ones a crew may find instead, up from the lobby - `slot`: the one it stands in for
+  { name: 'The trading floor', slot: 1, say: 'Three numbers for the elevator, on three desks. Somewhere.', lift: 'code',
+    plan: [
+      '###########EE###########',
+      '#cccccccccccccccccccccc#',
+      '#cckkkkcccQccQccckkkkcc#',
+      '#cccccccccQccQccccccccc#',
+      '#cQcckkkkcccccckkkkccQc#',
+      '#cQccccccccccccccccccQc#',
+      '#cccccccQQccccQQccccccc#',
+      '#cckkkkcccccccccckkkkcc#',
+      '#cccccccccQccQccccccccc#',
+      '#cQcckkkkcQccQckkkkccQc#',
+      '#cQccccccccccccccccccQc#',
+      '#cPccccccccccccccccccPc#',
+      '###########D############',
+    ],
+    guards: [{ p: [[1, 3, 1.2], [8, 1, 0.6], [11, 1, 1], [11, 7, 1.2], [9, 7, 0.4], [9, 10, 1.5], [3, 10, 1], [3, 8, 0.3], [1, 8, 0.3]], off: 0 }, { p: [[22, 3, 1.2], [15, 1, 0.6], [12, 1, 1], [12, 7, 1.2], [14, 7, 0.4], [14, 10, 1.5], [20, 10, 1], [20, 8, 0.3], [22, 8, 0.3]], off: 4 }],
+    cams: [{ at: [1.2, 1.2], a: 0.7, sw: 0.6, s: 6 }], notes: [[4, 2], [18, 4], [6, 9]], breakers: [], beams: [] },
+  { name: 'The archive', slot: 2, say: 'Forty years of paper, and beams across the elevator. Two breakers, both off.', lift: 'card',
+    plan: [
+      '###########EE###########',
+      '#tttttttttttttttttttttt#',
+      '#tttttttttttttttttttttt#',
+      '#QQQQtQQQQttttQQQQtQQQQ#',
+      '#tttttttttttttttttttttt#',
+      '#tttttttttttttttttttttt#',
+      '#tQQQQtQQttttttQQtQQQQt#',
+      '#tttttttttttttttttttttt#',
+      '#QQQQtQQQQttttQQQQtQQQQ#',
+      '#tttttttttttttttttttttt#',
+      '#tttQQQttttttttttQQQttt#',
+      '#tttttttttttttttttttttt#',
+      '###########D############',
+    ],
+    guards: [{ p: [[2, 4, 1.2], [21, 4, 1.2]], off: 0 }, { p: [[18, 7, 0.4], [21, 7, 1], [2, 7, 1], [5, 7, 0.4], [5, 9, 0.4], [2, 9, 1], [21, 9, 1], [18, 9, 0.4]], off: 4 }],
+    cams: [], notes: [], breakers: [[1, 5], [22, 5]], beams: [{ b: [8, 1, 8, 3], on: 'breakers' }, { b: [16, 1, 16, 3], on: 'breakers' }, { b: [10, 3.5, 14, 3.5], on: 'breakers' }] },
+  { name: 'The gallery', slot: 3, say: 'One case, in the middle. Count the beams.', lift: '',
+    plan: [
+      '##==##==##==##==##==##==',
+      '#cccccccccccccccccccccc#',
+      '#cPccccccWccccWccccccPc#',
+      '#cccccccccccccccccccccc#',
+      '#ccccWccccccccccccWcccc#',
+      '#ccccccccccGGcccccccccc#',
+      '#cccccccccccccccccccccc#',
+      '#ccccWccccccccccccWcccc#',
+      '#cccccccccccccccccccccc#',
+      '#ccWcWccccWccWccccWcWcc#',
+      '#cccccccccccccccccccccc#',
+      '#cPccccccccccccccccccPc#',
+      '#cccccccccccccccccccccc#',
+      '###########D############',
+    ],
+    guards: [{ p: [[1, 3, 1], [22, 3, 1], [22, 8, 1], [1, 8, 1]], off: 0 }, { p: [[3, 10, 1.6], [20, 10, 1.6]], off: 0 }, { p: [[8, 1, 1.6], [15, 1, 1.6]], off: 0 }],
+    cams: [], notes: [], breakers: [],
+    beams: [{ b: [9, 4, 14, 4], on: [2.4, 1.8, 0] }, { b: [14, 4, 14, 8], on: [2.4, 1.8, 1] }, { b: [9, 8, 14, 8], on: [2.4, 1.8, 2] }, { b: [9, 4, 9, 8], on: [2.4, 1.8, 3] }, { b: [1, 11, 23, 11], on: [2.2, 2.4, 0.5] }] },
 ];
+export const levelOf = (n) => (TOWER_FLOORS[n - 1].slot ?? n - 1) + 1;   // (homelayout.js's `tower` number -> how high up it is, 1 to 4)
+export const TOWER_UP = 4;   // (floors to a run; the ones there may be for each: floorsFor)
+export const floorsFor = (slot) => TOWER_FLOORS.map((F, i) => i).filter((i) => (TOWER_FLOORS[i].slot ?? i) === slot);
 export const TOWER_PLANS = Object.fromEntries(TOWER_FLOORS.map((f, i) => [`tower${i + 1}`, f.plan]));
 // is a beam lit at this moment (t: seconds since the floor was reached; off: every breaker of it off)
 export const beamOn = (B, t, off) => (B.on === 'breakers' ? !off : ((t + B.on[2]) % (B.on[0] + B.on[1])) < B.on[0]);

@@ -112,7 +112,7 @@ function storyPage(S) {
         : `<button class="ms-go" data-st="start"${S.no ? ' disabled' : ''}>${q.i === 1 ? 'Begin' : 'Go on'}</button>`) + '</div>';
   } else h += `<div class="ms-card wait"><em>TOLD</em><b>${esc(S.n)}</b><small>${esc(S.end || '')}</small></div>`;
   h += '<div class="ms-track">' + S.steps.map((x, i) => `<div class="ms-node ${x.st}${i === S.steps.length - 1 ? ' fin' : ''}"><em>${x.st === 'done' ? '✓' : x.st === 'now' ? 'NOW' : i + 1}</em><b>${x.st === 'todo' ? '?' : esc(x.n)}</b>${x.for ? `<small>for ${esc(x.for)}</small>` : ''}</div>`).join('') + '</div>';
-  return h + `<p class="ph-hint">${esc(S.line)}</p>`;
+  return h + `<p class="ph-hint">${esc(S.line)}</p>` + (S.told ? `<p class="ph-hint">Told: ${esc(S.told.n)}. ${esc(S.told.end)}.</p>` : '');
 }
 // one tile: its jobs, each a NOW card and its track - the one you are on first, then the one whose setup you are on (12-29, two
 // players on a page: Secure Haul taken, and The Run's three ways still on top)

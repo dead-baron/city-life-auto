@@ -11,7 +11,8 @@ export function ask({ preset, p75, names, set, toast }) {
   if (!next || kept() || !el) return true;
   if (el.classList.contains('in') && !el.classList.contains('off') && !el.classList.contains('faded')) return false;
   delete el.dataset.guide; delete el.dataset.app;
-  el.innerHTML = `<div class="fl-body"><small>Running slowly</small><span>About ${Math.max(1, Math.round(1000 / p75))} frames a second on ${names[preset]} graphics. ${names[next]} would be smoother on this device.</span><div class="fl-acts"><button class="fl-more">SWITCH TO ${names[next].toUpperCase()}</button><button class="fl-x fl-later">KEEP ${names[preset].toUpperCase()}</button></div></div>`;
+  // (short, its two buttons side by side: on a phone it stands over the player - seen 12-30, a new player's first goal under it)
+  el.innerHTML = `<div class="fl-body" style="margin-right:-34px"><small>Running slowly</small><span>About ${Math.max(1, Math.round(1000 / p75))} frames a second. ${names[next]} graphics would be smoother.</span><div class="fl-acts"><button class="fl-more">USE ${names[next].toUpperCase()}</button><button class="fl-x fl-later">KEEP ${names[preset].toUpperCase()}</button></div></div>`;
   el.classList.remove('off', 'faded'); el.classList.add('tip', 'in');
   const shut = () => { clearTimeout(t); el.classList.add('faded'); setTimeout(() => { if (el.classList.contains('faded')) el.classList.add('off'); }, 700); }, t = setTimeout(shut, 25000);
   const on = (sel, fn) => { const b = el.querySelector(sel); b.addEventListener('click', (e) => { e.stopPropagation(); shut(); fn(); }); };

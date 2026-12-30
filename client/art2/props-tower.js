@@ -2,6 +2,7 @@
 // props-bath.js's, one per piece of those plans - the night desk, a desk with its screens, a rack of machines, the case the prize
 // stands in (the prize itself is drawn over it while it is there: client/render/towerview.js). Only client/render/homeart2.js loads
 // this. Each maker takes the footprint (w along x, d along y, world px) and returns a Vox facing +y.
+import { statue } from './props-home.js';
 import { Vox } from './voxel.js';
 import { ramp } from './palette.js';
 import { F_NOCAST, hash, step } from './gbuf.js';
@@ -47,7 +48,7 @@ export function prizeCase(w = 64, d = 32) {
   m.box(x0, 6, 44, x1, 8, 46, rim); m.box(x0, d - 4, 44, x1, d - 2, 46, rim); m.box(x0, 6, 44, x0 + 2, d - 2, 46, rim); m.box(x1 - 2, 6, 44, x1, d - 2, 46, rim);
   return m;
 }
-export const TOWER_MAKERS = { I: nightDesk, k: officeDesk, J: rack, G: prizeCase };
+export const TOWER_MAKERS = { I: nightDesk, k: officeDesk, J: rack, G: prizeCase, W: (w, d, tier, on) => statue(w, d, tier, on, w > 32 ? 1 : 0) };   // (W: the gallery's statues)
 export const TOWER_WALL = ['#8a94a6', '#9a9488', '#5a6676', '#4a4258'];   // (each floor's back wall)
 
 // What lies round a floor (the owner's homes have a yard there: client/render/homeart2.js buildYard). The lobby: the plaza's

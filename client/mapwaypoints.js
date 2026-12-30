@@ -69,7 +69,7 @@ function loadCats() {
 export function createMapWaypoints(ctx) {
   // ctx: { map(), pos(), setWaypoint(w|null), waypoint(), refocus(), setFilter(list|null), myHomes(), players(), transit(),
   //        police(), zoom(k), findMe(), markHere(), device() }
-  let group = null, query = '';
+  let group = null, query = '', MT = null;   // (MT: client/maptitles.js, once asked for)
   const cats = loadCats();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...cats])); } catch { /* private mode */ } };
   const dist = (p) => { const me = ctx.pos(); return Math.hypot(p.x - me.x, p.y - me.y); };
@@ -118,6 +118,7 @@ export function createMapWaypoints(ctx) {
         + legend()
         + '<div class="bm-more">'
         + (mine.length ? `<button class="bm-row" data-mine="1">${iconImg('home', 16)}My homes (${mine.length})</button>` : '')
+        + `<button class="bm-row" data-titles="1">${iconImg('star', 16)}Titles: where to go</button>`
         + `<button class="bm-row" data-players="1">${iconImg('people', 16)}Players online${ps.length ? ` (${ps.length})` : ''}</button>`
         + '</div>';
     } else if (group === 'players') {
@@ -127,8 +128,12 @@ export function createMapWaypoints(ctx) {
       el.innerHTML = `<button class="bm-row back" data-back="1">◀ Players online (${ps.length})</button>`
         + (ps.length ? ps.map((q, i) => `<button class="bm-row" data-pl="${i}"${q.x === undefined ? ' disabled' : ''}><span class="ic">${q.me ? '★' : ROLE_ICON[q.r] || '•'}</span><span class="nm">${esc(q.n)}${q.me ? ' (you)' : ''}${q.dm ? ' [dev]' : ''}<small>${esc(ROLE_NAME[q.r] || '')}${q.w ? ' ' + '★'.repeat(q.w) : ''}${q.d ? ' · ' + esc(q.d) : ''}</small></span></button>`).join('') : '<p class="bm-hint">Just you.</p>');
       el.querySelectorAll('[data-pl]').forEach((b) => { b.onclick = () => { const q = ps[Number(b.dataset.pl)]; if (q && q.x !== undefined) { ctx.setWaypoint({ x: q.x, y: q.y, label: q.n }); render(); } }; });
+    } else if (group === 'titles') {
+      ctx.setFilter(null);
+      el.innerHTML = '<button class="bm-row back" data-back="1">◀ Titles: where to go</button>' + (MT ? MT.LIST.map((t) => `<button class="bm-row" data-group="t:${t.k}"><span class="nm">${esc(t.name)}<small>${esc(t.say)}</small></span></button>`).join('') : '<div class="bm-h">Loading...</div>');
+      if (!MT) import('./maptitles.js').then((m) => { MT = m; if (group === 'titles') render(); }, () => {});
     } else {
-      const g = MAP_CATS.find((q) => q.id === group);
+      const T = group.startsWith('t:') && MT ? MT.LIST.find((t) => t.k === group.slice(2)) : null, g = T ? { id: group, title: T.name, kinds: T.kinds } : MAP_CATS.find((q) => q.id === group);
       const list = group === 'mine'
         ? ctx.myHomes().map((h) => ({ p: { id: -1, x: h.x, y: h.y, label: h.name, home: h.id }, d: dist(h) }))
         : places(g);
@@ -144,7 +149,8 @@ export function createMapWaypoints(ctx) {
     if (q) { q.oninput = () => { query = q.value; found(); }; q.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') q.blur(); }; found(); }
     el.querySelectorAll('[data-mine]').forEach((b) => { b.onclick = () => { group = 'mine'; render(); }; });
     el.querySelectorAll('[data-players]').forEach((b) => { b.onclick = () => { group = 'players'; render(); }; });
-    el.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { group = null; render(); }; });
+    el.querySelectorAll('[data-titles]').forEach((b) => { b.onclick = () => { group = 'titles'; render(); }; });
+    el.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { group = group && group.startsWith('t:') ? 'titles' : null; render(); }; });
     el.querySelectorAll('[data-jobgo]').forEach((b) => { b.onclick = () => { const j = ctx.job(); if (j) ctx.center(j.x, j.y); }; });
     el.querySelectorAll('[data-clear]').forEach((b) => { b.onclick = () => { ctx.setWaypoint(null); render(); }; });
     el.querySelectorAll('[data-zoom]').forEach((b) => { b.onclick = () => ctx.zoom(Number(b.dataset.zoom) > 0 ? 1.6 : 1 / 1.6); });
@@ -173,7 +179,7 @@ export function createMapWaypoints(ctx) {
 
   return {
     open() { group = null; render(); },
-    back() { if (group) { group = null; render(); return true; } return false; },
+    back() { if (group) { group = group.startsWith('t:') ? 'titles' : null; render(); return true; } return false; },
     refresh: render,
     refreshPlayers() { if (group === 'players') render(); },
     // the transit legend, when the lines come in (in place: the panel's focus stays where it is)

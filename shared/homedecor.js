@@ -77,6 +77,7 @@ export const PIECES = {
   woodpile: { name: 'Woodpile', w: 1, h: 1, cat: 'Storage', ch: '&', craft: 1, use: 'store' },
   // (given, never sold: the trophy case, one object in it for each kind of job done - its look `s` is which: server trophies.js)
   case: { name: 'Trophy case', w: 2, h: 1, cat: 'Decor', ch: '"', gift: 1 },
+  banner: { name: 'Arena banner', w: 1, h: 1, cat: 'On the wall', ch: '!', wall: 1, gift: 1 },   // (the Gladiator's: rules-arena.js bannerBits)
 };
 export const KINDS = Object.keys(PIECES);
 export const SHOP_KINDS = KINDS.filter((k) => !PIECES[k].am && !PIECES[k].craft && !PIECES[k].gift);   // (the hardware store's furniture counter)
