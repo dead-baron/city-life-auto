@@ -469,7 +469,7 @@ export const MISSION_KINDS = {
     reachS: 480, gapS: 300, pace: 260, slack: 2.2, slackS: 30, nearPx: 1300, farPx: 9000,
     finale: { name: 'The last race', line: 'Points for every race. The table decides.' },
     steps: {
-      ready: 'The organisers are closing the streets. It starts soon.',
+      ready: 'The organizers are closing the streets. It starts soon.',
       grid: 'Drive onto the start line.',
       race: 'Through every checkpoint, to the finish.',
     },

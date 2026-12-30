@@ -281,6 +281,7 @@ export const DEV_SECTIONS = [
   // working for a living, batch 8 (server forklift.js, fishboat.js, rangerjob.js)
   { id: 'work8', title: '🏗 Forklift, fishing boat & ranger', items: [
     ['🏗 Forklift driver: the nearest yard, at the wheel', 'forklift'], ['🎣 Fishing boat: the trawler at the nearest dock', 'fishboat'],
+    ['🕶 A Thief\'s Kit, out: pockets', 'thief', {}], ['🕶 The nearest front door, night', 'thief', { door: 1 }], ['🕶 In a house at night', 'thief', { in: 1, kind: 'house' }], ['🕶 In a mansion at night', 'thief', { in: 1, kind: 'mansion' }],
     ['🧹 Community service: feared here, eight bags of litter to pick up', 'service'],
     ['🌲 Ranger: walk the trail', 'ranger', { k: 'patrol' }], ['🌲 Ranger: clear the litter', 'ranger', { k: 'litter' }], ['🌲 Ranger: a campfire left burning', 'ranger', { k: 'fire' }], ['🌲 Ranger: a lost hiker', 'ranger', { k: 'hiker' }],
   ] },

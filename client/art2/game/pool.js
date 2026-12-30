@@ -15,19 +15,16 @@
 //   pool.cancelWhere(fn)      the same for every queued / running job whose key fn(key) picks
 //   pool.broadcast(op, args)  a message to every worker (world patches), in order with later jobs
 //   pool.has(key), pool.idle, pool.stats(), pool.dispose()
-//   new WorkerPool({ name: SPRITE_LANE.name, size: 1 }).init(null, null, { noWorld: true })   the sprite lane (below)
 //
 // At most four jobs out on a worker at a time, one of them a chunk's - its last slot kept for one (a bake pauses every few
 // ms, worker.js: the sprites go between its steps). A worker that dies or hangs (a job over a minute): its jobs fail and
 // a new one takes its place (1 s, then longer), given the world and its changes so far; when replacements keep failing
 // (RESPAWN_MAX in two minutes) the slot stays empty, and with none left pool.dead (the host starts a new pool).
-// Size: up to three, four on an 8-core device, one on a low-memory one; each holds the world (~65 MB) and its caches (a
-// phone's much smaller: cacheBudget).
+// Size: poolSize; each holds the world (~65 MB) and its caches (cacheBudget).
 const PER_WORKER = 4, STUCK_MS = 60000, INIT_STUCK_MS = 90000;
 // Downloads and looks for a chunk ('f', 'p': worker.js fetchChunk, peekChunk) wait on the network, not the CPU: they
 // go out in a lane of their own, LIGHT_PER_WORKER at a time on each worker (one kept for the looks: the chunks on
-// screen), never queued behind the sprites and bakes (which on a phone keep every slot busy while you move: a Pixel's
-// chunks on screen waited behind 16, 12-04).
+// screen), never queued behind the sprites and bakes (a Pixel's waited behind 16, 12-04).
 const LIGHT_PER_WORKER = 3;
 const isLight = (key) => key[0] === 'f' || key[0] === 'p';
 const STREAK = { s: 8, c: 1 }; // jobs of a class in a row before another waiting class gets a turn
@@ -35,25 +32,26 @@ const RESPAWN_MS = [1000, 2000, 4000, 8000]; // wait before replacing a worker, 
 const RESPAWN_WINDOW = 120000, RESPAWN_MAX = 8;
 
 // The sprite lane (host.js): one more worker that only makes the people's sprites - never a bake, no world (worker.js
-// noWorld) - so the sprite a person on screen (above all your own figure) waits for comes back in a frame or two however
-// busy the bake workers are, and none is ever made on the page's thread (the owner's Pixel 7 Pro, 11-06: "made here
-// 40", 9 ms each, after a while of driving). Not on a low-memory device (one worker in all there).
+// noWorld): the one a person on screen waits for comes back in a frame or two however busy the bake workers are (11-06).
+// Not on a low-memory device (one worker in all there).
 export const SPRITE_LANE = { name: 'art2-sprite', size: 1, phone: 2 };
+export const laneSize = () => (isPhone() && !shortHand() ? SPRITE_LANE.phone : 1);
 export const laneBudget = (b) => ({ stat: 1, spr: b.spr, model: b.model });
-export function poolSize(lowMem) {
-  const hc = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
-  return lowMem ? 1 : hc >= 8 ? 4 : Math.max(1, Math.min(3, hc - 1));
+// a phone or a tablet that does not say it has 8 GB (Safari tells nothing): two bake workers, a lane of one (DEVLOG 12-29)
+export const shortHand = (nav = globalThis.navigator) => isPhone(nav) && !(((nav && nav.deviceMemory) || 0) >= 8);
+export function poolSize(lowMem, nav = globalThis.navigator) {
+  const hc = (nav && nav.hardwareConcurrency) || 2;
+  return lowMem ? 1 : hc >= 8 && !shortHand(nav) ? 4 : Math.max(1, Math.min(shortHand(nav) ? 2 : 3, hc - 1));
 }
 
-// What each worker may keep cached, in MB: stat (the static sprites the chunk bakes reuse: buildings, trees,
-// props), spr (the sprites of moving things) and model (actors.js: the vehicle models those are drawn from). A
-// phone or a small-memory device keeps far less (a smaller cache costs a bake ~15% more time; running out of
-// memory costs the art).
-export function isPhone(nav = typeof navigator !== 'undefined' ? navigator : null) {
+// What each worker may keep cached, in MB: stat (the static sprites the chunk bakes reuse), spr (the sprites of moving
+// things) and model (actors.js: the vehicle models those are drawn from). A phone or a small-memory device keeps far
+// less (a bake takes ~15% more time; running out of memory costs the art).
+export function isPhone(nav = globalThis.navigator) {
   const ua = (nav && nav.userAgent) || '';
   return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (/Macintosh/.test(ua) && !!nav && nav.maxTouchPoints > 1);
 }
-export function cacheBudget(lowMem, workers, nav = typeof navigator !== 'undefined' ? navigator : null) {
+export function cacheBudget(lowMem, workers, nav = globalThis.navigator) {
   const dm = (nav && nav.deviceMemory) || 0; // GB, rounded (Chrome tells at most 8; Safari and Firefox don't tell)
   if (lowMem || (dm && dm <= 2)) return { stat: 24, spr: 6, model: 12 };
   if (isPhone(nav) || (dm && dm <= 4)) return { stat: 40, spr: 10, model: 20 };
@@ -62,7 +60,7 @@ export function cacheBudget(lowMem, workers, nav = typeof navigator !== 'undefin
 
 // How many baked chunks the browser keeps (chunkstore.js, on disk: ~0.4 MB each): an 8 GB phone 400, a computer 600
 // (12-03: 160 / 180 before - the look-ahead's list is held under 80% of it)
-export function keepCap(lowMem, nav = typeof navigator !== 'undefined' ? navigator : null) {
+export function keepCap(lowMem, nav = globalThis.navigator) {
   const dm = (nav && nav.deviceMemory) || 0;
   return lowMem || (dm && dm <= 2) ? 40 : isPhone(nav) ? (dm >= 8 ? 400 : dm >= 4 ? 200 : 90) : dm && dm <= 4 ? 200 : 600;
 }

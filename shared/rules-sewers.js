@@ -50,7 +50,7 @@ export const FOLK = Object.freeze({
   mags: {
     name: 'Mags', full: 'Mags, Keeper of Lost Things', arche: 'nomad', col: '#ffb45a',
     app: { s: 1, h: 2, hc: '#b9b4ab', t: 4, tc: '#7a4a6a', tc2: '#d8c08a', l: '#3a3f52', sh: '#6b4a2a', ht: 4, htc: '#b8722e', b: 0, bd: 1 },
-    greet: ['Mind the kerb, love. It\'s slick.', 'Company! Come by the fire.'],
+    greet: ['Mind the curb, love. It\'s slick.', 'Company! Come by the fire.'],
     ask: 'What the city drops comes down to me. Three things I can\'t find. Would you look?',
     wait: 'Look where the lamps are out. That\'s where things hide.',
     some: 'Oh, you found one! Keep on, love - there\'s more.',

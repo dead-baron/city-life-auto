@@ -55,7 +55,7 @@ export const CLOTH = [
   ['#4a5a6a', 'Slate'], ['#5a1a2a', 'Wine'], ['#5af04a', 'Neon green'], ['#d8f03a', 'Hi-vis'],
 ];
 const CI = {}; CLOTH.forEach(([, n], i) => { CI[n.toLowerCase()] = i; });
-CI.grey = CI.gray; CI['light grey'] = CI['light gray'];   // (the code's colour keys keep the old spelling: the names shown are American)
+CI.grey = CI.gray; CI['light gray'] = CI['light gray'];   // (the code's colour keys keep the old spelling: the names shown are American)
 export const col = (n) => (typeof n === 'number' ? n : CI[n] ?? 0);
 export const MAKEUP_COLORS = [['#b8202a', 'Red'], ['#e04a7a', 'Rose'], ['#c87a6a', 'Nude'], ['#7a1d3a', 'Berry'], ['#1a1a1e', 'Black'], ['#7a3ac8', 'Violet'], ['#d9a21b', 'Gold'], ['#3a6ab8', 'Blue']];
 
@@ -337,7 +337,7 @@ add('glasses', 'Alien mask', 'mf', 'disguise festival', 25, 'costume', { k: 'ali
 add('glasses', 'Masquerade mask', 'mf', 'formal nightclub festival', 45, 'boutique', { k: 'masq', nostreet: 1 }, 'gold', 'royal blue');
 add('glasses', 'Welding mask', 'mf', 'work disguise', 40, 'workwear', { k: 'welding', nostreet: 1 }, 'charcoal');
 // shoes (CP4): chunky soles, a check, socks under slides, fur cuffs, a platform, a buckle, gloss
-add('shoes', 'Dad sneakers', 'mf', 'streetwear casual retro', 85, 'shoes', { k: 'sneaker', chunky: 1 }, 'white', 'light grey');
+add('shoes', 'Dad sneakers', 'mf', 'streetwear casual retro', 85, 'shoes', { k: 'sneaker', chunky: 1 }, 'white', 'light gray');
 add('shoes', 'Slip-ons', 'mf', 'skater streetwear casual', 50, 'shoes', { k: 'sneaker', p: 2 }, 'black', 'white');
 add('shoes', 'Brogues', 'mf', 'smart business preppy retro', 150, 'shoes', { k: 'shoe' }, 'brown');
 add('shoes', 'Pumps', 'f', 'business smart formal', 110, 'shoes', { k: 'heel' }, 'black');
@@ -401,10 +401,10 @@ add('jacket', 'Season Zero jacket', 'mf', 'preppy streetwear retro', 0, 'gift', 
 // (none: a woman's gets a plain bra), d.bk the bottom's. 'Nothing on': the mosaic. Never in random looks.
 add('under', 'Nothing on', 'mf', 'lounge', 0, 'clothing', { k: 'none', bk: 'none' }, 'white');
 add('under', 'Boxers', 'm', 'lounge casual', 10, 'clothing', { bk: 'trunks', band: 1 }, 'sky', 'white');
-add('under', 'Briefs', 'mf', 'lounge casual', 8, 'clothing', { bk: 'bikini', band: 1 }, 'white', 'light grey');
-add('under', 'Boxer briefs', 'm', 'lounge athletic', 12, 'clothing', { bk: 'trunks', fit: 1, band: 1 }, 'black', 'light grey');
+add('under', 'Briefs', 'mf', 'lounge casual', 8, 'clothing', { bk: 'bikini', band: 1 }, 'white', 'light gray');
+add('under', 'Boxer briefs', 'm', 'lounge athletic', 12, 'clothing', { bk: 'trunks', fit: 1, band: 1 }, 'black', 'light gray');
 add('under', 'Undershirt and boxers', 'm', 'lounge casual', 16, 'clothing', { k: 'under', bk: 'trunks', band: 1 }, 'white', 'sky');
-add('under', 'Tank and briefs', 'mf', 'lounge casual', 14, 'clothing', { k: 'tank', bk: 'bikini', band: 1 }, 'white', 'light grey');
+add('under', 'Tank and briefs', 'mf', 'lounge casual', 14, 'clothing', { k: 'tank', bk: 'bikini', band: 1 }, 'white', 'light gray');
 add('under', 'Bra and briefs', 'f', 'lounge casual', 14, 'clothing', { k: 'bra', bk: 'bikini' }, 'white', 'white');
 add('under', 'Sports bra and shorts', 'f', 'lounge athletic', 18, 'sports', { k: 'bra', sport: 1, bk: 'trunks', fit: 1, band: 1 }, 'grey', 'white');
 add('under', 'Union suit', 'mf', 'lounge winter western', 30, 'outdoor', { k: 'longsleeve', bk: 'leggings' }, 'red', 'white');
@@ -430,7 +430,7 @@ add('jacket', 'Hooded cloak', 'mf', 'alt disguise winter', 120, 'boutique', { k:
 add('jacket', 'Cape coat', 'f', 'hifashion smart winter', 220, 'boutique', { k: 'coat', dr: 'cape' }, 'red');
 add('set', 'Sari', 'f', 'formal festival hifashion', 260, 'boutique', { k: 'gown', dr: 'sari' }, 'red', 'gold');
 add('set', 'Ghillie suit', 'mf', 'outdoors disguise', 150, 'costume', { k: 'hoodie', bk: 'cargo', p: 3, dr: 'ghillie' }, 'olive', 'khaki');
-add('set', 'Morning dress', 'm', 'formal', 450, 'boutique', { k: 'coat', bk: 'pants', dr: 'tails' }, 'charcoal', 'light grey');
+add('set', 'Morning dress', 'm', 'formal', 450, 'boutique', { k: 'coat', bk: 'pants', dr: 'tails' }, 'charcoal', 'light gray');
 add('bag', 'Camera', 'mf', 'casual outdoors retro', 140, 'clothing', { carry: 'purse', prop: 'camera', pp: 1 }, 'charcoal', 'silver');
 add('bag', 'Bouquet', 'mf', 'formal festival', 25, 'clothing', { carry: 'coffee', prop: 'bouquet', pp: 1 }, 'pink', 'white');
 add('bag', 'Parasol', 'mf', 'alt retro hifashion', 60, 'boutique', { carry: 'cane', prop: 'parasol', pp: 1 }, 'black', 'burgundy');
@@ -597,6 +597,9 @@ add('jacket', 'Jackal cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 2, 
 add('jewel', "Deacon's ring", 'mf', 'retro', 0, 'gift', { chain: 1, gift: 1 }, 'black');
 add('jewel', "The captain's watch", 'mf', 'retro', 0, 'gift', { watch: 1, gift: 1 }, 'brown');   // (the story's)
 add('hat', 'Night watch cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'black', 'silver');
+// (12-29, the clubs' own walls - rules-clubs.js: three legends brought in alive; five loads brought back in a week)
+add('hat', "Manhunter's hat", 'mf', 'outdoors western retro', 0, 'gift', { k: 'cowboy', flat: 1, gift: 1 }, 'black', 'gold');
+add('hat', 'Commendation cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'navy', 'silver');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

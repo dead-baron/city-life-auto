@@ -24,7 +24,7 @@ export const STALL_ASKS = ['A fair price', 'A good price', 'Top dollar'];
 // what a customer says - the tell. {x}: the goods, in the plural as the bag names them
 export const STALL_SAYS = {
   careful: ['"How much for the {x}? I\'m only looking, mind."', '"Hm. {x}. I\'ve seen them cheaper up the road."', '"I\'ve a few dollars left over - what will they get me in {x}?"', '"{x}... I shouldn\'t, really."'],
-  fair: ['"Those {x} look all right. What are you asking?"', '"I\'ll take some {x}, if the price is sensible."', '"{x}, is it? Go on then - how much?"', '"My neighbour said to try your {x}."'],
+  fair: ['"Those {x} look all right. What are you asking?"', '"I\'ll take some {x}, if the price is sensible."', '"{x}, is it? Go on then - how much?"', '"My neighbor said to try your {x}."'],
   keen: ['"{x}! I\'ve been looking everywhere."', '"Are those your own {x}? I must have some."', '"Whatever you want for the {x} - my guests arrive at six."', '"Oh, proper {x}. You don\'t see these in the shops."'],
 };
 export const STALL_SOLD = ['Sold.', 'Done.', 'A pleasure.', 'Into the bag they go.'];

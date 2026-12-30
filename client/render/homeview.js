@@ -13,6 +13,7 @@ import { PAINTS, VEHICLES } from '../../shared/vehicles.js';
 import { pedSprite, PED_BOX } from './sprites.js';
 import { decodeLook, lookToApp } from '../../shared/lookcore.js';
 import { sfx } from '../audio.js';
+import * as burgview from './burgview.js';   // (somebody else's house in the night: server/systems/burglary.js)
 import * as towerview from './towerview.js';   // (the tower job's floors: what the guards see, the beams, the prize - server/systems/tower.js)
 
 const DT = 1 / TICK_HZ;
@@ -47,7 +48,7 @@ export function onMsg(state, m) {
   if (!st || st.id !== m.id || m.plan !== (st && st.plan)) st = { id: m.id, cars: [], name: '', garage: 0, sleepS: HOME_IN.sleepS, wakeH: HOME_IN.wakeH };
   Object.assign(st, m);
   st.pet = m.pet || null;   // (H71: your pet - its name, look and bed come now and then, where it is every time)
-  st.suit = m.suit || null; st.folk = m.folk || null; st.tw = m.tw || null;   // (a bathhouse: your bathing suit, the bathers going through the routine)
+  st.suit = m.suit || null; st.folk = m.folk || null; st.tw = m.tw || null; st.bg = m.bg || null;   // (a bathhouse: your bathing suit, the bathers going through the routine)
   if (m.looks) for (const k in m.looks) folkLooks.set(k, m.looks[k]);
   if (m.pet && m.pet.art) st.petI = { n: m.pet.n, art: m.pet.art, bx: m.pet.bx, by: m.pet.by };
   if (!m.pet) st.petI = null;
@@ -155,6 +156,7 @@ function frame(now) {
       g.strokeRect(u.x + 1, u.y + 1, u.w - 2, u.h - 2); g.restore();
     }
     if (L.tower) towerview.under(g, L, st, now, folkAt);
+  if (st.bg) burgview.under(g, L, st, now, folkAt);
     for (const o of st.others || []) friend(L, o, now);
     if (st.folk) folkV1(now);
     you(L, me, now);
@@ -162,11 +164,13 @@ function frame(now) {
     fireFx(L, now);
     if (L.bath) bathFx(L, now);
     if (L.tower) towerview.over(g, L, st, now, me, folkAt);
+  if (st.bg) burgview.over(g, L, st, now, me, folkAt);
   }
   if (st.doors && !(v2 && art && art.ready)) lobbyMarks(L, false, now);   // (H71: a lobby's door numbers, yours lit - art v2 draws them with the back wall, under the people)
   if (st.edit) editMarks(L, me, now);
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (L.tower) towerview.screen(g, W, H, st, now);
+  if (st.bg) burgview.screen(g, W, H, st, now);
   hudText(W, H, dpr, now);
 }
 
@@ -188,6 +192,7 @@ function drawArt(L, me, u, now) {
   g.drawImage(yd.cv, yd.x, yd.y, yd.G.w * ap, yd.G.h * ap);
   g.drawImage(f.cv, 0, 0, f.G.w * ap, f.G.h * ap);
   if (L.tower) towerview.under(g, L, st, now, folkAt);
+  if (st.bg) burgview.under(g, L, st, now, folkAt);
   const list = [];
   const pt = st.pet, pi = st.petI;
   if (pt && pi) {   // (H71) your pet: its bed on the floor, and it - art v2's own dog or cat, as in the street
@@ -216,7 +221,7 @@ function drawArt(L, me, u, now) {
     const ok = o.sk === 1 && o.si;   // (2: sat in the steam, the sauna, on the heated floor - as on a bench)
     person(raw.get(o.n) || {}, ok ? o.si[0] : q ? q.x0 + (q.x1 - q.x0) * kk : o.x, ok ? o.si[1] : q ? q.y0 + (q.y1 - q.y0) * kk : o.y, o.a, o.mv, o.sl, false, o.n, ok ? 0 : o.si, o.sk);
   }
-  for (const f of st.folk || []) { const at = folkAt(f); person(folkLooks.get(f[5]) || {}, ...at, f[2], f[3], false, f[4] === 'shower' ? at : 0, null, f[4] === 'sit' ? [at[0], at[1], f[2]] : null, f[4] === 'soak'); }   // (a bathhouse's bathers: on the stool, in the water, sat in the sauna or on the heated floor)
+  for (const f of st.folk || []) { const at = folkAt(f); person(folkLooks.get(f[5]) || {}, ...at, f[2], f[3], f[4] === 'bed', f[4] === 'shower' ? at : 0, null, f[4] === 'sit' ? [at[0], at[1], f[2]] : null, f[4] === 'soak'); }   // (a bathhouse's bathers: on the stool, in the water, sat in the sauna or on the heated floor)
   if (st.clerk && folkLooks.has('clerk')) person(folkLooks.get('clerk'), st.clerk[0], st.clerk[1], Math.PI / 2, false);   // (and its attendant behind the desk)
   const soakMe = st.soak === 1 && st.seat;
   person(st.suit || app || {}, soakMe ? st.seat[0] : me.x, soakMe ? st.seat[1] : me.y, me.a, me.mv, st.sleep, st.shower, null, soakMe ? 0 : st.seat, soakMe ? 1 : 0);
@@ -260,6 +265,7 @@ function drawArt(L, me, u, now) {
   fireFx(L, now);
   if (L.bath) bathFx(L, now);
   if (L.tower) towerview.over(g, L, st, now, me, folkAt);
+  if (st.bg) burgview.over(g, L, st, now, me, folkAt);
   return true;
 }
 // the classic view after dark: the place dimmed, warm light round the lamps, the bed, the table and the kitchen
@@ -776,8 +782,9 @@ function friend(L, o, now) {
 function hudText(W, H, dpr, now) {
   const fs = Math.round(15 * dpr), ny = H - Math.round(30 * dpr);   // (the name along the bottom: the prompt and the buttons are up top)
   g.font = `700 ${fs}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(st.name || '', W / 2 + 2, ny + 2);
-  g.fillStyle = '#f2e6c8'; g.fillText(st.name || '', W / 2, ny);
+  const nm = st.bg ? '' : st.name || '';   // (somebody else's house: the button there says what's in reach, and has the place)
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(nm, W / 2 + 2, ny + 2);
+  g.fillStyle = '#f2e6c8'; g.fillText(nm, W / 2, ny);
   if (st.sleepT0) {
     const k = Math.min(1, (performance.now() - st.sleepT0) / (st.sleepS * 1000));
     const dark = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;

@@ -20,10 +20,14 @@ export const ROOM_OF = { thief: 'back', bounty: 'bond', driver: 'ride', racer: '
 // THE BACK ROOM: somebody does a setup of yours for you - one a day, a job whose way you have picked
 export const BACK = { setup: 1000 };
 // THE BONDSMAN: a word on a posting you have taken - where they really are, not the district they were seen in
-export const BOND = { word: 250 };
+// ...the wall: everybody you bring in alive, by how dangerous they were; `legends` of the last kind and the hat is yours. And
+// what a hunter needs to do it: the net launcher and its nets, a member's price (off: that share less than the gun shop's)
+export const BOND = { word: 250, legends: 3, legendPiece: "Manhunter's hat", off: 0.25 };
 // MAJOR CRIMES: the big jobs going on now, each to answer. Two or more of the squad within nearPx of it when it fails, and
 // everyone of them who answered is paid (into the bank, dayMost times a day)
-export const SQUAD = { bonus: 600, xp: 12, nearPx: 2600, dayMost: 4 };
+// The board of what is back: stolen loads brought in this week by everybody on duty, and your own; `back` of your own in a week pays
+// backUsd and backXp once that week - the first time, the cap
+export const SQUAD = { back: 5, backUsd: 2500, backXp: 40, backPiece: 'Commendation cap', bonus: 600, xp: 12, nearPx: 2600, dayMost: 4 };
 // THE RIDERS: out with the club and home again, on two wheels. By how much of the way you were within nearPx of the
 // leader: `least` of it to be paid at all, the whole pay for `full` of it. restS: the next one pays this much later
 export const RIDE = { pay: 700, xp: 25, nearPx: 620, least: 0.5, full: 0.85, restS: 2700, everyS: 900 };

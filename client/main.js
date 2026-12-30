@@ -61,7 +61,7 @@ import { Weather } from './render/weather.js';
 import { thunderVol } from './render/lightning.js';
 import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShadows } from './render/shadows.js';
 import { registerNewProps } from './render/newprops.js';
-import { LOW_MEM, canvasStats, setDeviceKind } from './platform.js';
+import { LOW_MEM, TIGHT, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
 import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue, lightHalf } from './gfx.js';
 initGfx();
@@ -438,14 +438,15 @@ const LEFT_KEY = 'cla.left', UP_KEY = 'cla.up', KILLS_KEY = 'cla.kills', KILL_MS
 const upMark = (on) => { try { if (on) sessionStorage.setItem(UP_KEY, Date.now()); else sessionStorage.removeItem(UP_KEY); } catch { /* storage blocked */ } };
 function deviceShut() {
   try {
-    const num = (k) => Number(sessionStorage.getItem(k)) || 0, t = num(RESUME_KEY), up = num(UP_KEY), left = num(LEFT_KEY), now = Date.now();
+    const num = (k) => Number(sessionStorage.getItem(k)) || 0, t = num(RESUME_KEY), up = num(UP_KEY), left = num(LEFT_KEY), now = Date.now(), ran = num('cla.ran');   // (ran: the page before this one was on the lighter way - platform.js TIGHT)
+    sessionStorage.setItem('cla.ran', TIGHT ? 1 : 0);
     sessionStorage.removeItem(LEFT_KEY); upMark(!document.hidden);
     if ((!t && !up) || left + 3000 >= Math.max(Math.abs(t), up)) return 0;   // (a page on its way out says it is hidden just after its last word)
     if (t > 0) { sessionStorage.setItem('cla.why', 'killed-bg'); return 0; }
     const L = JSON.parse(sessionStorage.getItem(KILLS_KEY) || '[]').filter((k) => now - k < KILL_MS);
     L.push(now);
     sessionStorage.setItem(KILLS_KEY, JSON.stringify(L));
-    sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}`);
+    sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}${ran ? '-tight' : ''}`);
     return L.length;
   } catch { return 0; }
 }
@@ -529,7 +530,7 @@ function onText(m) {
       S.lostAt = 0; reconnecting(false);
       if (!S.playing && !m.practice && !S.updating && resumeWanted()) S.playing = true;   // (put away mid-game and reloaded since: back in)
       if (S.playing) startPlaying();
-      if (S.shut > 1 && S.hud) { S.shut = 0; S.hud.toast(`Your device closed the game twice, short of memory. ${gfx.preset !== shutFrom ? 'Lighter graphics now - Settings has them.' : 'Closing other apps and tabs may help.'}`, 'warn'); }
+      if ((S.shut > 1 || (S.shut && TIGHT)) && S.hud) { const lighter = gfx.preset !== shutFrom; S.hud.toast(`Your device closed the game, short of memory. ${TIGHT ? `It keeps to less of it now${lighter ? ', with lighter graphics (Settings)' : ''}.` : lighter ? 'Lighter graphics now - Settings has them.' : ''} Closing other apps and tabs helps too.`, 'warn'); S.shut = 0; }
       setupDev();
       sendView();
       if (!S.playing) requestPlayers();   // (who's online, on the title)
@@ -3056,6 +3057,11 @@ function govern(nowMs) {
     loading: !!(S.art2.late && S.art2.late.miss) || nowMs - (S.swapAt || -1e9) < 4000, after: tr ? framesSince(0.75, tr.at + 400) : null });
   if (r.light !== undefined) govLight(r.light);
   if (r.scale !== undefined) onResize();
+  // (still slow, and nothing left to give: lighter graphics offered, once a page - client/slowask.js)
+  if (S.slowAsked) return;
+  const bad = now2.n >= 6 && now2.p75 > 42 && gfx.preset in { ultra: 1, high: 1, medium: 1 } && !(S.art2.late && S.art2.late.miss) && !(topOverlay && topOverlay());
+  GOV.bad = bad ? (GOV.bad || 0) + 1 : 0;
+  if (GOV.bad >= 10) { GOV.bad = 5; import('./slowask.js').then((m) => { if (m.ask({ preset: gfx.preset, p75: now2.p75, names: PRESET_NAMES, set: (k) => { applyPreset(k); onGfxChange(); }, toast: (t, k) => S.hud && S.hud.toast(t, k) })) S.slowAsked = true; }, () => {}); }
 }
 
 // ---- how this device did: one report a page ----------------------------------------------------------------------

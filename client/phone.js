@@ -413,8 +413,8 @@ export function createPhone(ctx) {
     let h = (bty.revenge || []).length || onMe.length || !(bty.npc || []).length ? '<h3>Bounties</h3>' : '';   // (nothing of your own to show: straight to the board)
     // someone who keeps killing you: put a price on their head
     for (const r of bty.revenge || []) {
-      h += `<div class="ph-card bty-rev"><b>${esc(r.name)} keeps killing you.</b> Put a price on their head: your own money from the bank, held in escrow. It's paid only to a hunter who gets them, and comes back to you if nobody does.<small>${r.has ? 'You have a bounty out on them already.' : `${mins(r.left)} left to decide · bank ${money(bty.bank)}`}</small>`
-        + (r.has ? '' : `<div class="ph-amts">${bty.amounts.map((a) => `<button data-bplace="${esc(r.pid)}:${a}"${bty.bank < a || bty.wanted ? ' disabled' : ''}>${money(a)}</button>`).join('')}</div>${bty.wanted ? '<small>Not while you\'re wanted.</small>' : ''}`)
+      h += `<div class="ph-card bty-rev"><b>${esc(r.name)} keeps killing you.</b> Put a price on their head: your own money from the bank, held in escrow and back to you if nobody gets them${bty.free ? ', or one a day that the city puts up' : ''}. It's paid only to a hunter who gets them.<small>${r.has ? 'You have a bounty out on them already.' : `${mins(r.left)} left to decide · bank ${money(bty.bank)}`}</small>`
+        + (r.has ? '' : `<div class="ph-amts">${bty.free ? `<button data-bplace="${esc(r.pid)}:0"${bty.wanted ? ' disabled' : ''}>${money(bty.free)} FREE</button>` : ''}${bty.amounts.map((a) => `<button data-bplace="${esc(r.pid)}:${a}"${bty.bank < a || bty.wanted ? ' disabled' : ''}>${money(a)}</button>`).join('')}</div>${bty.wanted ? '<small>Not while you\'re wanted.</small>' : ''}`)
         + '</div>';
     }
     const clock = (c) => (c.on ? `${mins(c.left)} left` : `${mins(c.left)} left · clock stopped while they're away`);

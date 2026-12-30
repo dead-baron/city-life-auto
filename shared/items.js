@@ -182,6 +182,8 @@ export const ITEMS = {
   antlerShed: { name: 'Shed Antler',    game: true, sell: 30 },
   eagleFeather: { name: 'Eagle Feather', protected: true, sell: 0 },   // (eagles are protected: nobody buys one - it fletches arrows: MATERIALS.feathers)
   trowel:  { name: 'Garden Trowel',     tool: true, sell: 6 },
+  // (the Thief's own work, 12-29 - rules-thieving.js: the kit, used from the bag or the quick bar; what a house has worth taking)
+  thiefkit: { name: 'Thief\'s Kit', tool: true, fun: 'kit', sell: 60 }, candlesticks: { name: 'Silver Candlesticks', loot: true, sell: 95 }, goldWatch: { name: 'Gold Watch', loot: true, sell: 210 }, laptop: { name: 'Laptop', loot: true, sell: 150 },
   shovel: { name: 'Shovel', tool: true, sell: 18 }, mapScrap: { name: 'Map Scrap', fun: 'map', sell: 90 },
   goldPan: { name: 'Gold Pan',          tool: true, sell: 12 },
   // hunting (server/systems/hunting.js, shared/fauna.js): what a field-dressed animal gives - meat, a hide or a pelt
@@ -430,7 +432,7 @@ export const SHOPS = {
   pawn: { title: 'Second Chance Pawn', buy: [
     { kind: 'weapon', id: 'pistol', price: GUN_PRICES.pawnPistol }, { kind: 'weapon', id: 'bat', price: 80 }, { kind: 'weapon', id: 'knife', price: 60 },
     { kind: 'weapon', id: 'sword', price: 650 }, { kind: 'item', id: 'mapScrap', price: 350, qty: 1 },
-  ], sells: ['purse', 'bonds', 'jewelry', 'scrap', 'wallet', 'medkit', 'nugget', 'quartz', 'doubloon', 'goldStar', 'redcap', 'mapScrap'], sellsWeapons: true },
+  ], sells: ['purse', 'bonds', 'jewelry', 'candlesticks', 'goldWatch', 'laptop', 'scrap', 'wallet', 'medkit', 'nugget', 'quartz', 'doubloon', 'goldStar', 'redcap', 'mapScrap'], sellsWeapons: true },
   fence: { title: 'Back-Alley Exchange (Black Market)', buy: [
     { kind: 'weapon', id: 'smg', price: 1300 }, { kind: 'ammo', id: 'smg', price: 50, qty: 30 },
     { kind: 'weapon', id: 'spistol', price: 950 }, { kind: 'ammo', id: 'spistol', price: 40, qty: 10 },
@@ -438,8 +440,8 @@ export const SHOPS = {
     { kind: 'weapon', id: 'katana', price: 1500 },
     { kind: 'weapon', id: 'grenade', price: 450 }, { kind: 'ammo', id: 'grenade', price: 140, qty: 1 },
     { kind: 'weapon', id: 'arifle', price: 2600 }, { kind: 'ammo', id: 'arifle', price: 80, qty: 30 },
-    { kind: 'item', id: 'drill', price: DRILL_PRICE, qty: 1 },
-  ], sells: ['purse', 'bonds', 'jewelry', 'ghostglass', 'goldStar'], sellPrice: { ghostglass: FORAGE_FENCE_GHOSTGLASS, goldStar: 175 } },
+    { kind: 'item', id: 'thiefkit', price: 180, qty: 1 }, { kind: 'item', id: 'drill', price: DRILL_PRICE, qty: 1 },
+  ], sells: ['purse', 'bonds', 'jewelry', 'candlesticks', 'goldWatch', 'laptop', 'ghostglass', 'goldStar'], sellPrice: { ghostglass: FORAGE_FENCE_GHOSTGLASS, goldStar: 175 } },
   tackle: { title: 'Hook & Line Bait and Tackle', buy: [
     { kind: 'item', id: 'caneRod', price: 25, qty: 1 }, { kind: 'weapon', id: 'rod', price: 60 }, { kind: 'item', id: 'baitcaster', price: 240, qty: 1 }, { kind: 'item', id: 'flyRod', price: 300, qty: 1 }, { kind: 'item', id: 'surfRod', price: 380, qty: 1 },
     { kind: 'item', id: 'worms', price: 10, qty: 5 }, { kind: 'item', id: 'crickets', price: 10, qty: 5 }, { kind: 'item', id: 'minnows', price: 15, qty: 5 }, { kind: 'item', id: 'doughballs', price: 8, qty: 5 },

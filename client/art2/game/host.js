@@ -47,7 +47,7 @@ const KNOCK_S = 20, BURST_GAP = 3, BUSH_CELL = 256, BUSH_PROPS = new Set(['shrub
 const WIN_TOP = 56, WIN_MIN = 14, WIN_SILL = 16, WIN_HEAD = 44, WIN_DROP = 14, WIN_TINT = [0.8, 0.86, 0.92];
 export const DOOR_LIFT = 600;   // (px of depth over a walk-in's front and roof while its cut-away isn't drawn yet: _ped - taller than any walk-in)
 const VEH_XRAY_LOW = 80;   // (px over a vehicle's ground: what's no taller than this never outlines it - _veh)
-import { WorkerPool, takeWarmPool, isPhone, SPRITE_LANE, laneBudget } from './pool.js';
+import { WorkerPool, takeWarmPool, isPhone, SPRITE_LANE, laneSize, laneBudget } from './pool.js';
 import { canopyGrid } from './canopy.js';
 import { FORAGE_KINDS } from '../../../shared/foraging.js';
 import { drawStandIn, STANDIN_PX } from './standin.js';
@@ -626,7 +626,7 @@ export class World2 {
   _startLane() {
     if (this.lane || this.lowMem || this.failed || !this.prov.peds || typeof Worker === 'undefined' || (typeof location !== 'undefined' && /[?&]nolane\b/.test(location.search))) return;
     let L = null;
-    try { L = new WorkerPool({ name: SPRITE_LANE.name, size: isPhone() ? SPRITE_LANE.phone : SPRITE_LANE.size, lowMem: false, artPx: this.E.ap || 1, budget: laneBudget(this.pool.budget) }); } catch (e) { console.warn('[art2] sprite lane', e); return; }
+    try { L = new WorkerPool({ name: SPRITE_LANE.name, size: laneSize(), lowMem: false, artPx: this.E.ap || 1, budget: laneBudget(this.pool.budget) }); } catch (e) { console.warn('[art2] sprite lane', e); return; }
     this.lane = L;
     L.init(null, null, { noWorld: true }).then((r) => {
       if (this.failed || this.lane !== L) { L.dispose(); return; }

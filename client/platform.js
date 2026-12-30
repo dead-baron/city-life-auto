@@ -24,7 +24,23 @@ export const CONSOLE_WHY = DEVICE_FORCED === 'console' ? 'set in Settings'
   : padCursor ? 'Windows with only a pad-driven cursor' : NAV && 'gamepadInputEmulation' in NAV ? 'Xbox gamepad cursor' : '';
 export const IS_CONSOLE = DEVICE_FORCED ? DEVICE_FORCED === 'console' : !!CONSOLE_WHY;
 export const IS_XBOX = IS_CONSOLE && !/PlayStation|Nintendo/i.test(UA);
-export const LOW_MEM = IS_CONSOLE || /[?&]lowmem\b/.test(QS);
+// THE LIGHTER WAY AFTER A SHUT PAGE (12-29; the third bug of 12-25 23:42: "tablets logged out or reloaded over and over"). /stats
+// showed it at last: a tablet loaded the game eleven times in ten minutes and the device closed every one of them, on the
+// lowest graphics too - short of memory, which the graphics' step down does not give back. So a phone or a tablet that has
+// shut this page in plain sight (the marks main.js deviceShut reads, looked at here too: this load is the one to save) gets
+// what a console gets from the start - one worker, small caches, fewer pieces of the city held - for TIGHT_MS, and any
+// other device from the second time in ten minutes on.
+const TIGHT_MS = 14 * 86400e3, HAND = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(UA) || (/Macintosh/.test(UA) && !!NAV && NAV.maxTouchPoints > 1);
+export function wasShut(ss = sessionStorage) {
+  const n = (k) => Number(ss.getItem(k)) || 0, t = n('cla.resume'), up = n('cla.up');
+  return !!(t || up) && !(t > 0) && n('cla.left') + 3000 < Math.max(Math.abs(t), up);
+}
+export let TIGHT = false;
+try {
+  if (wasShut() && (HAND || JSON.parse(sessionStorage.getItem('cla.kills') || '[]').some((k) => Date.now() - k < 600e3))) localStorage.setItem('cla.tight', String(Date.now()));
+  TIGHT = Date.now() - (Number(localStorage.getItem('cla.tight')) || 0) < TIGHT_MS;
+} catch { /* storage blocked */ }
+export const LOW_MEM = IS_CONSOLE || TIGHT || /[?&]lowmem\b/.test(QS);
 export function setDeviceKind(kind) { try { if (kind) localStorage.setItem('cla.device', kind); else localStorage.removeItem('cla.device'); } catch { /* storage blocked */ } }
 
 // Drop a canvas's pixels now (an evicted cache entry), rather than whenever the garbage collector

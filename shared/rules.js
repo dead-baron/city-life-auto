@@ -674,6 +674,7 @@ export const BOUNTY_KILLS = 3;                    // the same player kills you t
 export const BOUNTY_KILLS_S = 3600;               // ...within this long (s), and you can put a bounty on them
 export const BOUNTY_UNLOCK_S = 3600;              // the chance to place it lasts this long
 export const BOUNTY_AMOUNTS = [250, 500, 1000, 2500]; // what a bounty can be (from your bank)
+export const BOUNTY_FREE = 250;   // (12-29; the owner, 12-26 11:42: "a free bounty on a player who killed you several times" ... "without it being exploited": one a day the city puts up itself - never on a crewmate, and nothing comes back to anyone when it runs out)
 export const BOUNTY_RUN_S = 2700;                 // a bounty lasts this long, counted only while its target is out in the city
 export const BOUNTY_LAPSE_DAYS = 3;               // ...and is refunded anyway if its target hasn't been back for this many days
 export const BOUNTY_SEEN_S = 30;                  // the board's "last seen" for a target is this fresh at best

@@ -8,7 +8,7 @@ import { TOWER } from '../../shared/rules-missions.js';
 
 const T = 32, TAU = Math.PI * 2;
 const COL = [[255, 226, 130], [255, 160, 60], [255, 70, 60]];   // (on his round; something there; after somebody)
-function cone(g, L, x, y, a, c, k) {
+export function cone(g, L, x, y, a, c, k) {
   const n = 18, R = TOWER.see; g.beginPath(); g.moveTo(x, y);
   for (let i = 0; i <= n; i++) {
     const t = a - TOWER.half + (TOWER.half * 2 * i) / n, cx = Math.cos(t), cy = Math.sin(t);
@@ -26,8 +26,8 @@ export function under(g, L, st, now, folkAt) {
   for (const c of w.c || []) cone(g, L, c[0], c[1], c[2], c[3] ? COL[1] : [150, 210, 255], 1);
   F.beams.forEach((B, i) => { const [x0, y0, x1, y1] = B.b.map((v) => v * T), on = w.b[i]; g.strokeStyle = on ? 'rgba(255,60,60,.22)' : 'rgba(255,90,90,.10)'; g.lineWidth = on ? 10 : 2; if (!on) g.setLineDash([3, 7]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); });
 }
-const text = (g, s, x, y, c, px = 9) => { g.font = `700 ${px}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillText(s, x + 1, y + 1); g.fillStyle = c; g.fillText(s, x, y); };
-const plate = (g, x, y, w, h, c = 'rgba(12,16,28,.86)') => { g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h); };
+export const text = (g, s, x, y, c, px = 9) => { g.font = `700 ${px}px "CLA Pixel", "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.75)'; g.fillText(s, x + 1, y + 1); g.fillStyle = c; g.fillText(s, x, y); };
+export const plate = (g, x, y, w, h, c = 'rgba(12,16,28,.86)') => { g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h); };
 // a cut stone, r px across half
 function stone(g, x, y, r, now) {
   const p = [[0, -r], [r * 0.8, -r * 0.35], [r * 0.6, r * 0.55], [0, r], [-r * 0.6, r * 0.55], [-r * 0.8, -r * 0.35]];

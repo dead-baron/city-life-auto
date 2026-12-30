@@ -51,7 +51,7 @@ const ITEM_GLYPH = [
   [/flashlight|headlamp/, 'flashlight'], [/lantern/, 'lamp'], [/hardhat/, 'hard-hat'], [/flare/, 'flame'], [/glowstick/, 'wand'], [/batteries/, 'battery'], [/sawfuel/, 'fuel'],
   [/hatchet|axe|chainsaw/, 'axe'], [/^pick[A-Z]/, 'pickaxe'], [/trowel|shovel/, 'shovel'], [/goldPan/, 'cooking-pot'], [/drill/, 'drill'], [/parachute/, 'umbrella'],
   [/surfboard/, 'waves-horizontal'], [/skateboard|rollerblades/, 'footprints'],
-  [/purse/, 'handbag'], [/wallet/, 'wallet'], [/bonds/, 'scroll-text'], [/jewelry|^gem$|diamond|quartz|[Gg]eode|[Pp]earl|ghostglass/, 'gem'], [/nugget|doubloon|goldFlakes/, 'coins'],
+  [/thiefkit/, 'cog'], [/laptop|goldWatch|candlesticks/, 'gem'], [/purse/, 'handbag'], [/wallet/, 'wallet'], [/bonds/, 'scroll-text'], [/jewelry|^gem$|diamond|quartz|[Gg]eode|[Pp]earl|ghostglass/, 'gem'], [/nugget|doubloon|goldFlakes/, 'coins'],
   [/scrap/, 'cog'], [/Ore$|^coal$|^stone$/, 'mountain'], [/arrowhead/, 'triangle'],
   [/boombox/, 'boom-box'], [/radio/, 'radio'], [/guitar/, 'guitar'], [/^tape_/, 'cassette-tape'], [/dancemat/, 'eighth-notes'], [/^fw/, 'sparkles'], [/campkit/, 'flame-kindling'],
 ];
@@ -168,6 +168,7 @@ export function describe(id) {
   if (id === 'skateboard') return `Your own board. Use: in your hand (it takes a hand - no fighting), ${keyName('vehicle')} rides it. Each bail wears it; it snaps in the end.`;
   if (id === 'rollerblades') return 'Put them on sitting on a bench: quicker than walking, no sprinting, no vehicles, and keep off the grass.';
   if (id === 'parachute') return `Jump out of a helicopter or a plane high up, then ${keyName('action')} opens it. One jump.`;
+  if (id === 'thiefkit') return `Use: out, or put away. Out, ${keyName('action')} behind somebody who is not looking is their pocket, and at a front door after dark it is the lock.`;
   if (id === 'drill') return 'A bank job: set it at a vault door behind the counter. The alarm goes at once; it works through in about a minute.';
   if (id === 'flashlight') return `${keyName('light')} switches it on and off. Held in your free hand; everyone sees the beam.`;
   if (id === 'headlamp' || id === 'hardhat') return `${keyName('light')} switches it on and off - hands free${id === 'hardhat' ? '; the hat takes some of a falling tree or rock' : ''}. Runs on batteries.`;

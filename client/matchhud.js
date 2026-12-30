@@ -170,7 +170,7 @@ export function standing(q, left = q.left, small = false, next = q.next) {
   }
   if (tanksOf(q)) {   // (TANK WARS: your kills under what is left of your armour - your place is the board's; the clock; the one to beat)
     const other = ranked(q.seats).find((r) => r.i !== q.me) || null, arm = armourOf(q);
-    return { a: { label: arm === null ? 'YOU' : small ? `ARM ${arm}` : `ARMOUR ${arm}`, score: me ? num(me.k) : 0, cls: 'me' }, b: other ? { label: (small ? other.n.slice(0, 6) : other.n).toUpperCase(), score: other.k, cls: 'foe' } : { label: '-', score: 0, cls: 'foe' }, mid };
+    return { a: { label: arm === null ? 'YOU' : small ? `ARM ${arm}` : `ARMOR ${arm}`, score: me ? num(me.k) : 0, cls: 'me' }, b: other ? { label: (small ? other.n.slice(0, 6) : other.n).toUpperCase(), score: other.k, cls: 'foe' } : { label: '-', score: 0, cls: 'foe' }, mid };
   }
   const R = ranked(q.seats), at = R.findIndex((r) => r.i === q.me), other = R.find((r) => r.i !== q.me) || null;
   if (gunOf(q)) {   // (GUN GAME: the gun you are on of the rack, and the one to beat's)

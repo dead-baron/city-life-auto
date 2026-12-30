@@ -103,7 +103,7 @@ export const TITLE_JOBS = {
   driver: shiftJob('driver'), pilot: shiftJob('pilot'), medic: shiftJob('medic'), farmer: shiftJob('farmer'),
   treasure: { ev: ['treasure'], day: 1, week: 4, what: (n) => some(n, 'Dig up a buried chest', 'Dig up # buried chests') },
   racer: { ev: ['race', 'raceWin', 'soccer', 'soccerWin'], day: 2, week: 10, what: (n) => `Finish ${n} street races or car soccer matches` },
-  thief: { ev: ['rob', 'heist', 'fence'], day: 1, week: 5, what: (n) => some(n, 'Pull a job: a store, a heist or a sale to a fence', 'Pull # jobs: stores, heists or sales to a fence') },
+  thief: { ev: ['rob', 'heist', 'fence', 'burgle'], day: 1, week: 5, what: (n) => some(n, 'Pull a job: a store, a house, a heist or a sale to a fence', 'Pull # jobs: stores, houses, heists or sales to a fence') },
   bounty: { ev: ['bounty'], day: 1, week: 4, what: (n) => some(n, 'Bring in a bounty alive', 'Bring in # bounties alive') },
   // (the Arena title: the day's fills queues - any mode, win or lose; the week's is its own feat - weekOk: which of the
   // day's matches count toward it, weekOf: counted by how many different d[weekOf], weekWhat: its line)
