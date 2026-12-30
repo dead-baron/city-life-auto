@@ -572,6 +572,7 @@ function onText(m) {
     case 'feed': phone.on('Feed', m); break;
     case 'skills': phone.on('Skills', m); break;   // the Skills app (server skills.js)
     case 'titles': phone.on('Titles', m); break;
+    case 'feats': phone.on('Feats', m); break;
     case 'missions': phone.on('Missions', m); break;
     case 'fishlog': phone.on('FishLog', m); break;   // the Fish log app (server fishing.js logInfo)
     case 'next': phone.on('Next', m); break;   // the "What's next" app (server whatsnext.js; client/whatsnext.js)

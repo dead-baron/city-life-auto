@@ -19,6 +19,7 @@ const CSS = `
 .ms-aps { display: grid; gap: var(--s1); margin-top: var(--s1); }
 .ms-ap { display: grid; gap: 2px; text-align: left; min-height: var(--tap-l); padding: var(--s1) var(--s2); border: 2px solid var(--gold); background: var(--gold-t); color: var(--cream); font: inherit; cursor: pointer; }
 .ms-card .ms-ap b { font: 700 var(--fs-3)/1.1 var(--pixel); letter-spacing: .04em; }
+.ms-ap:disabled { opacity: .55; border-style: dashed; cursor: default; }
 .ms-ap small { color: var(--cream); font: 600 var(--fs-2)/1.2 var(--ui); }
 .ms-ap i { font: 600 var(--fs-1)/1.2 var(--ui); font-style: normal; color: var(--gold); }
 .ms-tile b { font: 700 var(--fs-2)/1.1 var(--pixel); }
@@ -65,7 +66,7 @@ function doing(j) {
   const r = j.run;
   if (r) return r.st === 'ready' ? `${j.tip || r.line} Starts in \u0001${wait(r.left)}\u0002.` : r.line;
   if (j.st === 'cool') return `The next one in ${wait(j.cd)}.${j.tk.some((t) => t.st === 'done') ? ' Your setup is kept.' : ''}`;
-  if (j.st === 'pick') return `${j.aps && j.aps.length === 2 ? 'Two' : 'Three'} ways to do it. Pick yours:`;
+  if (j.st === 'pick') return j.ask || `${j.aps && j.aps.length === 2 ? 'Two' : 'Three'} ways to do it. Pick yours:`;
   if (j.st === 'setup') { const s = j.tk.find((t) => t.st === 'now'); return s ? `${s.n}: ${s.line}` : j.line; }
   return j.why || j.tip || j.line;
 }
@@ -79,7 +80,7 @@ function card(j, withTrack) {
   if (r) h += `<small>Crew ${r.crew.length} / ${r.max}: ${esc(r.crew.join(', '))}${r.paid ? ` · paid so far ${usd(r.paid)}` : r.st !== 'ready' ? ` · the load ${usd(r.take)}` : ''}</small>`;
   if (r && r.hands) h += `<small>Hired hands: ${r.hands.map((q) => esc(q.n) + (q.down ? ' (down)' : '')).join(', ')} · they take ${r.hcut}% of what is fenced</small>`;
   // (an approach to pick: its three buttons are the card's - each one line of what it needs, one of what it pays)
-  if (j.st === 'pick' && j.aps) h += '<div class="ms-aps">' + j.aps.map((a) => `<button class="ms-ap" data-ap="${esc(a.id)}" data-k="${esc(j.k)}"><b>${esc(a.n)}</b><small>${esc(a.line)}</small><i>${usd(a.pay[0])}-${usd(a.pay[1])} a crew · ${players(a.pl)}</i></button>`).join('') + '</div>';
+  if (j.st === 'pick' && j.aps) h += '<div class="ms-aps">' + j.aps.map((a) => `<button class="ms-ap" data-ap="${esc(a.id)}" data-k="${esc(j.k)}"${a.no ? ' disabled' : ''}><b>${esc(a.n)}</b><small>${esc(a.line)}</small><i>${a.no ? `${esc(a.no.replace(/\.$/, ''))} · ` : ''}${usd(a.pay[0])}-${usd(a.pay[1])} a crew · ${players(a.pl)}</i></button>`).join('') + '</div>';
   if (j.btn) h += `<button class="ms-go" data-do="${esc(j.btn.a)}" data-k="${esc(j.k)}"${j.btn.dis || !j.btn.a ? ' disabled' : ''}>${esc(j.btn.label)}</button>`;
   if (j.more.length) h += '<div class="ms-more">' + j.more.map((m) => `<button data-do="${esc(m.a)}" data-k="${esc(j.k)}"${m.a === 'quit' || m.a === 'setoff' || m.a === 'repick' || m.a === 'nohire' ? ' class="q"' : m.a === 'haul' || m.a === 'hire' ? ' class="w"' : ''}${m.dis ? ' disabled' : ''}>${esc(m.label)}</button>`).join('') + '</div>';
   h += '</div>';
@@ -106,6 +107,7 @@ function storyPage(S) {
   if (q) {
     h += `<div class="ms-card"><em>${S.on ? 'ON NOW' : 'NEXT'} · ${q.i} OF ${q.of}</em><b>${esc(q.n)}</b><small>${esc(q.who)}</small><span class="ms-do">"${esc(q.say)}"</span>`
       + (q.also ? `<small>${esc(q.more)}</small><span class="ms-do">"${esc(q.also)}"</span>` : '')
+      + (q.and ? `<small>${esc(q.third)}</small><span class="ms-do">"${esc(q.and)}"</span>` : '')
       + `<small>${esc(q.sub)}</small>${q.cash ? chips([`$${q.cash.toLocaleString('en-US')}`]) : ''}`
       + (S.no ? `<small class="ms-err">${esc(S.no)}</small>` : '')
       + (S.on ? (q.job ? `<button class="ms-go" data-open="${esc(q.job)}">Open the job</button>` : '') + '<div class="ms-more"><button data-st="drop" class="q">Leave it for now</button></div>'

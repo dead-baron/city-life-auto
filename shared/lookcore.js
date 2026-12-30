@@ -194,7 +194,7 @@ add('set', 'Scrubs', 'mf', 'work disguise', 45, 'workwear', { k: 'scrubs', bk: '
 add('set', 'Swimsuit', 'f', 'beach athletic', 45, 'beach', { k: 'swimsuit', bk: 'bikini' }, 'red');
 add('set', 'Pajamas', 'mf', 'lounge', 45, 'clothing', { k: 'shirt', bk: 'pants', p: 1 }, 'sky', 'white');
 add('set', 'Wetsuit', 'mf', 'beach outdoors athletic', 110, 'beach', { k: 'longsleeve', bk: 'leggings' }, 'black', 'teal');
-add('set', 'Underwear', 'mf', 'lounge', 15, 'clothing', { k: 'under', bk: 'trunks', basic: 1 }, 'white');   // (the owner, 11-20: just your underwear - the piece you wear under, or the basics: boxers; a bra and panties. The undershirt and trunks it was: 'Undershirt and trunks', the catalogue's last)
+add('set', 'Underwear', 'mf', 'lounge', 15, 'clothing', { k: 'under', bk: 'trunks', basic: 1 }, 'white');   // (the owner, 11-20: just your underwear)
 add('set', 'Ski suit', 'mf', 'winter outdoors', 210, 'outdoor', { k: 'puffer', bk: 'cargo' }, 'red', 'black');
 add('set', 'Bodysuit', 'f', 'nightclub athletic alt', 70, 'boutique', { k: 'swimsuit', bk: 'leggings' }, 'black');
 // shoes (CP4)
@@ -396,7 +396,7 @@ add('set', 'Nothing', 'mf', 'lounge', 0, 'bathhouse', { k: 'none', bk: 'none', i
 // the season gifts (d.gift: never sold, not free - only the accounts given one own it: shared/wardrobe.js free; never in
 // a random look; the creator shows it only to its owners): Season 0's Season Zero jacket (server/systems/cosmetics.js,
 // shared/rules.js COSMETICS.beta) - the varsity jacket's art in black and gold, no new sprite art
-add('jacket', 'Season Zero jacket', 'mf', 'preppy streetwear retro', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'gold', 'black');   // (the owner, 11-20: all gold, a bomber that shines and sparkles - it was the varsity jacket in black with gold sleeves)
+add('jacket', 'Season Zero jacket', 'mf', 'preppy streetwear retro', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'gold', 'black');   // (the owner, 11-20: all gold)
 // underwear (the owner, 2026-11-19): a slot, seen where there's no top or no bottoms. d.k the top half's art kind
 // (none: a woman's gets a plain bra), d.bk the bottom's. 'Nothing on': the mosaic. Never in random looks.
 add('under', 'Nothing on', 'mf', 'lounge', 0, 'clothing', { k: 'none', bk: 'none' }, 'white');
@@ -601,6 +601,9 @@ add('hat', "Manhunter's hat", 'mf', 'outdoors western retro', 0, 'gift', { k: 'c
 add('hat', 'Commendation cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'navy', 'silver');
 add('hat', "Gus's hat", 'mf', 'retro smart', 0, 'gift', { k: 'fedora', gift: 1 }, 'cream', 'brown');
 add('glasses', "Alma's reading glasses", 'mf', 'retro smart', 0, 'gift', { k: 'round', f: 'half', gift: 1 }, 'purple');
+add('hat', 'Harbor Club cap', 'mf', 'smart', 0, 'gift', { k: 'police', braid: 1, gift: 1 }, 'white', 'gold');
+add('hat', "The driver's cap", 'mf', 'retro smart', 0, 'gift', { k: 'flatcap', gift: 1 }, 'charcoal', 'brown');
+add('hat', "The old detective's hat", 'mf', 'retro smart', 0, 'gift', { k: 'fedora', gift: 1 }, 'brown', 'black');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

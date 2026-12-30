@@ -19,10 +19,12 @@ const hsl = (h, s, l) => { const f = (k) => { const q = (k + h * 12) % 12; retur
 
 const GOLD = [[66, 34, 10], [128, 78, 18], [196, 134, 34], [240, 190, 72], [255, 232, 150], [255, 250, 224]];
 const RED = [[34, 4, 12], [86, 12, 24], [150, 24, 36], [206, 48, 46], [248, 112, 84], [255, 206, 170]];
+const CHROME = [[26, 32, 44], [62, 74, 92], [118, 134, 154], [182, 196, 212], [232, 240, 248], [255, 255, 255]];
+const RAMP = [null, GOLD, null, RED, CHROME];   // (2: the foil, no ramp of its own)
 const LACQ = [[12, 10, 16], [26, 22, 32], [44, 38, 54], [74, 66, 90], [128, 118, 150]];
 // a foil: every step of the light another colour, turned by `at` (0-1)
 const foil = (n, at) => Array.from({ length: n }, (_, i) => { const t = i / Math.max(1, n - 1); return hsl((((0.74 + at - t * 0.62) % 1) + 1) % 1, 0.62 - t * 0.12, 0.2 + t * 0.7); });
-const metalOf = (n, len, at = 0) => (n === 2 ? foil(len, at) : steps(n === 3 ? RED : GOLD, len));
+const metalOf = (n, len, at = 0) => (n === 2 ? foil(len, at) : steps(RAMP[n] || GOLD, len));
 
 // ---- a weapon in the hand ------------------------------------------------------------------------------------------------
 const ARMS = new Map(), WHOLE = new Set(['bat', 'crowbar', 'nightstick', 'rocketLauncher']);   // (one piece, no metal to speak of: the lot of it but its grip)
@@ -50,12 +52,12 @@ export function arm(ITEMS, kind, n, draw) {
 // The model is drawn once with its paint in a ramp of colours nothing else has (one a step of the light), then every
 // pixel of paint is given its colour by the step it had, where it is on the body and which way the body faces: a foil's
 // colours sweep over it from nose to tail and turn as it turns; gold and lacquer carry two bands of shine that slide.
-const EDGE = [null, [44, 24, 10], [30, 24, 52], [26, 6, 14]];
+const EDGE = [null, [44, 24, 10], [30, 24, 52], [26, 6, 14], [18, 22, 32]];
 const TAG = (i) => [7, 3, 200 + i];   // (step i's stand-in; a paint has 5 to 9)
 export function car(C, a, tint, render) {
   const n = tint - 100, at = a / TAU, L = Math.max(2, ...C.mats.map((M) => (M && M.paint ? M.ramp.length : 0)));
   const G = render({ ...C, mats: C.mats.map((M) => (M && M.paint ? { ...M, ramp: M.ramp.map((_, i) => TAG(i)) } : M)) });
-  const ca = Math.cos(a), sa = Math.sin(a), k = G.ap || 1, col = G.col, R = n === 2 ? null : steps(n === 3 ? RED : GOLD, L + 3), top = L - 1;
+  const ca = Math.cos(a), sa = Math.sin(a), k = G.ap || 1, col = G.col, R = n === 2 ? null : steps(RAMP[n] || GOLD, L + 3), top = L - 1;
   for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
     const o = (y * G.w + x) * 4;
     if (!col[o + 3] || col[o] > 9 || col[o + 1] > 6) continue;
@@ -78,6 +80,7 @@ const COL = [null,
   { c: [[255, 214, 92], [255, 236, 160], [226, 156, 44]], up: -9 },
   { c: [[150, 206, 255], [255, 176, 226], [170, 255, 216], [206, 176, 255]], up: 5 },
   { c: [[255, 120, 40], [255, 74, 40], [255, 190, 90]], up: 26 },
+  { c: [[255, 84, 112], [255, 208, 64], [72, 208, 255], [128, 232, 112], [206, 124, 255]], up: -16 },   // (confetti: coming down)
 ];
 const SHAPE = [
   [[0, 0, 2], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-2, 0, 0], [2, 0, 0], [0, -2, 0], [0, 2, 0]],   // a flare

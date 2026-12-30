@@ -87,6 +87,9 @@ export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['
 //   windowS    the truck's run lasts at most this long: unopened by then, the gold is in the bank
 //   getawayS   from the back open to the last case fenced: after it the job is closed with what was fenced
 //   scout      the setup: within px of the bank the gold leaves from for s seconds, not wanted
+const TOWER_SETUPS = (at) => [
+  { id: `rota${at}`, name: 'The night rota', line: 'Stand by the tower while the guards change.', hud: 'Watch the tower\'s door', type: 'watch', px: 420, s: 45 },
+  { id: `card${at}`, name: 'A keycard', line: 'Someone from the top floor is on the phone outside.', hud: 'The man on the phone', type: 'take', nearPx: 1100, reach: 46, behind: 1.5, pay: 900 }];
 export const MISSION_KINDS = {
   gow: {
     id: 'gow', tile: 'heists', name: 'Gold on Wheels', line: 'Stop the gold before it reaches the bank.',
@@ -220,24 +223,39 @@ export const MISSION_KINDS = {
   //            knows, close to and at the end of his sight; fade: how fast it wears off; walk, run: his pace, px a second
   //            (yours is HOME_IN.walk); lostS: out of his sight this long and he goes back to his round; grab: his reach; nook: this
   //            near where you came in you are in the doorway, unseen till the alarm rings: a place to watch from
+  //   keysS    the screen that shows the four colors' order, lit this long after somebody asks it
   //   swipeS, noteS, liftS   the card at the lift, a note read, the case lifted; pullS: how long a breaker stays off
+  //   FOUR TOWERS (12-30; the owner, 12-26: "a bank, a commercial empire, a syndicate, a tech mogul", "some of them available for newer
+  //   players"), each an approach picked on the card: slots - which of a tower's levels it has (towerrooms.js: the last is the case's);
+  //            label: the building; quietS: its own; guard: how its people dress (activities.js); cry: its owner tells every player where the prize is; call 'price': its owners do not call
+  //            the police - a price goes on the head of whoever they saw (price, bounties.js); lock: what opens it - { t: a title, tier }
+  //            or { any: this many of the other towers done }
   //   setups   rota: s seconds by the tower's door. card: someone from the top floor on the phone out front: the card off his
   //            belt from behind while he looks the other way (reach, behind: radians off his front) - or `pay` for a copy
   tower: {
-    id: 'tower', tile: 'heists', name: 'The Top Floor', line: 'Four floors, a keycard, and one thing in a glass case.', icon: 'money',
+    id: 'tower', tile: 'heists', name: 'The Top Floor', line: 'Four towers, and at the top of each a glass case.', icon: 'money', ask: 'Four towers, four owners. Pick one:', word2: 'tower',
     players: [1, 4], crime: 'heist', note: 'heist', first: 3000, keepsake: 'Night watch cap', cooldownS: 5400,
     whole: [13000, 24000, 34000, 44000], prize: 'The Meridian', back: 8000,
-    windowS: 720, lockS: 110, quietS: 90, getawayS: 900, haul: 1,
+    approaches: {
+      sterling: { id: 'sterling', name: 'Sterling', needs: 'Old money, sleepy guards. Three floors, no keycard.', players: [1, 3], setups: ['rota_st'], label: 'Sterling Tower', slots: [0, 1, 3], quietS: 150, guard: 'nightwatch',
+        whole: [7000, 13000, 18000], prize: 'The Sterling Egg', back: 4000, finale: { name: 'The family floor', line: 'Up three floors, unseen. Down with the egg.' } },
+      trust: { id: 'trust', name: 'Union Trust', needs: 'A bank. The night rota and a keycard, then four floors.', players: [1, 4], setups: ['rota', 'card'], label: 'Union Trust Tower', slots: [0, 1, 2, 3], quietS: 90, guard: 'nightwatch',
+        whole: [13000, 24000, 34000, 44000], prize: 'The Meridian', back: 8000, finale: { name: 'The top floor', line: 'Up four floors, unseen. Down with the prize.' } },
+      starfall: { id: 'starfall', name: 'Starfall', needs: 'The Syndicate\'s. No police: they put a price on your head.', players: [1, 4], setups: ['rota_sf', 'card_sf'], label: 'Starfall Tower', slots: [0, 1, 2, 3], quietS: 90, guard: 'heavy', call: 'price', price: 2500, lock: { t: 'thief', tier: 1 },
+        whole: [15000, 27000, 38000, 49000], prize: 'The Black Book', back: 9000, finale: { name: 'The penthouse', line: 'Up four floors of them. Down with the book.' } },
+      westport: { id: 'westport', name: 'Westport', needs: 'A tech mogul\'s. Once they know, he tells the whole city.', players: [1, 4], setups: ['rota_wp', 'card_wp'], label: 'Westport Center Tower', slots: [0, 1, 2, 3], quietS: 45, guard: 'guard', cry: 1, lock: { any: 1 },
+        whole: [15000, 27000, 38000, 49000], prize: 'Prototype Nine', back: 9000, finale: { name: 'The workshop', line: 'Up four floors of puzzles. Down with the prototype.' } },
+    },
+    windowS: 720, lockS: 110, getawayS: 900, haul: 1, keysS: 9,
     see: 205, half: 0.62, near: 0.55, far: 1.5, fade: 0.45, walk: 64, run: 134, lostS: 4, grab: 21,
     swipeS: 2.4, noteS: 1.2, liftS: 5, pullS: 10, reach: 34, nook: 24,
-    setups: [
-      { id: 'rota', name: 'The night rota', line: 'Stand by the tower while the guards change.', hud: 'Watch the tower\'s door', type: 'watch', px: 420, s: 45 },
-      { id: 'card', name: 'A keycard', line: 'Someone from the top floor is on the phone outside.', hud: 'The man on the phone', type: 'take', nearPx: 1100, reach: 46, behind: 1.5, pay: 900 },
+    setups: [   // (each tower's own: the watch at one door is no use at another)
+      ...TOWER_SETUPS(''), ...TOWER_SETUPS('_st'), ...TOWER_SETUPS('_sf'), ...TOWER_SETUPS('_wp'),
     ],
     finale: { name: 'The top floor', line: 'Up four floors, unseen. Down with the prize.' },
     steps: {
       ready: 'Get to the tower. It starts soon.',
-      door: 'In by the side door, with the card.',
+      door: 'In by the side door.',
       up: 'Keep out of their sight, and get to the elevator.',
       prize: 'The case is in the middle. Mind the beams.',
       down: 'Back to the elevator with it.',
@@ -506,7 +524,7 @@ export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'tower', 'run'], 
 // what stands in the trophy case for each kind of job, once you have its keepsake (server/systems/trophies.js; drawn by client/art2/
 // props-home.js trophyCase). The place in the list is the bit it is sent as: a new one goes at the end
 export const TROPHIES = [['gow', 'a gold bar'], ['bank', 'a vault door'], ['cage', 'casino chips'], ['tower', 'a glass tower'], ['run', 'a boat'], ['incident', 'a first aid case'], ['secure', 'a shield'],
-  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter'], ['story2', 'a street sign']];
+  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter'], ['story2', 'a street sign'], ['story3', 'a postcard']];
 // a vehicle of its own for whoever has been paid for a job this many times (shared/vehicles2.js: never for sale; into your garage for
 // good, `keep`, as a title's are): missions.js finish
 export const JOB_VEHICLE_AT = 5;
@@ -536,7 +554,7 @@ export const setupsOf = (kind, ap) => { const A = approachOf(kind, ap); return A
 export const loadOf = (kind, n, ap) => { const L = (approachOf(kind, ap) || kind).load; return L[Math.max(1, Math.min(L.length, n)) - 1]; };
 // what a job's load is worth to a crew of n (the take before any bonus): its crates, and the drawers' cash where it has any
 // (the Run's goods have the buyer's price, not the fence's: runPay; an incident is paid by who was saved: incidentPay)
-export const takeOf = (kind, n, ap) => { if (kind === INCIDENT) return incidentPay(n); if (kind.whole) return kind.whole[Math.max(1, Math.min(kind.whole.length, n)) - 1]; if (kind.crewK) return runPay(ap || Object.keys(kind.approaches)[0], n); let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
+export const takeOf = (kind, n, ap) => { if (kind === INCIDENT) return incidentPay(n); if (kind.whole) { const W = (approachOf(kind, ap) || kind).whole; return W[Math.max(1, Math.min(W.length, n)) - 1]; } if (kind.crewK) return runPay(ap || Object.keys(kind.approaches)[0], n); let s = kind.cash || 0; for (const t of loadOf(kind, n, ap)) s += CRATE_PAY[t]; return s; };
 // the players a job takes: [fewest, most] - an approach's own, or (none named) the kind's
 export const playersOf = (kind, ap) => (approachOf(kind, ap) || kind).players;
 // the pay range a crew: [the smallest crew's, the biggest crew's] - of one approach, or (none named) across them all

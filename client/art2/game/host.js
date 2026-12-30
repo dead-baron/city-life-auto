@@ -421,7 +421,7 @@ function repFrame(p, now) {
   if (p._cv !== p.d.cv) { p._cv = p.d.cv; p._cvAt = now; }
   return now - (p._cvAt ?? -9) < 0.45 ? 1 : 0;
 }
-const FIN_OPT = [undefined, { wf: 1 }, { wf: 2 }, { wf: 3 }];   // (a Master's finish on the weapon in hand: the descriptor's wf - art2/looks.js)
+const FIN_OPT = [undefined, { wf: 1 }, { wf: 2 }, { wf: 3 }, { wf: 4 }];   // (a Master's finish on the weapon in hand: the descriptor's wf - art2/looks.js)
 const bladeOpt = (p, wpn) => (!p.d || !wpn ? undefined : wpn === PLASMA_I ? BLADE_OPT[p.d.bc | 0] : FIN_OPT[p.d.wf | 0]);
 // the depth a boat under a bridge is held to: over the water (ground, tested 4 px down) and a pier (4), under a deck (6)
 const UNDER_Z = 1.5;

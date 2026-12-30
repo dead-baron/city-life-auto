@@ -2,7 +2,9 @@
 // (server/dev.js): most spawn the thing, or take you to the nearest place it happens ('near' + the kind of
 // place - pois, landmarks, nature places, race starts, pitches). Commands starting with '@' only change your own
 // screen (fog, a lightning strike). An entry: [label, command, extra fields for the message].
+import { TOWER_FLOORS } from '../shared/towerrooms.js';
 import { FINISHES, TRAILS } from '../shared/rules-looks.js';
+import { FEAT_SETS } from '../shared/rules-feats.js';
 import { FISH, RARITY, WATER_NAME } from '../shared/fish.js';
 import { VEHICLES } from '../shared/vehicles.js';
 import '../shared/vehicles2.js';   // (the second lot of cars, 12-16: in the table before the lists below are made from it - this file loads with the debug menu, not with the page)
@@ -16,6 +18,7 @@ import { CAREERS } from '../shared/rules.js';
 // jobs and its trial finished, and all of it back to nothing. `heads` (client/devmenu.js fillSection): a heading before
 // the item at that place in the list.
 const T_ICON = { angler: '🎣', hunter: '🦌', driver: '🚕', pilot: '✈', medic: '🚑', farmer: '🌾', treasure: '🗺', racer: '🏁', thief: '🕶', bounty: '🎯', arena: '⚔' };
+const LOOKS_N = 7 + 2 * (FINISHES.length - 1) + TRAILS.length - 1;   // (how far past the ranks' buttons the homes' begin: the jobs' and the looks' between)
 const titleItems = () => [
   ...TITLE_KEYS.map((k) => [`${T_ICON[k] || '🏅'} ${TITLES[k].name}`, 'ttl', { op: 'pick', k }]),
   ...TIERS.map((n, tier) => [`${n} (its first rank)`, 'ttl', { op: 'tier', tier }]),   // (never a field named t or c: those are the message's own)
@@ -121,7 +124,9 @@ export const DEV_SECTIONS = [
     ['🏦 ...take me to the bank\'s front', 'mission', { k: 'bank', a: 'front' }], ['🏦 ...to its alarm box', 'mission', { k: 'bank', a: 'box' }], ['🏦 ...to its vault door, a drill in my bag', 'mission', { k: 'bank', a: 'vault' }], ['🏦 ...the keycard\'s guard, back turned', 'mission', { k: 'bank', a: 'guard' }], ['🏦 ...a witness beside me', 'mission', { k: 'bank', a: 'witness' }], ['🏦 ...my drill nearly through', 'mission', { k: 'bank', a: 'open' }],
     ['🤝 Two hired hands, on the job I am on', 'mission', { a: 'hands' }], ['🤝 ...jam my drill', 'mission', { a: 'jam' }], ['🛣 The long haul: my cases aboard a pickup', 'mission', { a: 'load' }], ['🛣 ...choose it', 'mission', { a: 'haul' }], ['🛣 ...a street from the buyer', 'mission', { a: 'haulnear' }],
     ['🎰 The Cage, clean: my own, by the door', 'mission', { k: 'cage', a: 'go', ap: 'clean' }], ['🎰 The Cage, loud, with hired hands', 'mission', { k: 'cage', a: 'go', ap: 'loud' }], ['🎰 ...at the cage', 'mission', { k: 'cage', a: 'in' }], ['🎰 ...three quarters bagged', 'mission', { k: 'cage', a: 'bag' }], ['🎰 ...the dealer on a break', 'mission', { k: 'cage', a: 'setup', id: 'jacket' }],
-    ['🏙 The Top Floor: my own, by the door', 'mission', { k: 'tower', a: 'go' }], ['🏙 ...the lobby', 'mission', { k: 'tower', a: 'floor', n: 0 }], ['🏙 ...the offices', 'mission', { k: 'tower', a: 'floor', n: 1 }], ['🏙 ...the machine room', 'mission', { k: 'tower', a: 'floor', n: 2 }], ['🏙 ...the top floor', 'mission', { k: 'tower', a: 'floor', n: 3 }], ['🏙 ...the trading floor', 'mission', { k: 'tower', a: 'floor', n: 4 }], ['🏙 ...the archive', 'mission', { k: 'tower', a: 'floor', n: 5 }], ['🏙 ...the gallery', 'mission', { k: 'tower', a: 'floor', n: 6 }], ['🏙 ...with the prize, by the elevator', 'mission', { k: 'tower', a: 'prize' }], ['🏙 ...the man with the keycard', 'mission', { k: 'tower', a: 'card' }],
+    ['🏙 The Top Floor, Union Trust: my own, by the door', 'mission', { k: 'tower', a: 'go' }], ['🏙 ...Sterling Tower', 'mission', { k: 'tower', a: 'go', w: 'sterling' }], ['🏙 ...Starfall Tower', 'mission', { k: 'tower', a: 'go', w: 'starfall' }], ['🏙 ...Westport Center Tower', 'mission', { k: 'tower', a: 'go', w: 'westport' }],
+    ...TOWER_FLOORS.map((F, n) => [`🏙 ...${F.name.toLowerCase()}`, 'mission', { k: 'tower', a: 'floor', n }]),
+    ['🏙 ...with the prize, by the elevator', 'mission', { k: 'tower', a: 'prize' }], ['🏙 ...the man with the keycard', 'mission', { k: 'tower', a: 'card' }],
     ['🏆 Everything the jobs give: keepsakes, trophy case, four vehicles', 'mission', { a: 'rewards' }],
     ['🎣 Three Waters: my own, by the first', 'mission', { k: 'waters', a: 'go' }], ['🎣 ...a fish landed', 'mission', { k: 'waters', a: 'fish' }], ['🎣 ...time up here', 'mission', { k: 'waters', a: 'end' }], ['🎣 ...to the next water', 'mission', { k: 'waters', a: 'next' }],
     ['🏁 The Circuit: my own, on the line', 'mission', { k: 'circuit', a: 'go' }], ['🏁 ...on to the next checkpoint', 'mission', { k: 'circuit', a: 'cp' }], ['🏁 ...the last race', 'mission', { k: 'circuit', a: 'last' }],
@@ -135,16 +140,23 @@ export const DEV_SECTIONS = [
     ['🎯 A fugitive near me, the posting mine: ordinary (runs)', 'fugitive', { tier: 0, plan: 'run' }], ['🎯 ...dangerous (fights)', 'fugitive', { tier: 1, plan: 'fight' }], ['🎯 ...legendary, two bodyguards', 'fugitive', { tier: 2, plan: 'fight' }], ['🎯 ...ordinary, runs for a car', 'fugitive', { tier: 0, plan: 'car' }], ['🎯 ...ordinary, on the ground beside me (to detain or cuff)', 'fugitive', { tier: 0, plan: 'run', dist: 40, down: 30 }], ['🎯 Take me to a posted fugitive\'s hiding place', 'fugitive', { goto: 1 }],
   ] },
   { id: 'titles', title: '🏅 Titles: ranks, rewards, jobs', items: titleItems(),
-    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial (and the Gladiator\'s mode badges)', [TITLE_KEYS.length + TIERS.length + 6]: 'What a Master is seen in (the titles it takes come with it)', [TITLE_KEYS.length + TIERS.length + 16]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + 16 + 2 * (TIERS.length - 1)]: 'Start over' } },
+    heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial (and the Gladiator\'s mode badges)', [TITLE_KEYS.length + TIERS.length + 6]: 'What a Master is seen in (the titles it takes come with it)', [TITLE_KEYS.length + TIERS.length + LOOKS_N]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + LOOKS_N + 2 * (TIERS.length - 1)]: 'Start over' } },
+  { id: 'feats', title: '🎖 Achievements', items: [
+    ['🎖 The next one', 'feat', { n: 1 }], ['🎖 Ten more', 'feat', { n: 10 }], ['🎖 Up to a hundred', 'feat', { n: 100 }], ...FEAT_SETS.map((s) => [`🎖 All ten: ${s.n}`, 'feat', { g: s.k }]), ['↩ Back to nothing', 'feat', { reset: 1 }],
+  ] },
   { id: 'story', title: '📖 The story', items: [
     ...['the parcel', 'the car', 'the captain', 'Gold on Wheels', 'the case', 'Danny', 'the vault'].map((n, i) => [`📖 Step ${i + 1}: ${n}`, 'story', { i }]),
     ...['the notice', 'the gray car', 'the ledger', 'The Top Floor', 'Alma', 'Gus'].map((n, i) => [`📗 Chapter two, step ${i + 1}: ${n}`, 'story', { i, ch: 1 }]),
+    ...['the postcard', 'The Circuit', 'The Torn Map', 'the mine', 'Starfall Tower', 'the page'].map((n, i) => [`📙 Chapter three, step ${i + 1}: ${n}`, 'story', { i, ch: 2 }]),
+    ...['a walk with Sonny', 'The Cage', 'the guard', 'the quiet house', 'The Run', 'the smile'].map((n, i) => [`📕 Chapter four, step ${i + 1}: ${n}`, 'story', { i, ch: 3 }]),
+    ['📕 The end: Rosa\'s', 'story', { end: 'rosa' }], ['📕 The end: the captain\'s', 'story', { end: 'badge' }], ['📕 The end: Deacon\'s', 'story', { end: 'street' }],
     ['📍 Take me where it points (in the car I drive, if any)', 'story', { go: 1 }], ['↩ Not begun', 'story', { i: -1 }],
   ] },
-  { id: 'clubs', title: '🚪 Clubs: the four doors', items: [
+  { id: 'clubs', title: '🚪 Clubs: the five doors', items: [
     ['🕶 The Back Room: its door opened to me', 'club', { k: 'back' }], ['🕶 ...already a member', 'club', { k: 'back', in: 1 }], ["⚖ The Bondsman's Office", 'club', { k: 'bond' }], ['⚖ ...already a member', 'club', { k: 'bond', in: 1 }],
     ['🛡 Major Crimes, on duty', 'club', { k: 'squad' }], ['🛡 ...already a member', 'club', { k: 'squad', in: 1 }], ['🏍 The riders at the Spur', 'club', { k: 'ride' }], ['🏍 ...already one of the Drifters', 'club', { k: 'ride', in: 1 }],
-    ['🏍 ...ride out with them now, a bike beside me', 'club', { k: 'ride', in: 1, a: 'go' }], ['🚪 Out of every club', 'club', { k: 'out' }],
+    ['🏍 ...ride out with them now, a bike beside me', 'club', { k: 'ride', in: 1, a: 'go' }], ['⚓ The Harbor Club, at a yacht club', 'club', { k: 'harbor' }], ['⚓ ...already a member', 'club', { k: 'harbor', in: 1 }], ['⚓ ...with the table\'s fish in my cooler', 'club', { k: 'harbor', in: 1, a: 'fish' }],
+    ['🚪 Out of every club', 'club', { k: 'out' }],
   ] },
   { id: 'police', title: '👮 Police: rank, record, waits', items: [
     ...POLICE_RANKS.map((r, i) => [`${i ? '🛡' : '▫'} ${r.name}${i ? ' (plate worn)' : ''}`, 'pol', { op: 'rank', r: i }]),

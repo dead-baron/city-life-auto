@@ -1658,7 +1658,7 @@ export const K9_UNIT = { sight: 650, speed: 1.4, reach: 22, holdS: 4, mash: 6, c
 //   we're locking out stealing them" - "a significant grind"): what each costs at an airport's or an airstrip's hangar
 //   (the dearest car is 85,000; a charter flight pays a few hundred), what it sells back for (of what you paid), and what
 //   rebuilding a wrecked one costs (of its price). The first numbers: the owner's to tune.
-export const AIRCRAFT_SALE = { price: { duster: 120000, plane: 220000, heli: 350000 }, sellBack: 0.6, repair: 0.08 };
+export const AIRCRAFT_SALE = { price: { duster: 120000, seaplane: 160000, plane: 220000, heli: 350000 }, sellBack: 0.6, repair: 0.08 };
 // - commercial property (the business 'commercial' unlock - its v how many units you may own: 2 at Owner, 4 at Landlord;
 //   server/systems/biz.js type 'unit'): shops already in the city that nobody runs as a player business (kinds; the walk-in
 //   shops too), at most perDistrict a district, gapPx apart, max in all - each a commercial unit you buy and let: its tenant

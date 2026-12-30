@@ -80,7 +80,7 @@ export function render(el, msg, ctx) {
   const A = msg.air;   // (aircraft of your own, and where they are sold and kept: server/systems/hangar.js)
   if (A && A.at) {
     const st = (c) => (c.st === 'wr' ? `wrecked · ${money(c.fix)} to rebuild at a hangar` : c.st === 'out' ? 'out - tap for a waypoint to it' : 'in the hangar');
-    h += `<h3>Aircraft</h3><p class="ph-hint">Bought and kept at the airports and airstrips, from ${money(A.from)}; yours comes out at any of them, and only you fly it.</p>`;
+    h += `<h3>Aircraft</h3><p class="ph-hint">Bought and kept at the airports and airstrips - a floatplane at the moorings - from ${money(A.from)}; yours comes out at any of them, and only you fly it.</p>`;
     h += A.mine.map((c, i) => `<${c.x !== undefined ? 'button' : 'div'} class="ph-row re-row re-mine"${c.x !== undefined ? ` data-awp="${i}"` : ''}><span class="nm">${esc(c.n)}<small>${st(c)}</small></span></${c.x !== undefined ? 'button' : 'div'}>`).join('');
     h += `<button class="ph-row" data-awp="at">Waypoint to the nearest hangar: ${esc(A.at.n)}</button>`;
   }

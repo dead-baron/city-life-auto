@@ -234,7 +234,7 @@ const stKey = (s) => (s.tip ? 'P' : '') + (s.wreck ? 'W' : '') + (s.burn ? 'B' :
 // put over it as it turns by art2/looks.js, which a worker loads the first time one is wanted: useLooks)
 let LK = null;
 export const useLooks = (m) => { LK = m; };
-const tintPaint = (t) => carPaint(t > 100 ? ['#dca52b', '#c3c9df', '#8c1d2b'][t - 101] : PAINTS[t]);
+const tintPaint = (t) => carPaint(t > 100 ? ['#dca52b', '#c3c9df', '#8c1d2b', '#aab4c0'][t - 101] : PAINTS[t]);
 function vehLook(d) {
   const t = vehType(d), tn = d.tn ?? -1, p = (((d.p ?? 0) % PAINTS.length) + PAINTS.length) % PAINTS.length;
   if (CIVIL.has(t) || CIVIL_X.has(t)) return { t, paint: tn >= 0 ? tintPaint(tn) : carPaint(PAINTS[p]), worn: vehDef(d).worn ? 1 : 0 };   // (worn: the starter cars - shared/vehicles.js)

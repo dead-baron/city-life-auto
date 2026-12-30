@@ -112,7 +112,7 @@ function pics() {
   Promise.all([import('./art2/items.js'), import('./art2/looks.js')]).then(([I, L]) => {
     const put = (g, G, x0, y0, k) => { for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) { const o = (y * G.w + x) * 4; if (!G.col[o + 3]) continue; g.fillStyle = `rgb(${G.col[o]},${G.col[o + 1]},${G.col[o + 2]})`; g.fillRect(x0 + x * k, y0 + y * k, k, k); } };
     const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 5; n++) {
       const c = canvas(132, 64), g = c.getContext('2d');
       ['pistol', 'rifle'].forEach((k, i) => { const draw = () => I.icon(k, 32); put(g, n ? L.arm(I.ITEMS, k, n, draw) : draw(), i * 66, 0, 2); });
       PICS.set('f' + n, c.toDataURL());

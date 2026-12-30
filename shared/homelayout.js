@@ -343,7 +343,7 @@ export function layout(key, tier = 0) {
     key: lv > 0 ? 'upper' : lv < 0 ? 'cellar' : sp.length === 3 ? home : key, spec: String(key), home: sp.length === 3 ? home : key, lv, arrive,
     stairsKind: !stairs ? '' : lv ? (lv > 0 ? 'down' : 'up') : sp[2],   // (the stairs' look: 'u' up, 'd' down, 'ud' both ways; on a level the way back)
     bath: /^bath/.test(String(key)) ? String(key).slice(4) || 'sento' : '',   // (a bathhouse's floor: its house style - 'sento', 'onsen', 'kr', 'spa', 'sea')
-    tower: /^tower[1-9]$/.test(String(key)) ? +String(key)[5] : 0,   // (a floor of the tower job: its number)
+    tower: /^tower\d+$/.test(String(key)) ? +String(key).slice(5) : 0,   // (a floor of the tower job: its number)
     tier, cols: C, rows: R, w: C * TILE_IN, h: R * TILE_IN, grid: rows, pieces, door, bays, doors, walls, wallRects,
     spawn: door ? { x: door.x, y: door.y - TILE_IN } : arrive,
     cell: at,

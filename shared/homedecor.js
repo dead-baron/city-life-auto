@@ -78,6 +78,8 @@ export const PIECES = {
   // (given, never sold: the trophy case, one object in it for each kind of job done - its look `s` is which: server trophies.js)
   case: { name: 'Trophy case', w: 2, h: 1, cat: 'Decor', ch: '"', gift: 1 },
   banner: { name: 'Arena banner', w: 1, h: 1, cat: 'On the wall', ch: '!', wall: 1, gift: 1 },   // (the Gladiator's: rules-arena.js bannerBits)
+  medals: { name: 'Medal board', w: 2, h: 1, cat: 'On the wall', ch: '$', wall: 1, gift: 1 },   // (the achievements': rules-feats.js boardBits)
+  photo: { name: 'The photograph', w: 1, h: 1, cat: 'On the wall', ch: '_', wall: 1, gift: 1 },   // (the story's last chapter: trophies.js photoOf)
 };
 export const KINDS = Object.keys(PIECES);
 export const SHOP_KINDS = KINDS.filter((k) => !PIECES[k].am && !PIECES[k].craft && !PIECES[k].gift);   // (the hardware store's furniture counter)

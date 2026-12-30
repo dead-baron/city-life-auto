@@ -1056,9 +1056,10 @@ const CASE_THINGS = [
   ['..k..', '..ww.', '..www', 'kkkkk', '.kkk.'], ['.kkk.', 'wwrww', 'wrrrw', 'wwrww', 'wwwww'], ['bbbbb', 'bbgbb', 'bgggb', '.bgb.', '..b..'], ['nn..n', '.nnnn', '..s..', 'nnnn.', 'n..nn'],
   ['tttt.', '.tntt', '.ttrt', '.nttt', '.tttt'], ['n...n', 'nn.nn', '.n.n.', '.nnn.', '..n..'], ['.bbb.', 'bwwwb', 'bwwwb', '.bbb.', '.B.B.'], ['nwkwk', 'nkwkw', 'nwkwk', 'n....', 'n....'],
   ['.....', 'c.cc.', 'ccckc', 'c.BB.', '..G..'], ['.o...', '.oS..', '.sss.', '.sSs.', '.sss.'], ['bbbbb', 'bwwwb', 'bbbbb', '..S..', '..S..'],
+  ['wwwww', 'wcrcw', 'wcwcw', 'wbwbw', 'wwwww'],   // (the shelves are full: this one stands on top)
 ];
 export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
-  const P = L4(tier), m = new Vox(w, d, 58), f = d - 5, x0 = w / 2 - 31;
+  const P = L4(tier), m = new Vox(w, d, 68), f = d - 5, x0 = w / 2 - 31;
   const wd = m.mat({ ramp: R(P.dark), k: 3, shade: grain(0.4) }), felt = m.mat({ ramp: R('#4a2030'), k: 2, emi: [120, 60, 70, 24 + on * 30], flag: F_NOCAST }), shelf = m.mat({ ramp: R('#a8d8e0'), k: 4, emi: [150, 220, 230, 30 + on * 24], flag: F_NOCAST });
   const bulb = m.mat({ ramp: R('#fff0c0', 4, 3), k: 2, emi: [255, 236, 180, 120 + on * 130], flag: F_NOCAST }), brass = m.mat({ ramp: R('#c8a050'), k: 4 });
   const col = {}, of = (c) => (col[c] ??= m.mat({ ramp: R(CASE_COL[c]), k: 3, emi: [1, 3, 5].map((i) => parseInt(CASE_COL[c].slice(i, i + 2), 16)).concat(26 + on * 22), flag: F_NOCAST }));
@@ -1068,7 +1069,7 @@ export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   for (const z of [23, 36]) m.box(x0 + 2, f - 6, z, x0 + 60, f - 1, z + 1, shelf);
   CASE_THINGS.forEach((rows, i) => {
     if (!((look >> i) & 1)) return;
-    const sx = x0 + 3 + (i % 5) * 11.4, sz = [37, 24, 11][Math.floor(i / 5)];
+    const sx = x0 + 3 + (i % 5) * 11.4 + (i > 14 ? 23 : 0), sz = [37, 24, 11, 55][Math.floor(i / 5)];
     rows.forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] !== '.') m.box(Math.round(sx) + c * 2, f - 4, sz + (4 - r) * 2, Math.round(sx) + c * 2 + 2, f - 1, sz + (4 - r) * 2 + 2, of(row[c])); });
   });
   return m;
@@ -1092,6 +1093,40 @@ export function arenaBanner(w = 32, d = 32, tier = 1, on = 0, look = 0) {
   void tier; void on;
   return m;
 }
+// the Medal board (the achievements': shared/rules-feats.js boardBits): walnut in a brass rim, a hook for each of the eleven
+// sets with its own ribbon - nothing on it yet, then bronze, silver, gold. look: two bits a set
+const RIBBON = ['#4f9fe0', '#e0a03a', '#e8503a', '#9a5ae0', '#3f6fd8', '#4fae5a', '#e87a92', '#35c0b8', '#d02a3e', '#b8a040', '#9aa2b8'];
+export function medalBoard(w = 64, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 48), x0 = w / 2 - 29, x1 = w / 2 + 29, z0 = 12, z1 = 45;
+  const wood = m.mat({ ramp: R('#5a3a26'), k: 4, shade: (x, y, z) => Math.sin(z * 0.9 + Math.sin(x * 0.2) * 1.4) * 0.5 }), brass = m.mat({ ramp: R('#c8a050'), k: 4 }), felt = m.mat({ ramp: R('#1f2a44'), k: 3 }), hook = m.mat({ ramp: R('#6a5a3a'), k: 3 });
+  const disc = [null, ...['#c47a3a', '#d4dde8', '#f6c638'].map((c) => m.mat({ ramp: R(c), k: 5, emi: [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)).concat(70), flag: F_NOCAST }))];
+  m.box(x0, 0, z0, x1, 2, z1, wood); m.box(x0 + 2, 1, z0 + 2, x1 - 2, 2, z1 - 2, felt);
+  for (const z of [z0, z1 - 1]) m.box(x0, 1, z, x1, 3, z + 1, brass);
+  for (const x of [x0, x1 - 1]) m.box(x, 1, z0, x + 1, 3, z1, brass);
+  RIBBON.forEach((hex, i) => {
+    const row = i < 6 ? 0 : 1, cx = Math.round(x0 + 7 + (i - row * 6) * 8.8 + row * 4.4), z = row ? 26 : 41, got = (look >> (i * 2)) & 3;
+    m.box(cx - 1, 2, z - 1, cx + 1, 3, z, hook);
+    if (!got) return;
+    m.box(cx - 2, 2, z - 6, cx + 2, 3, z, m.mat({ ramp: R(hex), k: 4 }));
+    m.fill((x, y, zz) => (Math.hypot(x + 0.5 - cx, zz + 0.5 - (z - 8)) < 3.7 ? disc[got] : -1), cx - 4, 2, z - 12, cx + 4, 4, z - 4);
+  });
+  void tier; void on;
+  return m;
+}
+// the photograph (the story's last chapter; shared/homedecor.js `photo`): three young men and a truck, 1987. look: how it
+// ended - 1 a black ribbon over the corner (Deacon's), 2 the captain's red stamp, 3 a price tag from Rosa's
+export function photograph(w = 32, d = 32, tier = 1, on = 0, look = 1) {
+  const m = new Vox(w, d, 48), cx = w / 2, z0 = 16, z1 = 42;
+  const M = (c, k = 4) => m.mat({ ramp: R(c), k }), frame = M('#3a2a20'), sky = M('#d8c69c', 5), road = M('#a08c64'), truck = M('#8a744c'), dark = M('#4a3826'), pale = M('#f6ecd0', 5), face = M('#eed6a8', 5);
+  m.box(cx - 14, 0, z0, cx + 14, 2, z1, frame); m.box(cx - 12, 1, z0 + 2, cx + 12, 3, z1 - 2, sky); m.box(cx - 12, 1, z0 + 2, cx + 12, 3, z0 + 6, road); m.box(cx - 12, 1, z0 + 6, cx + 12, 3, z0 + 14, truck);
+  // (three of them, the one in the middle in a pale suit and a head taller)
+  for (const [x, h, c] of [[-10, 0, dark], [-2, 2, pale], [6, 0, dark]]) { m.box(cx + x, 2, z0 + 4, cx + x + 4, 4, z0 + 12 + h, c); m.box(cx + x, 2, z0 + 12 + h, cx + x + 4, 4, z0 + 16 + h, face); m.box(cx + x, 2, z0 + 16 + h, cx + x + 4, 4, z0 + 18 + h, dark); }
+  if (look === 1) { const k = M('#101014'); for (let i = 0; i < 5; i++) m.box(cx + 4 + i * 2, 3, z1 - 2 * i - 2, cx + 8 + i * 2, 5, z1 - 2 * i + 2, k); }
+  else if (look === 2) { const r = M('#d02a2a', 5); for (let i = 0; i < 9; i++) m.box(cx - 9 + i * 2, 4, z0 + 6 + i, cx - 7 + i * 2, 5, z0 + 10 + i, r); }
+  else if (look === 3) { m.box(cx + 6, 3, z0 - 6, cx + 14, 5, z0 + 2, M('#f2d24a', 5)); m.box(cx + 8, 4, z0 - 3, cx + 12, 6, z0 - 1, dark); }
+  void tier; void on;
+  return m;
+}
 // which of them have a lit state (homeart2.js makes them again as the lights come on), and the light each throws into
 // the room at night: [height, kind - a lamp's warm pool, a screen's cold one, a neon's own colour]
 export const LIT = new Set([';', '~', ',', '<', '-', '>', '}', '"']);
@@ -1099,4 +1134,4 @@ export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '
 
 export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub,
   2: poster, 0: mirror, 1: wallClock, 3: wallShelf, 8: antlers, 9: mountedFish, '/': wallGuitar, '|': curtains, ';': sconce, '~': neon, ',': chandelier,
-  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase, '!': arenaBanner };
+  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase, '!': arenaBanner, '$': medalBoard, '_': photograph };
