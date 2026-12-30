@@ -64,6 +64,16 @@ export const WEAPONS = {
   // most"; 240 so the gunship's 700 takes three, not four). Shown in hand as the bazooka.
   sam:      { i: 35, name: 'SAM Launcher',    type: 'rocket', sam: true, dmg: 240, radius: 60, range: 1700, speed: 760, turn: 2.6, cd: 2.4, mag: 1, reload: 2.8, illegal: true, hand: 12, ammoName: 'missiles', starter: 2 },
   flamer:   { i: 34, name: 'Flamethrower',    type: 'flame', dmg: 5, range: 340, arc: 0.5, cd: 0.1, mag: 60, reload: 2.4, illegal: true, ammoName: 'fuel', hand: 12 },
+  // the first new lot (12-29, docs/HEISTS-AND-MISSIONS-PLAN.md part 6): side-grades anyone can buy. Past the wire's five bits, so
+  // others see the nearest thing in your hand (hand); fly: what the page draws in the air (a weapon's number whose shot it has)
+  //   crossbow  a pistol's size and as quiet as the bow: a bolt less strong than an arrow, a long pull between two
+  //   netgun    a net over them: down and held `net` seconds, no harm done - for whoever has to bring somebody in alive. One
+  //             shot, slow to fold the next. A player is out of it sooner the more often it happens (combat.js stunFor), and by
+  //             moving (scrambleUntil, as after a tackle)
+  //   flaregun  a burning flare: little harm where it hits, a while of fire, a fire lit where it lands, seen by everybody
+  crossbow: { i: 36, name: 'Compact Crossbow', type: 'bow', bolt: true, dmg: 44, range: 430, speed: 1020, spread: 0.014, cd: 0.3, mag: 1, reload: 1.45, quiet: true, wild: 1.3, ammoName: 'bolts', starter: 8, hand: 19, fly: 24 },
+  netgun:   { i: 37, name: 'Net Launcher',     type: 'net', dmg: 0, range: 270, speed: 640, spread: 0.02, cd: 0.5, mag: 1, reload: 4.2, net: 3.4, nonLethal: true, ammoName: 'nets', starter: 3, hand: 12, fly: 24 },
+  flaregun: { i: 38, name: 'Flare Pistol',     type: 'bow', bolt: true, fire: true, dmg: 7, range: 470, speed: 620, spread: 0.03, cd: 0.4, mag: 1, reload: 2.3, ammoName: 'flares', starter: 4, hand: 7, fly: 29 },
 };
 export const WEAPON_BY_INDEX = [];
 for (const [id, w] of Object.entries(WEAPONS)) { w.id = id; WEAPON_BY_INDEX[w.i] = w; }
@@ -395,6 +405,8 @@ export const SHOPS = {
     { kind: 'ammo', id: 'pistol', price: 30, qty: 12 }, { kind: 'ammo', id: 'revolver', price: 30, qty: 6 },
     { kind: 'ammo', id: 'shotgun', price: 40, qty: 6 }, { kind: 'ammo', id: 'rifle', price: 60, qty: 20 },
     { kind: 'weapon', id: 'pepper', price: 80 }, { kind: 'ammo', id: 'pepper', price: 15, qty: 6 },
+    { kind: 'weapon', id: 'crossbow', price: 620 }, { kind: 'ammo', id: 'crossbow', price: 32, qty: 8 },
+    { kind: 'weapon', id: 'netgun', price: 1150 }, { kind: 'ammo', id: 'netgun', price: 60, qty: 3 },
   ] },
   sports: { title: 'Home Run Sports', buy: [
     { kind: 'weapon', id: 'bat', price: 120 }, { kind: 'weapon', id: 'rod', price: 60 },
@@ -433,6 +445,7 @@ export const SHOPS = {
     { kind: 'item', id: 'worms', price: 10, qty: 5 }, { kind: 'item', id: 'crickets', price: 10, qty: 5 }, { kind: 'item', id: 'minnows', price: 15, qty: 5 }, { kind: 'item', id: 'doughballs', price: 8, qty: 5 },
     { kind: 'item', id: 'shrimp', price: 20, qty: 5 }, { kind: 'item', id: 'squid', price: 35, qty: 3 }, { kind: 'item', id: 'dryfly', price: 30, qty: 3 }, { kind: 'item', id: 'glowlure', price: 30, qty: 3 }, { kind: 'item', id: 'lure', price: 20, qty: 3 },
     { kind: 'weapon', id: 'huntrifle', price: 1100 }, { kind: 'ammo', id: 'huntrifle', price: 40, qty: 10 },
+    { kind: 'weapon', id: 'flaregun', price: 170 }, { kind: 'ammo', id: 'flaregun', price: 28, qty: 4 },
   ], sells: ['bass', 'catfish', 'salmon', 'tuna', 'grouper', 'swordfish', 'marlin'] },
   fishmarket: { title: 'Dockside Fish Market', buy: [{ kind: 'weapon', id: 'rod', price: 75 }, { kind: 'item', id: 'surfRod', price: 400, qty: 1 }, { kind: 'item', id: 'shrimp', price: 22, qty: 5 }, { kind: 'item', id: 'squid', price: 35, qty: 3 }, { kind: 'item', id: 'chum', price: 40, qty: 3 }, { kind: 'item', id: 'lure', price: 25, qty: 3 }], sells: ['bass', 'catfish', 'salmon', 'tuna', 'grouper', 'swordfish', 'marlin'] },
   charter: { title: 'Pelican Key Charters', buy: [{ kind: 'weapon', id: 'rod', price: 90 }, { kind: 'item', id: 'surfRod', price: 400, qty: 1 }, { kind: 'item', id: 'gameRod', price: 1800, qty: 1 }, { kind: 'item', id: 'squid', price: 35, qty: 3 }, { kind: 'item', id: 'chum', price: 40, qty: 3 }, { kind: 'item', id: 'glowlure', price: 30, qty: 3 }, { kind: 'item', id: 'lure', price: 20, qty: 3 }], sells: ['grouper', 'swordfish', 'marlin', 'tuna', 'salmon'] },
@@ -466,6 +479,7 @@ export const SHOPS = {
     { kind: 'weapon', id: 'varmint', price: 520 }, { kind: 'ammo', id: 'varmint', price: 20, qty: 20 },
     { kind: 'weapon', id: 'huntknife', price: 120 }, { kind: 'item', id: 'flashlight', price: FLASHLIGHT_PRICE, qty: 1 }, ...LIGHT_KIT, { kind: 'item', id: 'flare', price: LIGHT_PRICES.flare, qty: 2 }, ...FELL_KIT.slice(0, 3),
     { kind: 'item', id: 'camoCloak', price: 380, qty: 1 }, { kind: 'item', id: 'coverScent', price: 15, qty: 2 }, { kind: 'item', id: 'venisonSteak', price: 30, qty: 1 },
+    { kind: 'weapon', id: 'crossbow', price: 560 }, { kind: 'ammo', id: 'crossbow', price: 28, qty: 8 },
     { kind: 'weapon', id: 'firebow', price: 2600 }, { kind: 'ammo', id: 'firebow', price: 70, qty: 6 }],
     sells: [...GAME_GOODS(), ...CRAFTED], sellPrice: payFor(GAME_GOODS(), 1.4), crafts: true },
   huntcamp: { title: 'Hunting Camp Outfitter', buy: [...LIGHT_KIT.slice(0, 3), { kind: 'item', id: 'flare', price: LIGHT_PRICES.flare, qty: 2 }, { kind: 'item', id: 'hatchet', price: FELL_TOOL_PRICES.hatchet, qty: 1 },

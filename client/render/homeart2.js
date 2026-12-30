@@ -11,6 +11,7 @@ import { GBuf, hash, vnoise, step, bayer, F_GLASS } from '../art2/gbuf.js';
 import { ramp } from '../art2/palette.js';
 import { MAKERS, LOOK, YARD_MAKERS, LIT, GLOW as PIECE_GLOW, NEON_RGB } from '../art2/props-home.js';
 import { BATH_MAKERS, BATH_STYLE, bathFloor } from '../art2/props-bath.js';   // (a bathhouse's floor: its desk, lockers, wash stations, the bath - bathhouse.js)
+import { TOWER_MAKERS, TOWER_WALL, outside as towerOutside } from '../art2/props-tower.js';   // (the tower job's floors: desks, racks, the case - tower.js)
 import { pedSprite } from '../art2/game/peds.js';
 import { vehicleSprite, animalSprite } from '../art2/game/actors.js';
 import { TILE_IN, CAR_IN, WALL_IN } from '../../shared/homelayout.js';
@@ -240,6 +241,7 @@ export class HomeArt {
     for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
       const wx = x * ap - M, wy = y * ap - M;
       if (wx >= E && wy >= E && wx < W - E && wy < front) continue;   // (the floor's)
+      if (L.tower) { G.put(x, y, towerOutside(L.tower, wx, wy, W, H, E, x, y), UP, 0); continue; }   // (no lawn thirty floors up)
       if (key === 'upper') {   // (a floor upstairs - the home upgrades: the roofs round it, shingles in rows, the gutter's line)
         const e = Math.min(wx + M, wy + M, W + M - wx, H + M - wy);
         G.put(x, y, step(roof, 0.5 + ((Math.floor(wy / 8) + (Math.floor((wx + (Math.floor(wy / 8) & 1) * 6) / 12))) & 1 ? 0.08 : -0.06) + (wy % 8 < 1 ? -0.35 : 0) + (e < 6 ? -0.3 : 0) + (hash(wx >> 2, wy >> 2, 3) - 0.5) * 0.15, x, y, 0.4), UP, 0);
@@ -456,6 +458,7 @@ export class HomeArt {
     const paint = L.paintAt && L.paintAt(tx, ty);   // (H67: the room's walls painted - shared/homedecor.js)
     if (paint) return step(ramp(paint, 6, 3), 0.55 + (t >= 1 && (wx % 10 < 1) ? -0.06 : 0) + (vnoise(wx, v, 12, 3) - 0.5) * 0.08, x, y, 0.4);
     if (kind === 'garage') return step(ramp('#9a9a96', 6, 3), 0.55 + (v % 8 === 0 || (wx + (Math.floor(v / 8) & 1) * 8) % 16 === 0 ? -0.25 : 0), x, y, 0.3);
+    if (L.tower) return step(ramp(TOWER_WALL[L.tower - 1], 6, 3), 0.5 + (wx % 32 < 1 ? -0.3 : v % 24 === 0 ? -0.18 : 0) + (vnoise(wx, v, 12, 3) - 0.5) * 0.08, x, y, 0.4);   // (big plain panels, a joint between them)
     if (L.key === 'trailer' || L.bath) return step(ramp(L.bath ? (BATH_STYLE[L.bath] || BATH_STYLE.sento).wall : '#9a7a56', 6, 3), 0.5 + (wx % 8 < 1 ? -0.3 : 0) + (hash(wx >> 3, 1, 3) - 0.5) * 0.2, x, y, 0.4);   // wood panelling (a bathhouse's: its house's walls - props-bath.js BATH_STYLE)
     const base = tinted(PAPER[kind][t] || PAPER.living[t], this.sc, kind === 'kitchen' || kind === 'bath' ? 0.2 : 0.4);
     if (kind === 'bath' || kind === 'kitchen') return step(ramp(base, 5, 2), 0.55 + (wx % 8 < 1 || v % 8 === 0 ? -0.25 : 0), x, y, 0.3);
@@ -500,7 +503,7 @@ export class HomeArt {
     const L = this.L, ap = this.ap;
     const wall = (x, y) => WALLISH.has(L.cell(x, y));
     for (const p of L.pieces) {
-      const make = (L.bath && ((BATH_STYLE[L.bath] || BATH_STYLE.sento).makers[p.ch] || BATH_MAKERS[p.ch])) || MAKERS[p.ch];
+      const make = (L.tower && TOWER_MAKERS[p.ch]) || (L.bath && ((BATH_STYLE[L.bath] || BATH_STYLE.sento).makers[p.ch] || BATH_MAKERS[p.ch])) || MAKERS[p.ch];
       if (!make) continue;
       if (p.flat) continue;   // (H67: a rug - drawn on the floor)
       let face = 's';

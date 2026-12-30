@@ -28,6 +28,7 @@ export function vdmg(boom, ev, now) {
     return;
   }
   if (ev.e === 'arrowdrop') { arrowDrop(fx, ev); return; }
+  if (ev.e === 'netted') { fx.chunk(netImg(), 0, 0, 40, 30, 40, 30, ev.x, ev.y - 6, 0, 0, 0, 0, Math.max(0.6, ev.s || 1)); return; }   // (a net over somebody, or lying where it fell: the net launcher)
   if (ev.e === 'vpart') {
     const e = S.ents.get(ev.id), p = PIECE_RECT[PART_PIECE[ev.k] || 'p'], paint = PAINTS[((((e && e.d && e.d.p) | 0) % PAINTS.length) + PAINTS.length) % PAINTS.length] || '#777';
     const [sx, w, h] = p;
@@ -50,6 +51,15 @@ function arrowImg() {
     const y = i * 6; g.fillStyle = shaft; g.fillRect(2, y + 2, 21, 2); g.fillStyle = head; g.fillRect(22, y + 1, 3, 4); g.fillStyle = fl; g.fillRect(0, y, 5, 6);
   });
   return (ARROW_IMG = c);
+}
+let NET_IMG = null;
+function netImg() {
+  if (NET_IMG) return NET_IMG;
+  const c = document.createElement('canvas'); c.width = 40; c.height = 30; const g = c.getContext('2d');
+  g.save(); g.beginPath(); g.ellipse(20, 15, 19, 14, 0, 0, 6.29); g.clip(); g.strokeStyle = '#d8ceb0'; g.lineWidth = 1.2;
+  for (let k = -30; k < 60; k += 6) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 30, 30); g.stroke(); g.beginPath(); g.moveTo(k + 30, 0); g.lineTo(k, 30); g.stroke(); }
+  g.restore(); g.fillStyle = '#5a5e68'; for (let k = 0; k < 10; k++) { const t = (k / 10) * 6.283; g.fillRect(20 + Math.cos(t) * 18 - 1.5, 15 + Math.sin(t) * 13 - 1.5, 3, 3); }
+  return (NET_IMG = c);
 }
 function arrowDrop(fx, ev) {
   const sx = ev.sx ?? ev.x, sy = ev.sy ?? ev.y, f = ev.f ? 1 : 0;

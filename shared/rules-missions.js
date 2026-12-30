@@ -45,6 +45,9 @@ export const HANDS = {
   nearPx: 52, ridePx: 700, stepOffPx: 60, fromPx: [420, 900], lostPx: 900, stuckS: 6, wedgeS: 2.5, clearS: 4, reach: 40, haulPx: 620, fetchPx: 420, fencePx: 420, leavePx: 260,
   names: ['Dez', 'Marla', 'Frankie', 'Oso', 'Nix', 'Teague', 'Lupe', 'Rook', 'Sully', 'Wren', 'Baz', 'Coyle'], looks: ['worker', 'casual'],
 };
+// TWO SWAT OFFICERS OF YOUR OWN (hands.js squad; the owner, 12-26 11:42: "SWAT trucks with NPC officers at high rank"): taken along at
+// the armory by an officer of the SWAT truck's rank; as hired hands do, but the law's: they shoot at nobody who has not started
+export const SQUAD_HANDS = { hp: 240, arms: ['rifle', 'smg'], names: ['Officer Vance', 'Officer Holt', 'Officer Iyer', 'Officer Brandt', 'Officer Osei', 'Officer Kade', 'Officer Ruiz', 'Officer Lund'], restS: 600 };
 // THE LONG HAUL (plan item 5: "the richest loads must be driven the length of the world while everyone knows"; the approved
 // "pays: 1.5x the finale it follows"; server/systems/longhaul.js): not a job of its own but a choice in the getaway of a
 // job with `haul: 1` (Gold on Wheels; the bank, any way): the cases go to a fence near by as ever, or - once one of them is
@@ -205,6 +208,43 @@ export const MISSION_KINDS = {
       haul: 'Drive the cases to the far buyer. Everyone knows.',
     },
     hud: { ready: 'Get to the casino', enter: 'Go in, to the cage', bag: 'Bag it - watch the guards', hold: 'Bag it, and hold the floor', getaway: 'Carry the cases to a fence', haul: 'Far buyer - they all know' },
+  },
+  // THE TOP FLOOR (plan item 10, the tower job: "a keycard, four floors, a prize everyone can see leave";
+  // server/systems/tower.js, the floors: shared/towerrooms.js): four floors of guards, cameras, a code, breakers and beams, up
+  // by the lift, the prize out of its case and down again. No fighting in there: a guard who has seen you comes after you,
+  // and whoever he reaches is put out on the street. Each floor is the crew's own; the lift takes everybody on it.
+  //   whole    what the prize fetches, by crew size: one thing, carried by one of you
+  //   windowS  to bring it down; lockS: once the alarm rings, the doors shut in this long; quietS: never seen, the empty
+  //            case is found this long after; getawayS: to a fence
+  //   see, half  how far a guard (and a camera) sees, px, and how far to each side; near, far: the seconds in sight before he
+  //            knows, close to and at the end of his sight; fade: how fast it wears off; walk, run: his pace, px a second
+  //            (yours is HOME_IN.walk); lostS: out of his sight this long and he goes back to his round; grab: his reach; nook: this
+  //            near where you came in you are in the doorway, unseen till the alarm rings: a place to watch from
+  //   swipeS, noteS, liftS   the card at the lift, a note read, the case lifted; pullS: how long a breaker stays off
+  //   setups   rota: s seconds by the tower's door. card: someone from the top floor on the phone out front: the card off his
+  //            belt from behind while he looks the other way (reach, behind: radians off his front) - or `pay` for a copy
+  tower: {
+    id: 'tower', tile: 'heists', name: 'The Top Floor', line: 'Four floors, a keycard, and one thing in a glass case.', icon: 'money',
+    players: [1, 4], crime: 'heist', note: 'heist', first: 3000, keepsake: 'Night watch cap', cooldownS: 5400,
+    whole: [13000, 24000, 34000, 44000], prize: 'The Meridian', back: 8000,
+    windowS: 720, lockS: 110, quietS: 90, getawayS: 900, haul: 1,
+    see: 205, half: 0.62, near: 0.55, far: 1.5, fade: 0.45, walk: 64, run: 134, lostS: 4, grab: 21,
+    swipeS: 2.4, noteS: 1.2, liftS: 5, pullS: 10, reach: 34, nook: 24,
+    setups: [
+      { id: 'rota', name: 'The night rota', line: 'Stand by the tower while the guards change.', hud: 'Watch the tower\'s door', type: 'watch', px: 420, s: 45 },
+      { id: 'card', name: 'A keycard', line: 'Someone from the top floor is on the phone outside.', hud: 'The man on the phone', type: 'take', nearPx: 1100, reach: 46, behind: 1.5, pay: 900 },
+    ],
+    finale: { name: 'The top floor', line: 'Up four floors, unseen. Down with the prize.' },
+    steps: {
+      ready: 'Get to the tower. It starts soon.',
+      door: 'In by the side door, with the card.',
+      up: 'Keep out of their sight, and get to the elevator.',
+      prize: 'The case is in the middle. Mind the beams.',
+      down: 'Back to the elevator with it.',
+      getaway: 'Carry it to a fence. The city has heard.',
+      haul: 'Drive it to the far buyer. Everyone knows.',
+    },
+    hud: { ready: 'Get to the tower', door: 'In by the side door', up: 'Unseen, to the elevator', prize: 'The case in the middle', down: 'Back to the elevator', getaway: 'Carry it to a fence', haul: 'Far buyer - they all know' },
   },
   // THE RUN (plan item 4: smuggling, "contraband from the coast to a buyer inland, by boat, truck or plane";
   // server/systems/smuggling.js): no setup - pick a way, take the tip, fetch the goods where they are waiting and bring
@@ -462,8 +502,17 @@ export const MISSION_KINDS = {
 };
 // which jobs feed which title (server/systems/titles.js pays the XP; a title's page in the Titles app lists its own; '#bounties':
 // not a kind of this frame but a board of its own - the Bounties app)
-export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'run'], bounty: ['#bounties'], medic: ['incident'], driver: ['secure', 'run'], pilot: ['vip', 'run'], treasure: ['tornmap'], hunter: ['legend'], farmer: ['fair'], racer: ['circuit'], angler: ['waters'] };
+export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'tower', 'run'], bounty: ['#bounties'], medic: ['incident'], driver: ['secure', 'run'], pilot: ['vip', 'run'], treasure: ['tornmap'], hunter: ['legend'], farmer: ['fair'], racer: ['circuit'], angler: ['waters'] };
+// what stands in the trophy case for each kind of job, once you have its keepsake (server/systems/trophies.js; drawn by client/art2/
+// props-home.js trophyCase). The place in the list is the bit it is sent as: a new one goes at the end
+export const TROPHIES = [['gow', 'a gold bar'], ['bank', 'a vault door'], ['cage', 'casino chips'], ['tower', 'a glass tower'], ['run', 'a boat'], ['incident', 'a first aid case'], ['secure', 'a shield'],
+  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter']];
+// a vehicle of its own for whoever has been paid for a job this many times (shared/vehicles2.js: never for sale; into your garage for
+// good, `keep`, as a title's are): missions.js finish
+export const JOB_VEHICLE_AT = 5;
+export const JOB_VEHICLE = { gow: 'vaultvan', run: 'heron', circuit: 'dustdevil', tower: 'blackout' };
 export const RUN = MISSION_KINDS.run;
+export const TOWER = MISSION_KINDS.tower;
 export const INCIDENT = MISSION_KINDS.incident;
 export const SECURE = MISSION_KINDS.secure;
 export const VIP = MISSION_KINDS.vip;

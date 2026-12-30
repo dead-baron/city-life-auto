@@ -444,6 +444,12 @@ const WART = {
   grenade: (p) => { p.E(11.5, 14, 6.5, 7, '#4a6a3a').R(9, 4, 14, 7, '#8a8e98').ink(); p.L(14, 5, 18, 5, '#c8ccd8').L(18, 5, 18, 10, '#c8ccd8').L(8, 11, 15, 11, '#2e4424').L(8, 15, 15, 15, '#2e4424').L(11.5, 8, 11.5, 20, '#2e4424'); },
   bow: (p) => bowShape(p, '#9a6234'),
   firebow: (p) => { bowShape(p, '#6a2a22', '#e8a82a'); p.P([[23, 12], [20, 9], [21, 12], [20, 15]], '#ff8a2a', { f: 1 }).D(22, 12, '#ffe07a').D(21, 8, '#ffd84a').D(22, 16, '#ff8a2a').D(19, 7, '#ff8a2a').D(8, 0, '#ff8a2a').D(8, 23, '#ff8a2a'); },
+  // a crossbow no longer than a pistol: the stock and grip, the short limbs across it, a bolt on the rail
+  crossbow: (p) => { p.R(3, 10, 19, 12, WOOD).P([[4, 13], [9, 13], [8, 20], [4, 20]], BLACK).L(16, 3, 19, 11, '#5a6474', 2).L(19, 11, 16, 19, '#5a6474', 2).ink(); p.L(16, 3, 10, 11, '#ece6d4').L(10, 11, 16, 19, '#ece6d4').L(9, 9, 20, 9, '#d8c8a0').P([[23, 9], [20, 7], [20, 11]], '#d0d4e0', { f: 1 }).L(8, 8, 9, 9, '#d83a3a').L(8, 10, 9, 9, '#d83a3a'); },
+  // the net launcher: a fat short tube, a net spilling from its mouth, its weights
+  netgun: (p) => { p.R(1, 9, 13, 14, '#4a5a72', { r: 1 }).P([[3, 15], [8, 15], [7, 21], [3, 21]], BLACK).R(12, 8, 14, 15, '#2e3038').ink(); for (const [x, y, X, Y] of [[15, 11, 22, 4], [15, 12, 23, 12], [15, 12, 22, 20], [18, 8, 18, 15], [21, 5, 21, 18]]) p.L(x, y, X, Y, '#d8ceb0'); for (const [x, y] of [[22, 4], [23, 12], [22, 20]]) p.D(x, y, '#8a8e98'); p.L(3, 9, 11, 9, '#8a9ab4'); },
+  // the flare pistol: a wide orange barrel that breaks at the hinge, a flare burning in its mouth
+  flaregun: (p) => { p.R(5, 7, 17, 12, '#e8702a', { r: 1 }).P([[5, 12], [10, 12], [9, 20], [4, 20]], '#2e3038').R(11, 13, 13, 14, '#2e3038', { f: 1 }).ink(); p.L(6, 7, 16, 7, '#ffb07a').P([[18, 7], [23, 9], [18, 12]], '#ffd84a', { f: 1 }).D(20, 9, '#fff6d0').D(21, 6, '#ff8a2a').D(22, 12, '#ff8a2a'); },
   rod: (p) => rod(p, '#d8b05a', '#8a8e98'),
   boomtest: (p) => { p.R(5, 9, 18, 20, '#f2c42a', { r: 1 }).R(10, 5, 13, 8, '#d8302a').ink(); p.L(7, 12, 16, 17, '#2e3038').L(16, 12, 7, 17, '#2e3038'); },
 };

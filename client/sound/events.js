@@ -73,6 +73,7 @@ export const EVENT_SOUNDS = {
   block: (ev, A) => A.at(ev.w === 28 ? 'zing' : ev.w ? 'clank' : 'punch', ev.x, ev.y, 0.8),   // (a guard taking a blow: combat.js blocked)
   guard: null,   // (the guard pose raised or let down: re-sent while it's held, heard only when it takes a blow - 'block')
   // a deflected arrow landing (combat.js): the shaft clattering down; a fire arrow's flame hissing out
+  netted: (ev, A) => { A.at('impact_wood', ev.x, ev.y, 0.3); },
   arrowdrop: (ev, A) => { A.at('impact_wood', ev.x, ev.y, 0.35); if (ev.f) A.at('sear', ev.x, ev.y, 0.3); },
   spark: (ev, A) => A.at('ricochet', ev.x, ev.y, 0.6),
   knockdown: at('knockdown', 1.1),
@@ -236,6 +237,7 @@ export const EVENT_SOUNDS = {
   cast: at('cast'),
   nibble: (ev, A) => A.at('splash', ev.x, ev.y, 0.3, { n: 3 }),   // (a fish at the bait: the bobber twitches)
   bite: at('bite'),
+  whistle: at('fingerwhistle'),   // (somebody whistled: the emote - server petlife.js)
   bark: at('dog'),   // (a police dog let out of the car, straining at the lead, let go: server k9.js)
   yelp: at('dog', 0.45),   // (the police dog hurt: it lets go, limps off)
   k9bite: (ev, A) => { A.at('dog', ev.x, ev.y, 1); A.at('punch', ev.x, ev.y, 0.7); },   // (the police dog gets hold of someone: k9.js)

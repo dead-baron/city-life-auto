@@ -8,7 +8,7 @@ export const TRIM_DB = Object.freeze({
   cast: 5.2, cavedrip: -0.6, chainsaw: 2.5, checkpoint: 5.9, cheer: 1.8, chop: 4.5, churchbell: -6.2, churchbells: -6.4,
   clack: -2.5, clang: -2.4, clank: 1.7, clap: 4.8, click: 8.9, coin: -5.8, crackle: 12.1, crash: -6,
   cricket: 8, cut: 5, death: -4.1, deposit: -1.9, dog: 4.5, doorbell: -6.4, douse: 0.5, drip: -4.4,
-  drop: 20.0, enginestart: 3.5, explosion: -2.7, farhorn: 2.1, farsiren: -6.2, flarestrike: -0.4, flutter: 3.1, foliage: 1.8,
+  drop: 20.0, enginestart: 3.5, explosion: -2.7, farhorn: 2.1, farsiren: -6.2, fingerwhistle: -0.2, flarestrike: -0.4, flutter: 3.1, foliage: 1.8,
   gate: 1, gatearm: 9, glass: 0.3, goal: 1.1, golfcup: 0.8, golfhit: 4.1, good: -8.7, growl: 5.3,
   gull: 4.2, gun_pistol: 2.8, gun_revolver: 2.5, gun_rifle: 3.4, gun_rocket: 4.9, gun_shotgun: 1.9, gun_silenced: 5.7, gun_smg: 11,
   gun_sniper: 2.2, gush: -8, heal: 1.1, hit: 14, honk: 7.7, hoof: -3.2, hoopin: 5.7, housedoor: 7.7,

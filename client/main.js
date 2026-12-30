@@ -1108,7 +1108,7 @@ function onEvent(ev) {
     case 'explode': S.boom.explode(ev, now, distVol(ev.x, ev.y)); sfx('explode', distVol(ev.x, ev.y)); break;   // (render/boom.js: the layered blast from its seed)
     case 'tankfire': { for (let k = 0; k < 7; k++) fx.fire(ev.x + Math.cos(ev.a) * k * 4, ev.y + Math.sin(ev.a) * k * 4); for (let k = 0; k < 4; k++) fx.smoke(ev.x, ev.y, false); fx.ring(ev.x, ev.y, 26, 'rgba(255,210,120,'); S.flashes.push({ x: ev.x, y: ev.y, t: 0.12, a: ev.a, r: 300 }); fx.tracer(ev.x, ev.y, ev.x + Math.cos(ev.a) * 90, ev.y + Math.sin(ev.a) * 90); break; }   // (the tank's cannon: H58; the muzzle flash lights the ground and the shell streaks off - MV1)
     case 'wreckland': S.boom.land(ev, now); break;   // a wreck blown up into the air comes down
-    case 'vcut': case 'vpart': case 'arrowdrop': S.boom.vdmg(ev, now); break;   // (a vehicle cut in two, a part off it: render/vehdmg.js)
+    case 'vcut': case 'vpart': case 'arrowdrop': case 'netted': S.boom.vdmg(ev, now); break;   // (a vehicle cut in two, a part off it: render/vehdmg.js)
     case 'runover': {   // under a car (server carhits.js): lying face down or on the back a few seconds; the car jolts
       const e = S.ents.get(ev.id);
       if (e) { e.runAt = now; e.runK = ev.k; e.runD = ev.d; }

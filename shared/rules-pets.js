@@ -17,6 +17,8 @@ export const PET = Object.freeze({
   stuckS: 2.5,                // held up by a corner this long: beside you again
   waitPx: 300,                // out of a door this far from where it waits: it finds you
   stayPx: 650,                // told to stay, it comes after you once you are this far
+  roamPx: 260, roamS: [3, 9], roamGone: 1500,   // let off: about so far round where it was, off somewhere else so often; gone from the street once you are this far and nobody sees it
+  callPx: [330, 430],         // whistled for and nowhere near: it comes running from about here
   faceReach: 48,              // turn to it this near: its menu
   speed: { dog: 122, puppy: 108, cat: 104 },   // (as pets.js PET_SPEED: 100 is a person's walk)
   sniffS: [9, 20],            // you stand about: it noses round you about this often
@@ -44,7 +46,7 @@ export const BREEDS = Object.freeze([
   { art: 'cat_black', k: 'cat', breed: 'black cat', look: 'Green eyes. Appears in rooms she was not let into.', names: ['Salem', 'Inky', 'Luna', 'Onyx'] },
   { art: 'cat_grey', k: 'cat', breed: 'gray tabby', look: 'Shy for a day. Then the couch is his.', names: ['Misty', 'Earl Grey', 'Ash', 'Pebble'] },
   { art: 'cat_ginger', k: 'cat', breed: 'ginger cat', look: 'Will follow food anywhere. Has.', names: ['Marmalade', 'Tiger', 'Cheddar', 'Rusty'] },
-  { art: 'catCalico', k: 'cat', breed: 'calico cat', look: 'Three colours and a favourite windowsill.', names: ['Patch', 'Clementine', 'Mosaic', 'Poppy'] },
+  { art: 'catCalico', k: 'cat', breed: 'calico cat', look: 'Three colors and a favorite windowsill.', names: ['Patch', 'Clementine', 'Mosaic', 'Poppy'] },
   { art: 'catWhite', k: 'cat', breed: 'white cat', look: 'Fluffy. Knows it.', names: ['Snowball', 'Pearl', 'Cloud', 'Duchess'] },
 ]);
 export const breedOf = (art) => BREEDS.find((b) => b.art === art) || null;

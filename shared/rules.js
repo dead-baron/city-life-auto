@@ -189,6 +189,9 @@ export { BUG_REPORT, PHOTO } from './rules-page.js';   // Report a bug: the text
 // now, so $100 maybe?" - 100 a felony)
 export const BUST_FINE_PER_STAR = 100;
 export const ARREST_REWARD_PER_STAR = 150;
+// ...and a suspect brought in unhurt (a taser, a tackle, their hands up: not bullets or a beating) pays an officer this many times as
+// much, in dollars and police XP (the owner, 12-26 11:42). A player's arrest: the XP alone (two friends could farm the rest)
+export const BY_THE_BOOK = 1.5;
 // Arrests (server/systems/custody.js; design notes 2026-10-08): cuffed, a wanted player is held face down on the ground
 // a few seconds, walked to a police car that's close by (or one is sent for them), driven to the nearest station and
 // booked into a cell - only then fined and stripped of their contraband and illegal guns. In the cell: pay the bail to
@@ -1393,6 +1396,11 @@ export const FEES = { rank: [1, 1, 1, 1.1, 1.15, 1.2, 1.3, 1.4] };
 // at orbitR px; its crew see them within sightPx (out in the open) and radio where they are to the cars. Unseen for lostS
 // s (or the stars gone) it flies home and lands; brought down (or gone home), another isn't sent for againS s.
 export const POLICE_AIR = { stars: 4, alt: 300, clear: 70, sightPx: 1100, orbitR: 200, lostS: 25, againS: 90, sep: 120 };   // (sep: the height it keeps from a suspect up in an aircraft - H69)
+// ...and an officer flying one (server/systems/spotter.js; 12-29): px - how far round it they see; mapPx - how far off the
+// suspects the squad cars are after are on their map; an arrest on the ground of someone they held in sight holdS seconds,
+// within freshS of the last look, pays them too: share of a wanted player's reward and XP, npcUsd / npcXp for one of the
+// city's own. ahead: where the searchlight falls with nobody in sight, px in front of the nose.
+export const SPOT = { px: 1100, mapPx: 3200, holdS: 5, freshS: 45, share: 0.5, npcUsd: 60, npcXp: 4, ahead: 300 };
 // ---- aircraft about the world (H66) - server/systems/airtraffic.js. Every everyS s or so (the first after firstS) a light
 // plane at a runway or an airstrip with someone within nearPx: out (the take-off roll, a climb out to cruise px and away)
 // or in (from approachPx out on the runway's line, at approachV px/s, gliding down glide px a px to the touch-down point,

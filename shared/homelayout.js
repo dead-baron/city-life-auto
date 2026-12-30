@@ -13,6 +13,7 @@
 //   (H71, an apartment block's lobby) M the mailboxes (use) Z the stairs up - U a flat's door and E the lift's doors (in
 //   the back wall, solid like it)
 import { levelRows, STAIRS, LEVEL_STAIRS } from './homeups.js';
+import { TOWER_PLANS } from './towerrooms.js';
 export const TILE_IN = 32;
 // (H77) the concept's new pieces, lower case in a plan: x a pool table  j an arcade cabinet  i a row of cinema seats  n a
 // kitchen island and its stools  s a sectional sofa (its long side)  b a bedside table and its lamp  l a floor lamp  w a
@@ -243,6 +244,8 @@ PLANS.bathsea = [
 // the mailboxes on the back wall, the lift beside them, the stairs up in the corner, a plant by the door - and the
 // landing's carpet runner along the back wall with the flats' doors, unit 1 first (U, numbered in order), each one's
 // spot to stand in front of it
+// the tower job's four floors (shared/towerrooms.js; server/systems/tower.js)
+Object.assign(PLANS, TOWER_PLANS);
 export const lobbyKey = (n) => `lobby${Math.max(4, Math.min(8, n | 0))}`;
 for (let n = 4; n <= 8; n++) {
   PLANS[lobbyKey(n)] = [
@@ -340,6 +343,7 @@ export function layout(key, tier = 0) {
     key: lv > 0 ? 'upper' : lv < 0 ? 'cellar' : sp.length === 3 ? home : key, spec: String(key), home: sp.length === 3 ? home : key, lv, arrive,
     stairsKind: !stairs ? '' : lv ? (lv > 0 ? 'down' : 'up') : sp[2],   // (the stairs' look: 'u' up, 'd' down, 'ud' both ways; on a level the way back)
     bath: /^bath/.test(String(key)) ? String(key).slice(4) || 'sento' : '',   // (a bathhouse's floor: its house style - 'sento', 'onsen', 'kr', 'spa', 'sea')
+    tower: /^tower[1-9]$/.test(String(key)) ? +String(key)[5] : 0,   // (a floor of the tower job: its number)
     tier, cols: C, rows: R, w: C * TILE_IN, h: R * TILE_IN, grid: rows, pieces, door, bays, doors, walls, wallRects,
     spawn: door ? { x: door.x, y: door.y - TILE_IN } : arrive,
     cell: at,

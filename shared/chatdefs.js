@@ -74,6 +74,7 @@ export const EMOTES = {
   shrug: { n: 'Shrug', tab: 'emote', b: 'question', text: 'shrugs', me: 'shrug' },
   clap: { n: 'Clap', tab: 'emote', text: 'claps', me: 'clap' },
   facepalm: { n: 'Facepalm', tab: 'emote', text: 'facepalms', me: 'facepalm' },
+  whistle: { n: 'Whistle', tab: 'emote', s: 1.6, text: 'whistles', me: 'whistle' },   // (12-29: two fingers and a blast of it - your pet comes back to it: server petlife.js whistle)
   salute: { n: 'Salute', tab: 'emote', text: 'salutes', me: 'salute' },
   sorry: { n: 'Sorry', tab: 'emote', b: 'sweat', text: 'apologizes', me: 'apologize' },
   angry: { n: 'Angry', tab: 'emote', b: 'anger', text: 'is angry', me: 'are angry' },

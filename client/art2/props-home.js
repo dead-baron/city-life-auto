@@ -1047,11 +1047,37 @@ export function jukebox(w = 32, d = 32, tier = 1, on = 0) {
   void tier;
   return m;
 }
+// the trophy case (w its length; look: a bit for each thing in it - shared/rules-missions.js TROPHIES, server trophies.js): a
+// cabinet with two glass shelves and a strip of light, five places to a shelf. Each thing is a little picture, 5 x 5, two
+// voxels to a dot and three deep; an empty place shows its felt.
+const CASE_COL = { g: '#f0c040', G: '#a87820', s: '#c8d0dc', S: '#7a8494', r: '#e03a3a', w: '#f6f4ee', k: '#23252c', b: '#3a7ae0', B: '#1f4a9a', t: '#d8b878', n: '#8a5a34', c: '#6ad0f0', o: '#ff9a30' };
+const CASE_THINGS = [
+  ['.....', '.ggg.', '.GGG.', 'ggggg', 'GGGGG'], ['.sss.', 'sSsSs', 'ssgss', 'sSsSs', '.sss.'], ['..r..', '..w..', 'r.k.b', 'w.w.w', 'r.k.b'], ['..c..', '.cBc.', '.cBc.', '.cBc.', '.cBc.'],
+  ['..k..', '..ww.', '..www', 'kkkkk', '.kkk.'], ['.kkk.', 'wwrww', 'wrrrw', 'wwrww', 'wwwww'], ['bbbbb', 'bbgbb', 'bgggb', '.bgb.', '..b..'], ['nn..n', '.nnnn', '..s..', 'nnnn.', 'n..nn'],
+  ['tttt.', '.tntt', '.ttrt', '.nttt', '.tttt'], ['n...n', 'nn.nn', '.n.n.', '.nnn.', '..n..'], ['.bbb.', 'bwwwb', 'bwwwb', '.bbb.', '.B.B.'], ['nwkwk', 'nkwkw', 'nwkwk', 'n....', 'n....'],
+  ['.....', 'c.cc.', 'ccckc', 'c.BB.', '..G..'], ['.o...', '.oS..', '.sss.', '.sSs.', '.sss.'],
+];
+export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
+  const P = L4(tier), m = new Vox(w, d, 58), f = d - 5, x0 = w / 2 - 31;
+  const wd = m.mat({ ramp: R(P.dark), k: 3, shade: grain(0.4) }), felt = m.mat({ ramp: R('#4a2030'), k: 2, emi: [120, 60, 70, 24 + on * 30], flag: F_NOCAST }), shelf = m.mat({ ramp: R('#a8d8e0'), k: 4, emi: [150, 220, 230, 30 + on * 24], flag: F_NOCAST });
+  const bulb = m.mat({ ramp: R('#fff0c0', 4, 3), k: 2, emi: [255, 236, 180, 120 + on * 130], flag: F_NOCAST }), brass = m.mat({ ramp: R('#c8a050'), k: 4 });
+  const col = {}, of = (c) => (col[c] ??= m.mat({ ramp: R(CASE_COL[c]), k: 3, emi: [1, 3, 5].map((i) => parseInt(CASE_COL[c].slice(i, i + 2), 16)).concat(26 + on * 22), flag: F_NOCAST }));
+  m.box(x0, 9, 0, x0 + 62, f, 54, wd); m.box(x0 - 1, 8, 0, x0 + 63, f + 1, 8, wd); m.box(x0 - 1, 8, 52, x0 + 63, f + 1, 55, wd);
+  m.box(x0 + 2, f - 6, 10, x0 + 60, f, 50, 0); m.box(x0 + 2, f - 7, 10, x0 + 60, f - 6, 50, felt);
+  m.box(x0 + 3, f - 5, 49, x0 + 59, f - 2, 50, bulb); m.box(x0 + 27, f, 4, x0 + 35, f + 1, 5, brass);
+  for (const z of [23, 36]) m.box(x0 + 2, f - 6, z, x0 + 60, f - 1, z + 1, shelf);
+  CASE_THINGS.forEach((rows, i) => {
+    if (!((look >> i) & 1)) return;
+    const sx = x0 + 3 + (i % 5) * 11.4, sz = [37, 24, 11][Math.floor(i / 5)];
+    rows.forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] !== '.') m.box(Math.round(sx) + c * 2, f - 4, sz + (4 - r) * 2, Math.round(sx) + c * 2 + 2, f - 1, sz + (4 - r) * 2 + 2, of(row[c])); });
+  });
+  return m;
+}
 // which of them have a lit state (homeart2.js makes them again as the lights come on), and the light each throws into
 // the room at night: [height, kind - a lamp's warm pool, a screen's cold one, a neon's own colour]
-export const LIT = new Set([';', '~', ',', '<', '-', '>', '}']);
-export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '<': [26, 'tv'], '>': [30, 'tv'], '~': [31, 'neon'], '}': [30, 'neon'] };
+export const LIT = new Set([';', '~', ',', '<', '-', '>', '}', '"']);
+export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '<': [26, 'tv'], '>': [30, 'tv'], '~': [31, 'neon'], '}': [30, 'neon'], '"': [40, 'lamp'] };
 
 export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub,
   2: poster, 0: mirror, 1: wallClock, 3: wallShelf, 8: antlers, 9: mountedFish, '/': wallGuitar, '|': curtains, ';': sconce, '~': neon, ',': chandelier,
-  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox };
+  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase };

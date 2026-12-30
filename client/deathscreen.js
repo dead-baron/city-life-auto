@@ -45,7 +45,8 @@ export function deathChoices(me, pick = null) {
   const dn = me.down, down = !!(dn && !dn.finished), opts = me.spawnOpts || [], at = me.deadAt || null;
   const far = (o) => (at && o.x !== undefined ? Math.hypot(o.x - at[0], o.y - at[1]) : 0);
   const chosenId = pick ?? me.spawnChoice;
-  const sorted = [...opts].sort((a, b) => far(a) - far(b));
+  const law = (o) => (o.kind === 'police' ? 0 : 1);   // (an officer down: their stations are what is offered, so they lead the list - homes.js)
+  const sorted = [...opts].sort((a, b) => law(a) - law(b) || far(a) - far(b));
   const places = sorted, ch = opts.find((o) => o.id === chosenId);
   const wet = dn && dn.wet, aw = wet ? 'rescue boat' : 'ambulance';
   const help = !down ? [] : [
@@ -177,7 +178,7 @@ export function draw(H, me) {
   const rows = $('d-rows'), rsig = C.places.map((o) => o.id + (o.on ? '*' : '')).join();
   if (rows.dataset.sig !== rsig) {
     rows.dataset.sig = rsig;
-    rows.innerHTML = C.places.map((o, i) => `<button type="button" data-id="${esc(o.id)}" class="${o.on ? 'on' : ''}">${o.kind === 'home' ? pix('home') : `<span class="n">${i + 1}</span>`}<span class="nm">${esc(o.label)}</span>${me.deadAt && o.x !== undefined ? `<span class="dd">${km(o.d)}</span>` : ''}<span class="ck">${o.on ? pix('check') : ''}</span></button>`).join('');
+    rows.innerHTML = C.places.map((o, i) => `<button type="button" data-id="${esc(o.id)}" class="${o.on ? 'on' : ''}">${o.kind === 'home' || o.kind === 'police' ? pix(o.kind === 'home' ? 'home' : 'star') : `<span class="n">${i + 1}</span>`}<span class="nm">${esc(o.label)}</span>${me.deadAt && o.x !== undefined ? `<span class="dd">${km(o.d)}</span>` : ''}<span class="ck">${o.on ? pix('check') : ''}</span></button>`).join('');
     requestAnimationFrame(() => rows.querySelector('.on')?.scrollIntoView({ block: 'nearest' }));
   }
   const rem = deathLeft(H.dp, me, now), dn = me.down;
@@ -347,7 +348,7 @@ function render(H, c) {
     if (on) { g.fillStyle = 'rgba(226,189,87,.3)'; g.beginPath(); g.arc(x, y, r + 7, 0, 6.28); g.fill(); }
     g.fillStyle = on ? gold : danger; g.strokeStyle = ink; g.lineWidth = 2.5;
     g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); g.stroke();
-    g.fillStyle = ink; g.fillText(o.kind === 'home' ? '⌂' : String(i + 1), x, y + 1);
+    g.fillStyle = ink; g.fillText(o.kind === 'home' ? '⌂' : o.kind === 'police' ? '★' : String(i + 1), x, y + 1);
     SM.hits.unshift([x, y, o]);
   }
   if (fellAt) {   // "You fell here": over its ring, or the first side of it no numbered place covers (the owner, 11-22: its words under the "1")

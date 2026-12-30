@@ -13,6 +13,7 @@ import { PAINTS, VEHICLES } from '../../shared/vehicles.js';
 import { pedSprite, PED_BOX } from './sprites.js';
 import { decodeLook, lookToApp } from '../../shared/lookcore.js';
 import { sfx } from '../audio.js';
+import * as towerview from './towerview.js';   // (the tower job's floors: what the guards see, the beams, the prize - server/systems/tower.js)
 
 const DT = 1 / TICK_HZ;
 const looks = new Map();   // a friend's look by name (sent now and then)
@@ -46,7 +47,7 @@ export function onMsg(state, m) {
   if (!st || st.id !== m.id || m.plan !== (st && st.plan)) st = { id: m.id, cars: [], name: '', garage: 0, sleepS: HOME_IN.sleepS, wakeH: HOME_IN.wakeH };
   Object.assign(st, m);
   st.pet = m.pet || null;   // (H71: your pet - its name, look and bed come now and then, where it is every time)
-  st.suit = m.suit || null; st.folk = m.folk || null;   // (a bathhouse: your bathing suit, the bathers going through the routine)
+  st.suit = m.suit || null; st.folk = m.folk || null; st.tw = m.tw || null;   // (a bathhouse: your bathing suit, the bathers going through the routine)
   if (m.looks) for (const k in m.looks) folkLooks.set(k, m.looks[k]);
   if (m.pet && m.pet.art) st.petI = { n: m.pet.n, art: m.pet.art, bx: m.pet.bx, by: m.pet.by };
   if (!m.pet) st.petI = null;
@@ -153,16 +154,19 @@ function frame(now) {
       g.strokeStyle = `rgba(150,240,255,${0.6 + 0.3 * Math.sin(now / 220)})`; g.lineWidth = 2;
       g.strokeRect(u.x + 1, u.y + 1, u.w - 2, u.h - 2); g.restore();
     }
+    if (L.tower) towerview.under(g, L, st, now, folkAt);
     for (const o of st.others || []) friend(L, o, now);
     if (st.folk) folkV1(now);
     you(L, me, now);
     nightV1(L);
     fireFx(L, now);
     if (L.bath) bathFx(L, now);
+    if (L.tower) towerview.over(g, L, st, now, me, folkAt);
   }
   if (st.doors && !(v2 && art && art.ready)) lobbyMarks(L, false, now);   // (H71: a lobby's door numbers, yours lit - art v2 draws them with the back wall, under the people)
   if (st.edit) editMarks(L, me, now);
   g.setTransform(1, 0, 0, 1, 0, 0);
+  if (L.tower) towerview.screen(g, W, H, st, now);
   hudText(W, H, dpr, now);
 }
 
@@ -183,6 +187,7 @@ function drawArt(L, me, u, now) {
   const f = art.floor, yd = art.yard;
   g.drawImage(yd.cv, yd.x, yd.y, yd.G.w * ap, yd.G.h * ap);
   g.drawImage(f.cv, 0, 0, f.G.w * ap, f.G.h * ap);
+  if (L.tower) towerview.under(g, L, st, now, folkAt);
   const list = [];
   const pt = st.pet, pi = st.petI;
   if (pt && pi) {   // (H71) your pet: its bed on the floor, and it - art v2's own dog or cat, as in the street
@@ -254,6 +259,7 @@ function drawArt(L, me, u, now) {
   tvGlow(L, now);
   fireFx(L, now);
   if (L.bath) bathFx(L, now);
+  if (L.tower) towerview.over(g, L, st, now, me, folkAt);
   return true;
 }
 // the classic view after dark: the place dimmed, warm light round the lamps, the bed, the table and the kitchen
@@ -657,7 +663,7 @@ function piece(b, p, P, L) {
 }
 // a decoration's colour in this view, and whether it's a round thing (a vase, a globe, a tree, a chandelier)
 const DECO_FLAT = { 2: ['#e8c040'], 0: ['#a8c4d4'], 1: ['#f2eee0'], 3: ['#8a6440'], 8: ['#e8dcc0'], 9: ['#4a8a9a'], '/': ['#c88a48'], '|': ['#8a2a34'], ';': ['#f0d8a0'], '~': ['#ff466e'], ',': ['#f8ecc0', 1],
-  '*': ['#e8404a', 1], '?': ['#eceae2'], '(': ['#3a78b0', 1], ')': ['#8a6440'], '<': ['#3a8ab8'], '-': ['#2a6a3a', 1], ']': ['#a06c42'], '>': ['#a06c42'], '[': ['#8a6440'], '{': ['#3a2418'], '}': ['#6a2a1e'] };
+  '*': ['#e8404a', 1], '?': ['#eceae2'], '(': ['#3a78b0', 1], ')': ['#8a6440'], '<': ['#3a8ab8'], '-': ['#2a6a3a', 1], ']': ['#a06c42'], '>': ['#a06c42'], '[': ['#8a6440'], '{': ['#3a2418'], '}': ['#6a2a1e'], '"': ['#c8a050'] };
 
 // ---- decorating (H67): where the piece in your hands would go - green where it fits, red where it can't - or the spot
 // in front of you (and the piece of yours on it) outlined; the server says the same (shared/homedecor.js canPlace)

@@ -343,6 +343,9 @@ const OWN = {
   'heavy-flashlight': 'M3.51 18.22L11.29 10.44L11.29 6.48L15.54 2.24L21.76 8.46L17.52 12.71L13.56 12.71L5.78 20.49ZM6.98 14.76L6.13 13.91L7.9 12.14L8.75 12.99M13.41 4.36L19.64 10.59',
   'taser': 'M2.5 7H12.5V11H2.5ZM12.5 6H15.5V12H12.5ZM4.5 11L3.3 18.5H7.3L8.3 13.8H10M20.5 2.5L17.5 8.5H21.5L18.5 15',
   'pepper-spray': 'M4.5 9.5H10.5V21H4.5ZM5.5 9.5V6H9L10.5 7.5M4.5 13.5H10.5M14 7.5H14.01M17 5H17.01M17 10H17.01M20 3H20.01M20 7.5H20.01M20 12H20.01',
+  'crossbow': 'M3 10H18V12.5H3ZM4.5 12.5L3.5 19.5H7.5L8.5 12.5M14 3C18.5 5 18.5 17.5 14 19.5M14 3L9 11.2L14 19.5M18 11.2H22',
+  'net-launcher': 'M2 9H12V14H2ZM4 14L3 20H7L8 14M12 8.5V14.5M12 11.5L21.5 4.5M12 11.5H22M12 11.5L21.5 18.5M17 8V15M20.5 5.3V17.7',
+  'flare-pistol': 'M4 7.5H15V12.5H4ZM5 12.5L3.8 20H8L9.2 12.5M10.5 12.5V15.5H12.5V12.5M17.5 10H21.5M17 7L20 4.5M17 13L20 15.5',
   'bow': 'M8 2.5C17.5 5 17.5 19 8 21.5M8 2.5L4.5 12L8 21.5M2.5 12H21.5M18.5 9L21.5 12L18.5 15',
   'fire-bow': 'M7 2.5C16.5 5 16.5 19 7 21.5M7 2.5L3.5 12L7 21.5M1.5 12H16.5M19 5.5C19.5 8 22.5 9.5 22.5 12.5A3 3 0 0 1 16.5 12.5C16.5 11 17 10 18 9.5C18 10.8 18.6 11.3 19.4 11C19.2 9.5 18.5 7.8 19 5.5Z',
   'grenade': 'M5.5 15a5.5 6.5 0 1 0 11 0a5.5 6.5 0 1 0-11 0M9 8.6V6.4H13V8.6M13 6.4C15.8 6.4 17.8 8.2 17.8 11.2V14M8 5.4A2 2 0 1 1 4 5.4A2 2 0 1 1 8 5.4M11 11.5V18.5M7.5 15H14.5',
@@ -415,6 +418,7 @@ const VP = {
   bazooka: '0000000003807ff4057ff0f00e00c0000000', 'sam-launcher': '00000030c69e5ee3ce338478798200000000',
   flamethrower: '00200200600700d00d7f65187f01f81f8000', pistol: '0000000007fc4067fe2202e0280680780000',
   'service-pistol': '0000000007fe4067fc27c2c0280780000000', 'silenced-pistol': '0000000007ff43f7ff2c02c0280700000000',
+  crossbow: '00003001800c004ffeffc60460c618030000', 'net-launcher': '00000500a01502afd5fcafd562a61560a005', 'flare-pistol': '0000020087f27f77f2340748782700700000',
   revolver: '0000000001fe1bf3be3e03c0300300300000', smg: '0000000003f860c7f81f01f01f0030000000', rifle: '0000000001f0f1ebf0e60860000000000000',
   'assault-rifle': '0000000001fef1ebf0e50870030000000000', 'patrol-rifle': '0000000e05f071e5f0160060000000000000',
   'police-assault-rifle': '0000001e07f2f1eff0d60060000000000000', 'marksman-rifle': '0000001f01007feffee0c80c000000000000',
@@ -457,10 +461,10 @@ export function glyph(name, px = 0) {
 // what you hold, as its glyph (the weapon button, HIT and the bag: shared/items.js WEAPONS' id, else its type)
 const WEAPON_GLYPH = { fists: 'fist', bat: 'bat', knife: 'knife', huntknife: 'hunting-knife', crowbar: 'crowbar', sledge: 'sledgehammer', baton: 'nightstick',
   sword: 'sword', katana: 'katana', plasma: 'plasma-blade', heavyflash: 'heavy-flashlight', taser: 'taser', pepper: 'pepper-spray', spikes: 'spikes', rod: 'fishing-rod',
-  bow: 'bow', firebow: 'fire-bow', grenade: 'grenade', boomtest: 'bomb', rocket: 'bazooka', sam: 'sam-launcher', flamer: 'flamethrower',
+  bow: 'bow', crossbow: 'crossbow', netgun: 'net-launcher', flaregun: 'flare-pistol', firebow: 'fire-bow', grenade: 'grenade', boomtest: 'bomb', rocket: 'bazooka', sam: 'sam-launcher', flamer: 'flamethrower',
   pistol: 'pistol', service: 'service-pistol', spistol: 'silenced-pistol', revolver: 'revolver', smg: 'smg', rifle: 'rifle', arifle: 'assault-rifle', prifle: 'patrol-rifle',
   passault: 'police-assault-rifle', psniper: 'marksman-rifle', huntrifle: 'hunting-rifle', varmint: 'varmint-rifle', shotgun: 'shotgun', pshotgun: 'riot-shotgun' };
-const TYPE_GLYPH = { gun: 'pistol', melee: 'bat', grenade: 'grenade', bow: 'bow', rocket: 'bazooka', taser: 'taser', spray: 'pepper-spray', flame: 'flamethrower', tool: 'fishing-rod', deploy: 'spikes' };
+const TYPE_GLYPH = { gun: 'pistol', melee: 'bat', grenade: 'grenade', bow: 'bow', net: 'net-launcher', rocket: 'bazooka', taser: 'taser', spray: 'pepper-spray', flame: 'flamethrower', tool: 'fishing-rod', deploy: 'spikes' };
 export function glyphOfWeapon(id, type) { return WEAPON_GLYPH[id || 'fists'] || TYPE_GLYPH[type] || 'pistol'; }
 
 // ---- the action button says what pressing it will do (the owner, 11-05: "no hands"). The server's prompt ("E: Enter

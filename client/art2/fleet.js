@@ -12,11 +12,12 @@ import '../../shared/vehicles2.js';   // (the second lot of cars, 12-16: whoever
 const { R, deco, shell, glassy, wheels, crateOn, carBody, thirdBrake, cutBed, truckCab, chassis, truckRear, boxBody, roofKit, rescueBoat } = KIT;
 const DIMS = { convertible: [104, 50], lowrider: [112, 50], muscle: [104, 50], hothatch: [82, 46], jeep: [92, 50], movingvan: [132, 56], icecream: [114, 54], sailboat: [118, 40], pontoon: [112, 52], trawler: [150, 56], cabincruiser: [128, 50], rib: [88, 42], semi: [124, 58], trailer: [250, 60], boxtrailer: [250, 60], forklift: [96, 32],
   // the second lot (12-16, shared/vehicles2.js; suv, limo, foodtruck and tugboat are vehicles.js's own models)
-  coupe: [96, 48], supercar: [100, 52], luxsedan: [112, 50], wagon: [106, 48], minivan: [102, 52], roadster: [84, 44], rally: [88, 48], monster: [112, 56], camper: [118, 54], buggy: [76, 48] };
+  coupe: [96, 48], supercar: [100, 52], luxsedan: [112, 50], wagon: [106, 48], minivan: [102, 52], roadster: [84, 44], rally: [88, 48], monster: [112, 56], camper: [118, 54], buggy: [76, 48],
+  vaultvan: [118, 56], heron: [108, 42], dustdevil: [98, 54], blackout: [98, 50] };   // (the jobs' own: shared/vehicles2.js)
 const TALL = { convertible: 30, lowrider: 29, muscle: 30, hothatch: 31, jeep: 40, movingvan: 60, icecream: 64, sailboat: 96, pontoon: 34, trawler: 70, cabincruiser: 46, rib: 26, semi: 60, trailer: 30, boxtrailer: 66, forklift: 44,
-  coupe: 30, supercar: 27, luxsedan: 34, wagon: 35, minivan: 43, roadster: 26, rally: 37, monster: 60, camper: 62, buggy: 40 };
+  coupe: 30, supercar: 27, luxsedan: 34, wagon: 35, minivan: 43, roadster: 26, rally: 37, monster: 60, camper: 62, buggy: 40, vaultvan: 58, heron: 30, dustdevil: 54, blackout: 30 };
 const PAINT = { convertible: '#5ab0a8', lowrider: '#7a2a8a', muscle: '#d88a2a', hothatch: '#c8302c', jeep: '#5e6e3e', movingvan: '#e8702a', icecream: '#f2a6c0', sailboat: '#22305a', pontoon: '#2f8a86', trawler: '#a8342a', cabincruiser: '#22305a', rib: '#4a4c52', semi: '#c8302c', trailer: '#5a5e66', boxtrailer: '#e8e6e0', forklift: '#e8b018',
-  coupe: '#3a6ab0', supercar: '#e8b018', luxsedan: '#1e2430', wagon: '#6a7a5a', minivan: '#8a94a0', roadster: '#c8302c', rally: '#e8e6e0', monster: '#c8401c', camper: '#3f8a86', buggy: '#e8702a' };
+  coupe: '#3a6ab0', supercar: '#e8b018', luxsedan: '#1e2430', wagon: '#6a7a5a', minivan: '#8a94a0', roadster: '#c8302c', rally: '#e8e6e0', monster: '#c8401c', camper: '#3f8a86', buggy: '#e8702a', vaultvan: '#3a4658', heron: '#121826', dustdevil: '#d8a04a', blackout: '#101116' };
 // the car bodies (vehicles.js carBody's spec: x along the length as a fraction of it)
 const BODY = {
   convertible: { belt: 17, nose: 13, tail: 15.5, hood: 0.64, boot: 0.24, roof: 17, wheels: [0.19, 0.8], wr: 7.5, seams: [0.52], lampW: 9, rf: 8, rr: 6, shoulder: 0.4, tailUp: 2 },
@@ -38,6 +39,11 @@ const BODY = {
   camper: { belt: 25, nose: 21, tail: 24.5, hood: 0.84, boot: 0, cab: [0, 0.88], roof: 47, fr: 9, br: 0, ci0: 0.5, ci1: 2.5, wheels: [0.17, 0.81], wr: 8, z0: 5, seams: [0.7], pillars: [], lampW: 8, lampZ: 17, tailUp: 4, rr: 4, rf: 8,
     win: (x, y, z, face) => face === 'front' || (face === 'side' && z > 31 && z < 42 && ((x > 80 && x < 97) || (x > 24 && x < 44) || (x > 50 && x < 70))) || (face === 'back' && z > 30 && z < 41) },
   buggy: { belt: 15, nose: 10.5, tail: 14, hood: 0.62, boot: 0.18, roof: 15, wheels: [0.21, 0.8], wr: 8.5, ww: 9, wi: 0, z0: 6, seams: [], lampW: 6, rf: 10, rr: 6, shoulder: 0.3 },
+  // ---- the jobs' own (12-29)
+  vaultvan: { belt: 25, nose: 20.5, tail: 24.5, hood: 0.8, boot: 0, cab: [0, 0.85], roof: 45, fr: 8, br: 0, ci0: 0.5, ci1: 2, wheels: [0.17, 0.81], wr: 8.5, ww: 8, z0: 5, seams: [0.64], pillars: [], lampW: 8, lampZ: 16, rr: 3, rf: 5,
+    win: (x, y, z, face) => (face === 'front' && z > 29) || (face === 'side' && x > 76 && x < 91 && z > 30 && z < 40) },
+  dustdevil: { belt: 25, nose: 20, tail: 23, hood: 0.74, boot: 0.02, cab: [0.36, 0.72], roof: 39, fr: 12, br: 3, ci0: 3, ci1: 5.5, wheels: [0.2, 0.81], wr: 10.5, ww: 10, wi: 0.2, z0: 9, seams: [0.56], pillars: [], lampW: 7, lampZ: 18, tailUp: 3, rf: 7, rr: 4 },
+  blackout: { belt: 16.5, nose: 11.5, tail: 15.5, hood: 0.66, boot: 0.16, cab: [0.2, 0.68], roof: 27.5, fr: 17, br: 17, ci0: 4, ci1: 7.5, wheels: [0.18, 0.81], wr: 7.6, ww: 8.5, wi: 1.4, z0: 2, seams: [0.5], pillars: [], lampW: 9, lampH: 3, rf: 10, rr: 8, shoulder: 0.42 },
 };
 const PASTEL = ['#f2a6c0', '#a8e0c8', '#a8c8f0', '#f2e0a0'];
 
@@ -137,7 +143,7 @@ function car(type, m, M, A, V, o) {
 
 // ---- the second lot (the owner, 12-16: "Let's add more vehicles and cars"; shared/vehicles2.js): each a car body
 // (BODY) and what makes it itself
-const LOT2 = new Set(['coupe', 'supercar', 'luxsedan', 'wagon', 'minivan', 'roadster', 'rally', 'monster', 'camper', 'buggy']);
+const LOT2 = new Set(['vaultvan', 'dustdevil', 'blackout', 'coupe', 'supercar', 'luxsedan', 'wagon', 'minivan', 'roadster', 'rally', 'monster', 'camper', 'buggy']);
 function car2(type, m, M, A, V, o, b, s, v) {
   const L = m.w, W = m.d, cy = b.cy;
   const pipes = (ys, z = 3) => { for (const y of ys) m.box(-1, y, z, 3, y + 2, z + 2, M.chrome); };
@@ -173,6 +179,45 @@ function car2(type, m, M, A, V, o, b, s, v) {
     if (v & 1) deco(m, M.dark, 0, 0, s.roof - 1.5, L, W, m.h, (x, y, z, vv, side) => side === 'z' && vv === M.body);
     for (const y of [cy - 9, cy + 7]) m.box(-1, y, 3, 3, y + 2, 5, M.chrome);
     A.seat = [L * 0.56, cy - W * 0.18, b.belt + 2];
+  }
+  if (type === 'vaultvan') {
+    // a money van out of service: steel panels and their rivets, the gold band and its shield still on the side, slits high up,
+    // the back's two doors and their bar, a dead beacon on the roof
+    const gold = m.mat({ ramp: R('#d8a838'), k: 4 }), rivet = m.mat({ ramp: R('#6a788c'), k: 3 });
+    deco(m, gold, 0, 0, b.belt - 6, L * 0.8, W, b.belt - 3, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+    deco(m, rivet, 0, 0, b.z0 + 4, L * 0.62, W, s.roof - 2, (x, y, z, vv, side) => side === 'y' && vv === M.body && (Math.round(x) % 24 === 0 || (Math.round(z) % 12 === 0 && Math.round(x) % 4 === 0)));
+    deco(m, M.dark, L * 0.12, 0, s.roof - 8, L * 0.5, W, s.roof - 5, (x, y, z, vv, side) => side === 'y' && Math.round(x) % 20 < 12);
+    deco(m, gold, L * 0.26, 0, b.belt + 1, L * 0.4, W, b.belt + 10, (x, y, z, vv, side) => side === 'y' && Math.abs(x - L * 0.33) < 5 - Math.max(0, b.belt + 6 - z) * 0.8);
+    deco(m, M.seam, 0, 0, b.z0 + 3, 2, W, s.roof - 3, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < 0.6);
+    m.box(-1, cy - 8, b.belt + 2, 1, cy + 8, b.belt + 4, M.trim);
+    m.box(L * 0.7, cy - 9, s.roof, L * 0.76, cy + 9, s.roof + 3, M.dark);
+    A.seat = [L * 0.7, cy - W * 0.19, b.belt + 3];
+  }
+  if (type === 'dustdevil') {
+    // a desert racer: high on its long springs, the bed open behind a two-seat cab with the spare lying in it, a cage over
+    // that, six lamps on the roof, a number on the doors, skid plate, knobbly tyres
+    const plate = m.mat({ ramp: R('#b8bec8'), k: 4 }), yl = m.mat({ ramp: R('#ffe8a0', 5, 3), k: 3 });
+    m.fill((x, y) => (x > L * 0.05 && x < L * 0.32 && Math.abs(y - cy) < b.hw0 - 4 ? 0 : -1), 0, 0, Math.floor(b.belt - 7), m.w, m.d, m.h);
+    m.cyl('z', L * 0.18, cy, 0, 10, b.belt - 7, b.belt - 2, M.tyre, 5, M.rim);
+    for (const x of [L * 0.06, L * 0.32]) { for (const y of [5, W - 7]) m.box(x, y, b.belt - 1, x + 2, y + 2, s.roof, M.trim); m.box(x, 5, s.roof - 2, x + 2, W - 5, s.roof, M.trim); }
+    for (const y of [5, W - 7]) m.box(L * 0.06, y, s.roof - 2, L * 0.34, y + 2, s.roof, M.trim);
+    m.box(L * 0.62, cy - 15, s.roof, L * 0.65, cy + 15, s.roof + 1.5, M.dark); for (let k = 0; k < 6; k++) m.box(L * 0.64, cy - 14.5 + k * 5, s.roof + 1, L * 0.67, cy - 10.5 + k * 5, s.roof + 5, yl);
+    deco(m, M.white, L * 0.42, 0, b.z0 + 5, L * 0.56, W, b.belt - 1, (x, y, z, vv, side) => side === 'y' && vv === M.body); 
+    { const x0 = L * 0.46, w = 6, z0 = b.z0 + 6.5, z1 = b.belt - 2.5; deco(m, M.black, x0, 0, z0, x0 + w, W, z1, (x, y, z, vv, side) => { const u = y > cy ? x - x0 : x0 + w - x; return side === 'y' && (z > z1 - 1.8 || Math.abs(u - 1.6 - (z - z0) * 3.4 / (z1 - z0)) < 1); }); }   // (its number: a 7 the right way round on both sides)
+    deco(m, M.stripeRed, 0, 0, b.z0 + 2, L, W, b.z0 + 5, (x, y, z, vv, side) => side === 'y' && vv === M.body);
+    m.box(L - 7, 8, b.z0 - 3, L + 1, W - 8, b.z0 + 2, plate);
+    A.seat = [L * 0.55, cy - W * 0.18, b.belt + 2];
+  }
+  if (type === 'blackout') {
+    m.look.sheen = 0.12;
+    // the getaway: everything on it dull and dark - the glass, the rims, the badges gone - low and wide, a lip on the boot; one
+    // thin red line along the sills is all there is to see
+    deco(m, M.dark, 0, 0, b.belt - 1, L, W, b.belt, (x, y, z, vv, side) => side === 'y');
+    deco(m, M.stripeRed, L * 0.2, 0, b.z0 + 2, L * 0.8, W, b.z0 + 3, (x, y, z, vv, side) => side === 'y');
+    m.box(0, 4, s.tail, L * 0.05, W - 4, s.tail + 1.6, M.dark);
+    m.box(L * 0.74, cy - 7, b.belt - 2, L * 0.84, cy + 7, b.belt - 0.5, M.dark);
+    deco(m, M.black, L - 3, 0, b.z0 + 1, L, W, b.lz - 1, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < b.hw0 - 5);
+    for (const y of [cy - 9, cy + 7]) m.box(-1, y, 3, 3, y + 2, 5, M.dark);
   }
   if (type === 'wagon') {
     // the family's estate: the roof run right to the tail, rails along it and a box on some, wood down the sides on the
@@ -470,6 +515,20 @@ function boat(type, m, M, A, V, o) {
     m.box(L * 0.38, 7, hz + 28, L * 0.4, W - 7, hz + 30, M.white); m.box(L * 0.37, cy - 3, hz + 30, L * 0.41, cy + 3, hz + 32, M.dark);   // (the radar arch)
     rail(m, M, L * 0.8, L * 0.97, [4, W - 5], hz + 2, 5);
     A.seat = [L * 0.53, cy - 2, hz + 18]; A.head.push([L - 2, cy, hz + 3]); A.tail.push([1, cy - 8, hz], [1, cy + 8, hz]); A.fire.push([L * 0.5, cy, hz + 8]);
+  }
+  if (type === 'heron') {
+    // the smuggler's: a long knife of a hull in one dark colour, a deck you could lie flat on, a slot of a cockpit behind a low
+    // screen, three black engines
+    const hz = 12, vinyl = m.mat({ ramp: R('#2c2e36'), k: 2 }); m.look.sheen = 0.1;
+    hull(m, { hz, bow: 0.55, rise: 4, top: M.body, deck: M.body, band: M.dark, za: 8, zb: 9, low: M.black });
+    m.fill((x, y) => (x > L * 0.16 && x < L * 0.46 && Math.abs(y - cy) < W / 2 - 6 ? 0 : -1), 0, 0, hz - 6, L, W, hz + 1);
+    deco(m, M.dark, L * 0.16, 0, hz - 7, L * 0.46, W, hz - 5, (x, y, z, vv, side) => side === 'z');
+    for (const y of [9, W - 17]) { m.box(L * 0.32, y, hz - 6, L * 0.39, y + 8, hz - 1, vinyl); m.box(L * 0.32, y, hz - 1, L * 0.34, y + 8, hz + 4, vinyl); }
+    m.box(L * 0.17, 7, hz - 6, L * 0.23, W - 7, hz - 1, vinyl);
+    m.box(L * 0.44, 7, hz - 4, L * 0.46, W - 7, hz + 2, M.dark);
+    for (let z = hz; z < hz + 6; z++) m.box(L * 0.5 - (z - hz) * 0.9, 7, z, L * 0.5 - (z - hz) * 0.9 + 1.4, W - 7, z + 1, M.glass);
+    for (const y of [cy - 11, cy, cy + 11]) { m.box(-3, y - 3.5, 5, 6, y + 3.5, 19, M.black); m.box(-3, y - 3, 17, 7, y + 3, 20, M.dark); }
+    A.seat = [L * 0.36, cy + 8, hz - 2]; A.head.push([L - 3, cy, hz + 2]); A.tail.push([1, cy - 8, hz], [1, cy + 8, hz]); A.fire.push([L * 0.3, cy, hz + 4]);
   }
   if (type === 'rib') rescueBoat(m, M, A, L, W, true);   // (the rescue boat's hull without its kit: the tubes in its paint)
   if (!A.wake) A.wake = [0, cy];

@@ -2636,13 +2636,7 @@ export class World2 {
     // page still making people's sprites those took every free job frame after frame - a new character's train came out
     // of its tunnel late and a car at a time, or was never drawn at all. The owner, 12-11: "kind of appears in chunks")
     for (const c of F.cars) this._trainAsk(c, F.myTrain);
-    for (const v of F.vehs) { this.sprPrio = v.id === meVeh ? -3 : -1; this._veh(v, now, v.id === meVeh); }
-    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) { if (WINDOW_PEOPLE) this._atWindow(p, now, F); continue; } this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
-    for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
     this.sprPrio = -1;
-    for (const c of F.cars) this._train(c, now, F.myTrain, F.sp);
-    if (!F.sub) { this._rides(F, now); this._forage(F); }   // (under the city: none of the surface's rides or finds)
-    if (!F.sub && (S.poolView || S.casView)) try { if (S.poolView && S.poolView.scene) S.poolView.scene(this, F); if (S.casView && S.casView.scene) S.casView.scene(this, F); } catch (e) { if (!this._tblErr) { this._tblErr = 1; console.warn('[art2] table games', e); } }   // (the games on the tables: tableSpr)
     if (A) {
       for (const c of F.crates) {
         const st = c.flags & 3;
@@ -2669,6 +2663,13 @@ export class World2 {
         ma.forEach(([x, y, a], i) => { const N = 32, hi = quant(a, N), e = this._arrowE[i] || (this._arrowE[i] = {}); this._small('proj', A.projKey(24, hi, N), [24, hi, N], e, x, y, -12); });
       }
     }
+    for (const v of F.vehs) { this.sprPrio = v.id === meVeh ? -3 : -1; this._veh(v, now, v.id === meVeh); }
+    for (const p of F.peds) { if (hidInRoom(S.map, p, F, S.myPedId)) { if (WINDOW_PEOPLE) this._atWindow(p, now, F); continue; } this.sprPrio = p.id === S.myPedId ? -3 : -1; this._ped(p, now, p.id === S.myPedId, F); }
+    for (const p of F.riders) { this.sprPrio = p.id === S.myPedId ? -3 : -1; const car = S.ents.get(p.parent); this._ped(p, now, p.id === S.myPedId, F, 8 + (car ? (car.rz || 0) * EL_Z + (car._jz || 0) : 0), car && car.kind === K.TRAIN ? car : null); }   // (up on the El: its car's height; over a jump: its bike's)
+    this.sprPrio = -1;
+    for (const c of F.cars) this._train(c, now, F.myTrain, F.sp);
+    if (!F.sub) { this._rides(F, now); this._forage(F); }   // (under the city: none of the surface's rides or finds)
+    if (!F.sub && (S.poolView || S.casView)) try { if (S.poolView && S.poolView.scene) S.poolView.scene(this, F); if (S.casView && S.casView.scene) S.casView.scene(this, F); } catch (e) { if (!this._tblErr) { this._tblErr = 1; console.warn('[art2] table games', e); } }   // (the games on the tables: tableSpr)
     // the birds (simulated in main.js): the providers' pigeons and gulls, flapping when they fly
     if (A && A.critterKey && A.critterInfo && !F.sub) for (const b of this.api.birds) {   // (not down in the tunnel: they don't fly there)
       const kind = b.gull ? 'seagull' : 'pigeon', info = this.critInfo[kind] || (this.critInfo[kind] = A.critterInfo(kind) || { frames: 1, fps: 10 });

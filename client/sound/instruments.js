@@ -323,6 +323,11 @@ export const INSTR = {
     for (let k = 0; k < n; k++) { const tt = t + k * rr(0.25, 0.4); E.tone(o, tt, f, 0.11, v * 0.05, { wave: 'reed', f2: f * 0.7, lp: 1500 }); E.noise(o, tt, 0.08, v * 0.06, { ft: 'bandpass', f: 900, q: 1.2 }); }
     return n * 0.4 + 0.1;
   } },
+  // two fingers and a blast: up, held a hair, and a second one that falls away (12-29: calling your pet)
+  fingerwhistle: { pri: NORMAL, range: 1100, gap: 0.6, send: 0.15, play(E, o, t, v) {
+    for (const [d, a, b, l] of [[0, 1750, 2650, 0.17], [0.22, 2650, 2050, 0.26]]) { E.tone(o, t + d, a, l, v * 0.09, { type: 'sine', f2: b, a: 0.02 }); E.noise(o, t + d, l, v * 0.02, { ft: 'bandpass', f: (a + b) / 2, q: 4 }); }
+    return 0.55;
+  } },
   farsiren: { pri: AMBIENT, range: 6000, play(E, o, t, v) { const os = E.tone(o, t, 700, 4, v * 0.03, { type: 'triangle', a: 1, lp: 1400 }); os.frequency.linearRampToValueAtTime(1150, t + 1); os.frequency.linearRampToValueAtTime(700, t + 2); os.frequency.linearRampToValueAtTime(1150, t + 3); os.frequency.linearRampToValueAtTime(800, t + 4); return 4.1; } },
   farhorn: { pri: AMBIENT, range: 6000, play(E, o, t, v) { const d = rr(0.15, 0.35); E.tone(o, t, vary(392, 0.1), d, v * 0.03, { type: 'square', lp: 1000 }); E.tone(o, t, vary(494, 0.1), d, v * 0.025, { type: 'square', lp: 1000 }); return d + 0.05; } },
   drop: { pri: AMBIENT, range: 320, cache: 6, cacheLen: 0.05, play(E, o, t, v) { E.noise(o, t, rr(0.008, 0.016), v * 0.07, { color: 'pink', ft: 'bandpass', f: rr(2400, 5200), q: 1.1 }); return 0.03; } },   // (a raindrop: a soft tick, not a chirp)

@@ -75,9 +75,11 @@ export const PIECES = {
   exbike: { name: 'Exercise bike', w: 1, h: 1, cat: 'Amenities', ch: 'e', am: 1, use: 'bike' },
   shelves: { name: 'Storage shelves', w: 2, h: 1, cat: 'Storage', ch: 'z', craft: 1, use: 'store' },
   woodpile: { name: 'Woodpile', w: 1, h: 1, cat: 'Storage', ch: '&', craft: 1, use: 'store' },
+  // (given, never sold: the trophy case, one object in it for each kind of job done - its look `s` is which: server trophies.js)
+  case: { name: 'Trophy case', w: 2, h: 1, cat: 'Decor', ch: '"', gift: 1 },
 };
 export const KINDS = Object.keys(PIECES);
-export const SHOP_KINDS = KINDS.filter((k) => !PIECES[k].am && !PIECES[k].craft);   // (the hardware store's furniture counter)
+export const SHOP_KINDS = KINDS.filter((k) => !PIECES[k].am && !PIECES[k].craft && !PIECES[k].gift);   // (the hardware store's furniture counter)
 // the counter's aisles, in its order (12-16: forty pieces are a list too long to read down - economy.js furnitureMenu)
 export const AISLES = ['Seating', 'Tables', 'Bedroom', 'Living', 'Lighting', 'On the wall', 'Decor', 'Rugs', 'Storage', 'Utility', 'Garage'];
 export const aisleOf = (cat) => SHOP_KINDS.filter((k) => PIECES[k].cat === cat);

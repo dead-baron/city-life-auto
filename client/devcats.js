@@ -112,7 +112,7 @@ export const DEV_SECTIONS = [
   ] },
   { id: 'law', title: '🚨 Wanted & police', items: [
     ['★ 1 star (a word)', 'wanted', { soft: 1 }], ['★★ 2 stars', 'wanted', { n: 2 }], ['★★★★ 4 stars', 'wanted', { n: 4 }], ['★★★★★★ 6 stars (the army)', 'wanted', { n: 6 }], ['🧽 Clear wanted', 'clean'],
-    ['👮 Join the police', 'cop'], ['⬆ Promote police rank', 'promote'], ['🏛 Police station', 'near', { k: 'police' }],
+    ['👮 Join the police', 'cop'], ['⬆ Promote police rank', 'promote'], ['🛡 Two SWAT officers of mine (again: home)', 'squad'], ['🏛 Police station', 'near', { k: 'police' }],
     ['⏭ Rosa Vance: next chain step', 'contact', { k: 'rosa' }], ['⏭ Sgt. Okafor: next chain step', 'contact', { k: 'okafor' }], ['⏭ Mae Holloway: next chain step', 'contact', { k: 'mae' }], ['⏭ "Deacon" Marsh: next chain step', 'contact', { k: 'deacon' }], ['⏭ Capt. Reyes: next chain step', 'contact', { k: 'reyes' }], ['⏭ Victor Lin: next chain step', 'contact', { k: 'lin' }], ['↺ Reset the contacts\' chains', 'contact', { k: 'reset' }],
     ['⚖ Courthouse', 'near', { k: 'courthouse' }], ['💥 Gang vs police shootout', 'shootout'], ['🚓 A staged police shootout to watch (again: over)', 'copscene'], ['🚓 ...the same at four stars (they hold fire while you stand in the line)', 'copscene', { stars: 4 }], ['🎯 Quick Play: a stand-in arena here (again: gone)', 'qparena'],
     ['💀 A test bounty on me (the golden skull)', 'bounty'], ['🎯 Licensed bounty hunter', 'hunter'], ['💀 Let me put a bounty on the nearest player', 'revenge'],
@@ -121,6 +121,8 @@ export const DEV_SECTIONS = [
     ['🏦 ...take me to the bank\'s front', 'mission', { k: 'bank', a: 'front' }], ['🏦 ...to its alarm box', 'mission', { k: 'bank', a: 'box' }], ['🏦 ...to its vault door, a drill in my bag', 'mission', { k: 'bank', a: 'vault' }], ['🏦 ...the keycard\'s guard, back turned', 'mission', { k: 'bank', a: 'guard' }], ['🏦 ...a witness beside me', 'mission', { k: 'bank', a: 'witness' }], ['🏦 ...my drill nearly through', 'mission', { k: 'bank', a: 'open' }],
     ['🤝 Two hired hands, on the job I am on', 'mission', { a: 'hands' }], ['🤝 ...jam my drill', 'mission', { a: 'jam' }], ['🛣 The long haul: my cases aboard a pickup', 'mission', { a: 'load' }], ['🛣 ...choose it', 'mission', { a: 'haul' }], ['🛣 ...a street from the buyer', 'mission', { a: 'haulnear' }],
     ['🎰 The Cage, clean: my own, by the door', 'mission', { k: 'cage', a: 'go', ap: 'clean' }], ['🎰 The Cage, loud, with hired hands', 'mission', { k: 'cage', a: 'go', ap: 'loud' }], ['🎰 ...at the cage', 'mission', { k: 'cage', a: 'in' }], ['🎰 ...three quarters bagged', 'mission', { k: 'cage', a: 'bag' }], ['🎰 ...the dealer on a break', 'mission', { k: 'cage', a: 'setup', id: 'jacket' }],
+    ['🏙 The Top Floor: my own, by the door', 'mission', { k: 'tower', a: 'go' }], ['🏙 ...the lobby', 'mission', { k: 'tower', a: 'floor', n: 0 }], ['🏙 ...the offices', 'mission', { k: 'tower', a: 'floor', n: 1 }], ['🏙 ...the machine room', 'mission', { k: 'tower', a: 'floor', n: 2 }], ['🏙 ...the top floor', 'mission', { k: 'tower', a: 'floor', n: 3 }], ['🏙 ...with the prize, by the elevator', 'mission', { k: 'tower', a: 'prize' }], ['🏙 ...the man with the keycard', 'mission', { k: 'tower', a: 'card' }],
+    ['🏆 Everything the jobs give: keepsakes, trophy case, four vehicles', 'mission', { a: 'rewards' }],
     ['🎣 Three Waters: my own, by the first', 'mission', { k: 'waters', a: 'go' }], ['🎣 ...a fish landed', 'mission', { k: 'waters', a: 'fish' }], ['🎣 ...time up here', 'mission', { k: 'waters', a: 'end' }], ['🎣 ...to the next water', 'mission', { k: 'waters', a: 'next' }],
     ['🏁 The Circuit: my own, on the line', 'mission', { k: 'circuit', a: 'go' }], ['🏁 ...on to the next checkpoint', 'mission', { k: 'circuit', a: 'cp' }], ['🏁 ...the last race', 'mission', { k: 'circuit', a: 'last' }],
     ['🌾 The Blue Ribbon: my own, in the combine', 'mission', { k: 'fair', a: 'go' }], ['🌾 ...all but two rows in', 'mission', { k: 'fair', a: 'cut' }], ['🌾 ...loaded, in the pickup', 'mission', { k: 'fair', a: 'load' }], ['🌾 ...a street from the fair', 'mission', { k: 'fair', a: 'near' }],
@@ -279,6 +281,7 @@ export const DEV_SECTIONS = [
   // working for a living, batch 8 (server forklift.js, fishboat.js, rangerjob.js)
   { id: 'work8', title: '🏗 Forklift, fishing boat & ranger', items: [
     ['🏗 Forklift driver: the nearest yard, at the wheel', 'forklift'], ['🎣 Fishing boat: the trawler at the nearest dock', 'fishboat'],
+    ['🧹 Community service: feared here, eight bags of litter to pick up', 'service'],
     ['🌲 Ranger: walk the trail', 'ranger', { k: 'patrol' }], ['🌲 Ranger: clear the litter', 'ranger', { k: 'litter' }], ['🌲 Ranger: a campfire left burning', 'ranger', { k: 'fire' }], ['🌲 Ranger: a lost hiker', 'ranger', { k: 'hiker' }],
   ] },
 ];

@@ -68,6 +68,7 @@ export const ENGINE_CLASS = {
   sailboat: 'pedal', pontoon: 'dinghy', trawler: 'ship', cabincruiser: 'outboard', rib: 'outboard', newsheli: 'rotor', medheli: 'rotor', seaplane: 'prop',
   // the second lot (12-16, shared/vehicles2.js)
   suv: 'van', limo: 'sedan', foodtruck: 'van', coupe: 'sports', supercar: 'sports', luxsedan: 'sedan', wagon: 'sedan', minivan: 'van', roadster: 'sports', rally: 'sports', monster: 'muscle', camper: 'van', buggy: 'small', tugboat: 'ship',
+  vaultvan: 'truck', heron: 'outboard', dustdevil: 'muscle', blackout: 'sports',   // (the jobs' own)
   horse: 'pedal',   // (never voiced: its hooves instead - hooves(), #325)
   semi: 'truck', trailer: 'pedal', boxtrailer: 'pedal', forklift: 'electric',   // (b8a: the big rig's diesel and air brakes; a trailer's never voiced - nobody drives it)
   skateboard: 'pedal',   // (a board lying on the ground: ridden, it's the rider's - skate.js - so never voiced)

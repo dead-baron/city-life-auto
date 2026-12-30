@@ -595,7 +595,8 @@ add('jacket', 'Ashcrow cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 0,
 add('jacket', 'Drifter cut', 'mf', 'street western', 0, 'gift', { k: 'vest', cut: 1, gift: 1 }, 'slate', 'cream');
 add('jacket', 'Jackal cut', 'mf', 'street alt', 0, 'gift', { k: 'vest', cut: 2, gift: 1 }, 'plum', 'gold');
 add('jewel', "Deacon's ring", 'mf', 'retro', 0, 'gift', { chain: 1, gift: 1 }, 'black');
-add('jewel', "The captain's watch", 'mf', 'retro', 0, 'gift', { watch: 1, gift: 1 }, 'brown');   // (the story's: rules-story.js)
+add('jewel', "The captain's watch", 'mf', 'retro', 0, 'gift', { watch: 1, gift: 1 }, 'brown');   // (the story's)
+add('hat', 'Night watch cap', 'mf', 'work street', 0, 'gift', { k: 'trucker', gift: 1 }, 'black', 'silver');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

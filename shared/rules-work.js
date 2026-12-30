@@ -25,4 +25,10 @@ export const FISHBOAT = { spots: 3, spotR: 170, potR: 90, trawl: [35, 190], netS
 // px), clear the litter (`litter` pieces by a trail or a picnic spot, picked up within pickR), put out a campfire left
 // burning (within fireR), find a lost hiker (out 500-1100 px, found within findR) and walk them back to the station
 // (within homeR). Paid by the task (pay); the patrol vehicle is the station's 4x4. area: how far out the tasks are, px
+// Community service (service.js; the owner, 12-26: a way to "work towards fixing" a bad name): `bags` pieces of litter on the
+// sidewalks of a district that has something against you, area[0]-area[1] px round one of its places, at least `apart` px
+// from each other, picked up within pickR, inside timeS. Done: `mend` standing back there (never past nothing against you:
+// then `up`), `robs` robberies and `off` offenses forgotten there, a felony off the record, `samaritan` points. A desk offers
+// the `worst` districts
+export const SERVICE = { bags: 8, area: [90, 620], apart: 90, pickR: 42, timeS: 900, mend: 45, up: 6, robs: 3, off: 6, samaritan: 3, worst: 3 };
 export const RANGER = { shiftS: 1800, firstS: 4, gapS: 10, posts: 3, postR: 70, litter: 5, pickR: 36, fireR: 60, findR: 52, homeR: 140, lead: 1.15, area: [260, 1100], pay: { patrol: 85, litter: 95, fire: 110, hiker: 170 } };

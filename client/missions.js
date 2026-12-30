@@ -73,7 +73,7 @@ function doing(j) {
 function card(j, withTrack) {
   const r = j.run, label = r ? (r.st === 'ready' ? 'READY' : r.st === 'getaway' ? 'GETAWAY' : 'ON NOW') : j.st === 'cool' ? 'WAIT' : j.st === 'pick' ? 'PICK' : j.st === 'setup' ? 'SETUP' : 'NOW';
   let h = `<div class="ms-card${j.st === 'cool' ? ' wait' : ''}"><em>${label}${j.apn ? ` · ${esc(j.apn.toUpperCase())}` : ''}</em><b>${esc(j.n)}</b><small>${esc(j.line)}</small>`;
-  h += chips([j.pay[0] === j.pay[1] ? `up to ${usd(j.pay[1])}` : `${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '', j.ks ? [`Keepsake: ${j.ks}`] : '']);
+  h += chips([j.pay[0] === j.pay[1] ? `up to ${usd(j.pay[1])}` : `${usd(j.pay[0])}-${usd(j.pay[1])} a crew`, players(j.pl), j.feat ? [j.featMine ? `Featured x${j.fx}` : `Featured x${j.fx}: taken today`] : '', j.first ? [`First time +${usd(j.first)}`] : '', j.ks ? [`Keepsake: ${j.ks}`] : '', j.veh ? [`Paid ${j.veh[2]} times: ${j.veh[0]} (${j.veh[1]}/${j.veh[2]})`] : '']);
   h += `<span class="ms-do">${esc(doing(j)).replace(/\u0001(.*?)\u0002/, (_, v) => tick(v))}</span>`;
   if (j.su) h += bar(j.su.n, j.su.need) + `<small>${tick(j.su.n)} / ${j.su.need} ${esc(j.su.unit || 's watched')}</small>`;
   if (r) h += `<small>Crew ${r.crew.length} / ${r.max}: ${esc(r.crew.join(', '))}${r.paid ? ` · paid so far ${usd(r.paid)}` : r.st !== 'ready' ? ` · the load ${usd(r.take)}` : ''}</small>`;

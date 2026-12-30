@@ -237,6 +237,12 @@ gesture('emfacepalm', 2.5, (D, P, f) => {   // the head down into the right hand
   P.lean = 0.14; P.headPitch = 0.36; P.headYaw = [0, -0.14, 0.14, -0.06][f];
   P.hands = (S) => { P.hR = HEAD(S, 0.6, 6.2, -1.0); P.openR = 1; P.elR = [0.6, -0.2, -1]; P.hL = DCH(S, -2.8, 5.0, -5.6); P.elL = [-1, -0.3, -0.5]; };
 });
+gesture('emwhistle', 5, (D, P, f) => {   // two fingers at the lips, the head back a little for the blow, the other hand on the hip
+  b0(P);
+  const blow = f === 1 || f === 2;
+  P.lean = blow ? -0.06 : 0.02; P.headPitch = blow ? -0.16 : -0.04; P.breath = blow ? 0.8 : 0.2; P.pel = [0, 0, D.pelZ - (blow ? 0 : 0.3)];
+  P.hands = (S) => { P.hR = HEAD(S, 0.7, 5.4, -1.9); P.elR = [0.9, 0.1, -0.7]; P.hL = DHIP(D, S, -1); P.elL = [-1, -0.2, -0.3]; };
+});
 gesture('emsalute', 2.5, (D, P, f) => {   // stood straight, the heels together, the right hand to the brow
   b0(P); P.splay = 0.08; P.lean = 0;
   P.headPitch = [-0.06, -0.1, -0.1, -0.06][f]; P.pel = [0, 0, D.pelZ + 0.2];

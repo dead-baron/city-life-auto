@@ -30,8 +30,15 @@ export const MORE_VEHICLES = {
   camper:    { i: 100, name: 'Wanderer Camper Van', kind: 'car', L: 118, W: 54, max: 440, accel: 220, brake: 600, rev: 140, turn: 2.2, grip: 7.8, drift: 2.4, mass: 2.0, hp: 320, seats: 4, slots: [[-38, 0]], price: 16000, sprite: 'van', blurb: 'seats four, slow and steady' },
   buggy:     { i: 101, name: 'Sandflea Dune Buggy', kind: 'car', L: 76,  W: 48, max: 620, accel: 420, brake: 700, rev: 170, turn: 3.3, grip: 9.2, drift: 3.0, mass: 0.7, hp: 150, seats: 2, slots: [[-28, 0]], price: 7000, rough: 0.2, ford: 0.5, sprite: 'compact', open: [[-6, -9, 8], [-6, 9, 8]], blurb: 'light, made for sand and dirt' },
   tugboat:   { i: 102, name: 'Harbor Tug',          kind: 'boat', L: 150, W: 64, max: 300, accel: 130, brake: 200, rev: 100, turn: 1.4, grip: 2.4, drift: 1.1, mass: 4.5, hp: 900, seats: 4, slots: [[-50, -14], [-50, 14]], price: 48000, sprite: 'speedboat', blurb: 'slow, takes a beating' },
+  // the jobs' own (12-29; shared/rules-missions.js JOB_VEHICLE): never for sale - each comes to whoever has been paid for its job
+  // often enough. None is the best of its kind: the van is a slower car with room, the boat quicker than a speedboat and weaker,
+  // the truck a rally car that carries, the coupe a coupe (docs/DECISIONS.md: nothing is stronger)
+  vaultvan:  { i: 103, name: 'IronVault 88',        kind: 'car',  L: 118, W: 56, max: 470, accel: 230, brake: 620, rev: 140, turn: 2.2, grip: 8.0, drift: 2.3, mass: 2.6, hp: 520, seats: 4, slots: [[-38, -12], [-38, 12], [-14, -12], [-14, 12]], price: 26000, sprite: 'van', job: 'gow', blurb: 'retired, with room for four crates' },
+  heron:     { i: 104, name: 'Night Heron',         kind: 'boat', L: 108, W: 42, max: 680, accel: 330, brake: 270, rev: 120, turn: 1.9, grip: 2.5, drift: 1.2, mass: 1.3, hp: 210, seats: 3, slots: [[-30, -8], [-30, 8]], price: 21000, sprite: 'speedboat', job: 'run', blurb: 'low, dark and quick' },
+  dustdevil: { i: 105, name: 'Dust Devil',          kind: 'car',  L: 98,  W: 54, max: 670, accel: 420, brake: 720, rev: 170, turn: 2.8, grip: 9.2, drift: 2.6, mass: 1.5, hp: 290, seats: 2, slots: [[-32, 0]], price: 27000, rough: 0.2, sprite: 'pickup', job: 'circuit', blurb: 'a desert racer: rough ground, one crate' },
+  blackout:  { i: 106, name: 'Blackout GT',         kind: 'car',  L: 98,  W: 50, max: 720, accel: 440, brake: 780, rev: 175, turn: 2.8, grip: 9.2, drift: 2.1, mass: 1.2, hp: 220, seats: 2, slots: [[-34, 0]], price: 30000, sprite: 'sports', job: 'tower', blurb: 'nothing on it shines' },
 };
-export const MORE_CARS = Object.keys(MORE_VEHICLES).filter((id) => MORE_VEHICLES[id].kind === 'car');
+export const MORE_CARS = Object.keys(MORE_VEHICLES).filter((id) => MORE_VEHICLES[id].kind === 'car' && !MORE_VEHICLES[id].job);   // (those in traffic and on the lots: not the jobs' own)
 
 // A lot added to the tables every part of the game reads (the server's own at load; a page's, the lot its server sent):
 // a model already known keeps what it has.
