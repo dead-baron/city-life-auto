@@ -115,11 +115,15 @@ async function init(args) {
   const modsMs = performance.now() - t0;
   if (P.actors && P.actors.setArtPx) P.actors.setArtPx(ART);   // (voxel things render straight at the art pixel)
   if (P.actors && P.actors.setActorBudget) P.actors.setActorBudget(args.modelMB ? { modelMB: args.modelMB } : { lowMem });
-  if (P.actors && P.actors.artFrom && args.art) P.actors.artFrom({ fleet: () => import(args.art.fleet), horse: () => import(args.art.horse) });   // (the newer art: loaded here when a sprite first wants it)
+  // (the newer art: loaded here when a sprite first wants it. By its own name, never through args: what these keep, they keep
+  // for as long as the worker lives, and args holds the city - the first window stayed in every worker, 86 MB of it, 12-30)
+  const { fleet, horse } = args.art || {};
+  if (P.actors && P.actors.artFrom && args.art) P.actors.artFrom({ fleet: () => import(fleet), horse: () => import(horse) });
   AIR.url = (args.art && args.art.air) || null; AIR.polish = (args.art && args.art.polish) || null; AIR.baron = (args.art && args.art.baron) || null; AIR.looks = (args.art && args.art.looks) || null;   // (the aircraft's: the first time one's sprite is asked for)
   const t1 = performance.now();
-  const m = args.M || (args.key ? await readWorld(args.key) : null);
-  return { mapMod, m, result: { ground: pc.ground, statics: pc.statics, actors: !!P.actors, peds: !!P.peds, errors: { ...pc.errors, ...P.errors }, modsMs, readMs: args.M ? 0 : performance.now() - t1, needWorld: !m && !args.noWorld } };
+  const m = args.M || (args.key ? await readWorld(args.key) : null), sent = !!args.M;
+  args.M = null;
+  return { mapMod, m, result: { ground: pc.ground, statics: pc.statics, actors: !!P.actors, peds: !!P.peds, errors: { ...pc.errors, ...P.errors }, modsMs, readMs: sent ? 0 : performance.now() - t1, needWorld: !m && !args.noWorld } };
 }
 // (a bake here without its art modules - one that failed to load in this worker: a network blip, the phone short of
 // memory, a build changing under a page left open - would be the bare ground: no trees, bushes, buildings or props, shown
@@ -131,6 +135,15 @@ function noModules(id) {
   stats.errors++;
   self.postMessage({ id, ok: false, error: `art modules not loaded: ${JSON.stringify(chunkProviders.errors).slice(0, 300)}`, respawn: true });
   return true;
+}
+// a bake, step by step: the messages waiting run between its steps (pause), and a cancel stops it (offCheck)
+async function bakeOf(it, id) {
+  baking++;
+  try {
+    let step = it.next();
+    while (!step.done) { await pause(); offCheck(id); step = it.next(); }
+    return step.value;
+  } finally { baking--; }
 }
 // ---- the art from the server (server/artcdn.js) ---------------------------------------------------------------------
 // The server bakes the world's chunks with this same code and keeps them: one it has is downloaded (about 250 KB, a
@@ -249,8 +262,14 @@ function barrierPos(k) {
   barrierAt.set(k, q);
   return q;
 }
+// A window left behind is emptied once nothing is being baked against it (12-30): one thing that remembers it - statics.js
+// keeps the last city it looked a sign up in - kept all 117 MB of it here until a bake against the new one, which with the
+// server's art may never come.
+let baking = 0;
+function emptied(old) { setTimeout(() => { if (baking) emptied(old); else for (const k of Object.keys(old)) try { old[k] = undefined; } catch { /* a constant */ } }, 5000); }
 // the world as this worker's own CityMap (its methods back: shared/map.js cityFromData)
 function takeWorld(m, mapMod) {
+  if (M && M !== m) emptied(M);
   M = bareLoops(m);
   dirty.clear();
   (M.props || []).forEach((pr, i) => { if (isDirty(pr)) dirty.set(i, pr); });
@@ -366,9 +385,7 @@ async function handle(msg) {
     if (!inWindow(cx, cy)) { self.postMessage({ id, ok: true, result: { kept: false }, ms: performance.now() - t0 }); return; }   // (World v3: past the window's walls - the server's or a bake once the window is here)
     if (noModules(id)) return;
     const it = bakeSteps(M, cx, cy, { ...(opt || {}), artPx: ART, scratch: ART > 1 }, statCache, chunkProviders);
-    let step = it.next();
-    while (!step.done) { await pause(); offCheck(id); step = it.next(); }
-    const r = step.value;
+    const r = await bakeOf(it, id);
     let kept = false;
     if (!r.errors && dirtySig(cx, cy) === d0) {
       const { o: g, u: under } = pack(r.g, [], r.under && r.blds && r.blds.length ? r.under : null, GB.CHUNK_RUN);
@@ -425,9 +442,7 @@ async function handle(msg) {
     const tb = performance.now();
     const M0 = M;   // (the world it's baked against: a window may move meanwhile)
     const it = bakeSteps(M, cx, cy, { ...(opt || {}), artPx: ART, scratch: ART > 1 }, statCache, chunkProviders);
-    let step = it.next();
-    while (!step.done) { await pause(); offCheck(id); step = it.next(); }
-    const r = step.value;
+    const r = await bakeOf(it, id);
     const transfer = [];
     // (the under layer only matters where there are buildings to fade)
     const { o: g, u: under } = pack(r.g, transfer, r.under && r.blds && r.blds.length ? r.under : null, GB.CHUNK_RUN);

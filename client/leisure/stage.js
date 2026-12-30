@@ -10,7 +10,7 @@
 //     round it, the embers going up and the fire's light; anyone sat on a seat is shown sitting on it;
 //   - a bunch of grapes thrown to the ducks ('duckfeed'): the grapes flying in and the ripples where they land.
 // It also puts the fireworks and the Campfire Kit in the bag (shared/leisure.js registers them; their icons here).
-import { fwShow, FW_COLS, FW_RGB, campSeats } from '../../shared/leisure.js';
+import { fwShow, numStars, FW_COLS, FW_RGB, campSeats } from '../../shared/leisure.js';
 import { FIREWORKS } from '../../shared/rules-leisure.js';
 import { ITEM_ICON } from '../inventory.js';
 import { soundEvent } from '../audio.js';
@@ -58,6 +58,11 @@ export class Leisure {
   burst(x, y, s) {
     const n = s.n, sp = s.r / 0.48;   // (with the drag, a star thrown at sp goes about sp / DRAG)
     const two = s.col2 >= 0;
+    if (s.pat === 'num') {   // (a number: the countdown's where they are, the year's flying out to their places; none of them fall)
+      const year = s.num > 99, c = year ? 11 : 12;
+      for (const [dx, dy] of numStars(s.num)) this.add(year ? x : x + dx * c, year ? y : y + dy * c, year ? dx * c * DRAG : 0, year ? dy * c * DRAG : 0, year ? 5.6 + Math.random() * 0.8 : 0.97, s.col, 4, 0);
+      return;
+    }
     if (s.pat === 'palm') {
       for (let a = 0; a < 8; a++) { const an = a / 8 * 6.283 + Math.random() * 0.2; for (let j = 0; j < 4; j++) this.add(x, y, Math.cos(an) * sp * (0.6 + j * 0.13), Math.sin(an) * sp * (0.6 + j * 0.13) - 20, 1.7 + Math.random() * 0.5, s.col, 2, 1.4); }
       return;
@@ -131,7 +136,7 @@ export class Leisure {
       this.seated(g, c);
     }
     // the fireworks on the ground (the tubes, spent once the show's over)
-    for (const W of this.shows.values()) drawTube(g, Math.round(W.x), Math.round(W.y), W.k, now < W.go);
+    for (const W of this.shows.values()) if (W.k < 3) drawTube(g, Math.round(W.x), Math.round(W.y), W.k, now < W.go);
     // the grapes in the air, the ripples where they land
     this.tosses = this.tosses.filter((q) => now - q.t0 < 0.7);
     for (const q of this.tosses) {
@@ -155,6 +160,11 @@ export class Leisure {
         let c = P.c[i];
         if (f === 1 && u > 0.55) { c = 5; a *= Math.random() < 0.5 ? 1 : 0.2; }   // (crackle: glitter at the end)
         if (f === 3) { g.globalAlpha = a * 0.9; g.fillStyle = c === 6 ? '#ffc070' : FW_COLS[c]; g.fillRect(x | 0, y | 0, 1, 1); continue; }   // (a trail's spark)
+        if (f === 4) {   // (a number's star: a big one, that can be read from across the square)
+          g.globalAlpha = a * 0.8; g.drawImage(this.glow[c], (x | 0) - 11, (y | 0) - 11, 22, 22);
+          g.globalAlpha = a; g.fillStyle = Math.random() < 0.12 ? FW_COLS[c] : '#ffffff'; g.fillRect((x | 0) - 2, (y | 0) - 1, 4, 2); g.fillRect((x | 0) - 1, (y | 0) - 2, 2, 4);
+          continue;
+        }
         g.globalAlpha = a * (f === 2 ? 0.45 : 0.6);
         g.drawImage(this.glow[c], (x | 0) - 6, (y | 0) - 6);
         g.globalAlpha = a;

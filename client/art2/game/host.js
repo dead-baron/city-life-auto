@@ -17,12 +17,12 @@
 //
 //   const w = await World2.create({ S, map, canvas, gfx, lowMem, api, onFail })   null: no WebGL2
 //   w.ready, w.resize(W, H, dpr), w.frame(F), w.propChanged(i), w.resync(), w.diag(), w.stats(), w.dispose()
-// api: helpers lent by main.js (pedLook, vehLift, birds, umbrella colours, seats, scales).
+// api: helpers lent by main.js (pedLook, vehLift, birds, seats, scales).
 import { CHUNK, DECK_Z, EL_Z, groundZ } from './chunkgeom.js';   // (not the bake itself: that runs in the workers)
 // see-through buildings (_fades): seconds to ease in and out; the clear space's radius round you on foot, in a vehicle at
 // most (else half its length + 34 px), round another player
 export const FADE_IN = 0.35, FADE_OUT = 0.5, CLR_FOOT = 64, CLR_VEH_MAX = 130, CLR_OTHER = 48;
-export const FADE_REACH = 20, FADE_ACROSS = 7;   // tiles: how far the open ground round you is followed, along and up or down - what lies over it fades (_fades)
+export const FADE_REACH = 20, FADE_ACROSS = 7;   // tiles: how far the open ground round you is followed, along and across (_fades)
 // FADE_OPEN: the street-wide fade (11-25), off since 12-02 ("half buildings" everywhere); FADE_LINE took its place
 // Whether a flat piece on the water (a foam streak: half its length hl, half its width hw, turned a) lies wholly clear of
 // a bridge's or the highway's deck - its middle, both ends and both sides (_wakeTrail)
@@ -32,13 +32,13 @@ export function deckFree(M, x, y, a, hl, hw) {
     !underDeckAt(M, x - s * hw, y + c * hw) && !underDeckAt(M, x + s * hw, y - c * hw);
 }
 export const FADE_OPEN = false;
-export const FADE_LINE = 12;   // tiles: how far your row and column of open ground are followed out - what lies over them fades (_fades)
-export const FADE_NEAR = 4;   // tiles: a building you stand in front of fades only for the open ground behind it this few steps from you - going round it (_fades)
+export const FADE_LINE = 12;   // tiles: how far your row and column of open ground are followed out (_fades)
+export const FADE_NEAR = 4;   // tiles: a building you stand in front of fades only for open ground behind it this near, going round it (_fades)
 const AWN_MIN = 6;   // a building's picture this far south of its foot is an overhang you can stand under (_fades)
 const XF_MS = 320;   // a walk-in's swap: its pixel dissolve (engine.js XF_MS - the same; the engine loads lazily)
 const TURRET_TOP = 47;   // (_turret)
 // a bush a vehicle goes through (_bushes): knocked aside for KNOCK_S s, a burst of leaves once per BURST_GAP s; the
-// props that are bushes (never a tree), bucketed BUSH_CELL px; the leaves' colours (green, the desert's grey-green)
+// props that are bushes, bucketed BUSH_CELL px; the leaves' colours
 const PUSH_N = 8;   // (engine.js PUSH_N: uPush's slots)
 const KNOCK_S = 20, BURST_GAP = 3, BUSH_CELL = 256, BUSH_PROPS = new Set(['shrub_a', 'shrub_b', 'bush_a', 'bush_b', 'bush_c']), BUSH_LEAF = ['#5f8a3a', '#7a9a48', '#869a80', '#4e7a34'];
 // (someone seen through a shop's window, _atWindow: how far up a front its glass is looked for; a pane worth standing
@@ -47,16 +47,15 @@ const KNOCK_S = 20, BURST_GAP = 3, BUSH_CELL = 256, BUSH_PROPS = new Set(['shrub
 const WIN_TOP = 56, WIN_MIN = 14, WIN_SILL = 16, WIN_HEAD = 44, WIN_DROP = 14, WIN_TINT = [0.8, 0.86, 0.92];
 export const DOOR_LIFT = 600;   // (px of depth over a walk-in's front and roof while its cut-away isn't drawn yet: _ped - taller than any walk-in)
 const VEH_XRAY_LOW = 80;   // (px over a vehicle's ground: what's no taller than this never outlines it - _veh)
-import { WorkerPool, takeWarmPool, isPhone, SPRITE_LANE, laneSize, laneBudget } from './pool.js';
+import { WorkerPool, takeWarmPool, isPhone, artQ, SPRITE_LANE, laneSize, laneBudget } from './pool.js';
 import { canopyGrid } from './canopy.js';
 import { FORAGE_KINDS } from '../../../shared/foraging.js';
 import { drawStandIn, STANDIN_PX } from './standin.js';
 import { jumpLift } from './jumps.js';   // (the MX park's tabletops: a bike drawn up over them and through the air)
-import { TILE, K, PF, VF, DAY_LOOP_S, SKY_LIFT, DT } from '../../../shared/constants.js';
+import { TILE, K, PF, VF, DAY_LOOP_S, SKY_LIFT, DT, T as TT } from '../../../shared/constants.js';
 import { AIR_UP, washK } from '../../../shared/rules-page.js';
 import { PADDLE } from '../../../shared/rules-base.js';   // (a kayak's strokes: _paddleFr)
 import { WATER_T, TRAIN_CARS, CROSSING_ARM, DISTRICTS, crossingGate, underDeckAt } from '../../../shared/mapcore.js';
-import { T as TT } from '../../../shared/constants.js';
 import { wadeBand, WB } from '../../../shared/physics.js';
 import { signalFor } from '../../../shared/signals.js';   // (the signals' timing: green, yellow, red)
 import { BARRIER_PIECE } from '../../../shared/levels.js';
@@ -76,8 +75,7 @@ const BOOM_I = WEAPONS.boomtest.i, BOOM_COL = [1, 0.62, 0.24], BOOM_LIFT = 6, BO
 const BOOM_HANDS = { idle: [2, 8, 12], aim: [12, 3, 24], back: [1, 7, 18], punch: [[5, 4, 23], [12, 3, 25], [16, 2, 25]] };
 // walking and running: each hand swings against its leg as the people's art does (art2/people.js gait: GAIT's stance
 // travel Ss, swing back Sb / forward Sf, stance share duty and arm swing, by gait level walk0-walk3); a run carries the
-// hands higher, arms bent (the owner, 12-02: the flames "stay in the center of the player where the flames would be if
-// the player was idling" while walking or running)
+// hands higher, arms bent (12-02)
 const BOOM_GAIT = [{ Ss: 16, Sb: 8, Sf: 8, duty: 0.6, arm: 7, run: 0 }, { Ss: 12, Sb: 10, Sf: 8, duty: 0.42, arm: 6, run: 1 }, { Ss: 14, Sb: 13, Sf: 10, duty: 0.36, arm: 7, run: 1 }, { Ss: 16, Sb: 16, Sf: 11, duty: 0.32, arm: 8.5, run: 1 }];
 export function boomGaitHand(pose, frame, right, out = [0, 0, 0]) {
   const G = BOOM_GAIT[+pose[4] || 0] || BOOM_GAIT[0], ph = ((frame % 6) + 6) % 6 / 6, q = (ph + (right ? 0.5 : 0)) % 1;
@@ -115,8 +113,7 @@ const TIERS = [
 // (perf 10-26) WARM_MS: the budgets behind the loading screen; OWN_MS: your figure made here (else by the workers first
 // in line, unless you have none yet); GEN_MS: generated sprites a frame. A person here: ~7 ms desktop, 15-40 phone
 const WARM_MS = 40, OWN_MS = 8, GEN_MS = 4;
-// A phone's lighter crowd (this.lite; 12-07 - the owner's Pixel 7 Pro made 36-50 sprites a second standing on a pavement,
-// both sprite workers flat out, a hundred sprites a person in a minute and a half): someone else's heading is drawn
+// A phone's lighter crowd (this.lite; 12-07 - a Pixel 7 Pro made 36-50 sprites a second standing on a pavement): someone else's heading is drawn
 // once held 0.15 s (a turn's in-between headings ask for nothing), standing still they neither breathe nor blink, a
 // figure with empty hands facing west is the mirror image of one facing east (MIRROR: the heading whose sprite is
 // drawn, flipped when it isn't the heading itself), a car asks ahead only for the next heading the way it turns and has no sprites of its own with the brake or reversing lamps lit, and
@@ -547,7 +544,7 @@ export class World2 {
     this.artKey = o.artKey || null;                // baked chunks are kept in the browser under this build of the art (chunkstore.js)
     this.cdn = o.artCdn || null;                   // the art from the server: where its baked chunks are (server/artcdn.js; worker.js)
     this.cityWorker = typeof o.cityWorker === 'function' ? o.cityWorker : null;   // (World v3's windows straight to the bake workers: pool.js linkWindows)
-    this.E = engine; this.L = L; this.q = q; this.tier = TIERS[q];
+    this.E = engine; this.L = L; this.eq = q; this.q = artQ(q, this.lowMem, this.cdn); this.tier = TIERS[q];   // (q: the chunks')
     this.W = 0; this.H = 0; this.dpr = 1;
     this.prov = { ground: false, statics: false, actors: false, peds: false };
     this.A = null; this.Pd = null;                 // provider modules on this thread (sprite keys)
@@ -747,11 +744,10 @@ export class World2 {
     const E = this.E, S = this.S, z = F.z;
     this.F = F;
     const q = qualityOf(this.gfx, this.lowMem);
-    if (q !== this.q) { this.q = q; this.tier = TIERS[q]; if (E.setQuality) E.setQuality(q); }
+    if (q !== this.eq) { this.eq = q; this.q = artQ(q, this.lowMem, this.cdn); this.tier = TIERS[q]; if (E.setQuality) E.setQuality(q); }
     // sprites snap to the art grid: the camera moves with the player's position rounded to it (plus the smooth
     // look-ahead) so the player stays steady on screen (engine.js integration notes)
-    // (riding a train: where you're drawn - your car's spot on the grid plus your place in it, _ped - so the train and its
-    // riders hold still on screen together: b2a)
+    // (riding a train: where you're drawn - your car's spot on the grid plus your place in it, _ped)
     const ap = E.ap || 1, sp = F.sp, tc = F.myTrain >= 0 ? F.myCar : null, gx = tc ? tc.rx + snapTo(sp.x - tc.rx, ap) : Math.round(sp.x / ap) * ap, gy = tc ? tc.ry + snapTo(sp.y - tc.ry, ap) : Math.round(sp.y / ap) * ap;
     const camX = gx + (S.cam.x - sp.x) - F.shx / z, camY = gy + (S.cam.y - sp.y) - F.shy / z;
     const hw = this.W / 2 / z, hh = this.H / 2 / z;
@@ -784,7 +780,7 @@ export class World2 {
     Wd[0] = wind.strength; Wd[1] = wind.gust; Wd[2] = wind.dx; Wd[3] = wind.dy;
     // the sea's sparkle tonight (render/atmos.js bioAt: some nights, along some shores; the day from the server)
     const bio = S.bioForce || bioAt((S.day || 0) * DAY_LOOP_S + (S.loopTime || 0), F.sky.minutes, this.bioArr || (this.bioArr = [0, 0]));   // (S.bioForce: the debug menu's)
-    if (E.beginFrame({ camX, camY, zoom: z, viewW: this.W / z, viewH: this.H / z, time: globalThis.__claArtTime ?? F.now, preset, wet: sub ? 0 : wet, quality: this.q, flash: sub ? 0 : flash, fog: sub ? 0 : fog, fades: this.fades, clear: this.clr || null, dry: sub ? null : this._dryOf(F), push: sub ? null : this.pushA, wind: Wd, gd: wind.gd, ft: wind.ft, air: wind.air, bio: sub ? null : bio, layer: sub ? this.TN.TUNNEL.layer : 0 }) === false) return;
+    if (E.beginFrame({ camX, camY, zoom: z, viewW: this.W / z, viewH: this.H / z, time: globalThis.__claArtTime ?? F.now, preset, wet: sub ? 0 : wet, quality: this.eq, flash: sub ? 0 : flash, fog: sub ? 0 : fog, fades: this.fades, clear: this.clr || null, dry: sub ? null : this._dryOf(F), push: sub ? null : this.pushA, wind: Wd, gd: wind.gd, ft: wind.ft, air: wind.air, bio: sub ? null : bio, layer: sub ? this.TN.TUNNEL.layer : 0 }) === false) return;
     this.n.drawn = 0;
     mk('begin');
     this._uploadSprites(); mk('upload');
@@ -1183,7 +1179,7 @@ export class World2 {
     const pre = this.pre || (this.pre = { list: [], at: -1e9, out: new Set(), kept: new Set(), cx: -99, cy: -99, n: 0, done: 0, had: 0 });
     if (P.waiting && P.waiting((k) => k[0] === 'c' && k[1] !== 'B') > 0) return;   // a bake for the screen or the road ahead waits
     for (const k of this.wantChunks.keys()) { const cx = k % 1000, cy = Math.floor(k / 1000); if (!this.E.hasChunk(cx, cy) && !this.results.has(`c${cx},${cy},-1,${this.ver.get(k) || 0}`)) return; }
-    // (a phone: two at most - four workers and the sprite lane busy for minutes ran one hot, 11-06; the screen's take all)
+    // (a phone: two at most - all of them busy for minutes ran one hot, 11-06; the screen's take all)
     const room = Math.max(1, Math.min(isPhone() ? 2 : 99, (P.size || 1) - 1)) - pre.out.size;
     if (room <= 0) return;
     const now = F.now, pcx = Math.floor(this.camX / CHUNK), pcy = Math.floor(this.camY / CHUNK);
@@ -1211,7 +1207,7 @@ export class World2 {
   // what it hasn't baked is _prebake's. Off with the data saver, while hidden, and once the server's art is off.
   _fetchAhead(F) {
     const P = this.pool;
-    if (!this.cdn || this.cdnOff || !this.artKey || this.lowMem || this.noBake || !P || P.dead || !P.ready) return;
+    if (!this.cdn || this.cdnOff || !this.artKey || this.noBake || !P || P.dead || !P.ready) return;
     if (typeof document !== 'undefined' && document.hidden) return;
     const pre = this.pre || (this.pre = { list: [], at: -1e9, out: new Set(), kept: new Set(), cx: -99, cy: -99, n: 0, done: 0, had: 0 });
     const fa = this.fa || (this.fa = { out: new Set(), tried: new Map(), n: 0, got: 0, had: 0, miss: 0, pausedAt: -1e9 });
@@ -1665,7 +1661,7 @@ export class World2 {
           if (hit.size > 400) hit.delete(hit.keys().next().value);
           K.push({ x: bx, y: by, r: br + 14, t: now });
           if (K.length > 24) K.shift();
-          const col = BUSH_LEAF[pi % BUSH_LEAF.length], n = this.q <= 0 ? 4 : 9, r = Math.random;
+          const col = BUSH_LEAF[pi % BUSH_LEAF.length], n = this.eq <= 0 ? 4 : 9, r = Math.random;
           for (let k = 0; k < n; k++) {   // the leaves thrown up and off it, along the way the car went and to the sides
             const a = Math.atan2(sa, ca) + (r() - 0.5) * 2.4, sp = 40 + r() * 90 + spd * 0.15;
             const q = fx.spawn(8, bx + (r() - 0.5) * br, by + (r() - 0.5) * br * 0.6, Math.cos(a) * sp, Math.sin(a) * sp, 0.9 + r() * 0.7, 3, col, 0, 30 + r() * 50);
@@ -3088,7 +3084,7 @@ export class World2 {
   // the fish seen through the water, a fish to each bobber, swimmers' wakes; the spray at the falls (waterlife.js)
   _waterLife(F) {
     if (this.wl) { try { this.wl.frame(this, F); } catch (e) { if (!this.wlErr) { this.wlErr = true; console.warn('[art2] waterlife', e); } } return; }
-    if (!this.wlP) this.wlP = import('./waterlife.js').then((m) => { this.wl = new m.WaterLife(this.q); }, (e) => console.warn('[art2] waterlife', e));
+    if (!this.wlP) this.wlP = import('./waterlife.js').then((m) => { this.wl = new m.WaterLife(this.eq); }, (e) => console.warn('[art2] waterlife', e));
   }
   // ---- boat wakes ------------------------------------------------------------------------------------------
   // Each moving boat drops a wake point every ~0.1 s at its stern (a pooled ring of 320). A point draws two foam
@@ -3420,7 +3416,7 @@ export class World2 {
   stats() {
     const es = this.E.stats ? this.E.stats() : {};
     return {
-      q: this.q, providers: this.prov, chunks: this.chunkState.size, placeholders: this.fallbacks.size, results: this.results.size,
+      q: this.eq, providers: this.prov, chunks: this.chunkState.size, placeholders: this.fallbacks.size, results: this.results.size,
       pool: this.pool ? this.pool.stats() : null, lane: this.laneOn && this.lane ? this.lane.stats() : null, t: { ...this.t, bakeAvg: this.t.bakeN ? this.t.bakeSum / this.t.bakeN : 0 }, n: { ...this.n },
       upQ: this.upQ.size, sprOut: this.sprOut, warmQ: this.warmQ.length, fades: this.fades.size, badKeys: this.badKeys.size, lastErr: this.lastErr, engine: es, part: this.part,
       ahead: this.pre ? { baked: this.pre.done, had: this.pre.had, out: this.pre.out.size, list: this.pre.list.length } : null, late: this.late || null,

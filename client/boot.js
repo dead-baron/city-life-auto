@@ -132,7 +132,7 @@ function startWorld() {
     fail = rej;
     w.onmessage = (e) => {
       const m = e.data || {};
-      if (m.ok === true) { job.from = m.from; job.ms = m.ms; job.win = m.win || null; res(m.data); }   // (win: World v3's window - the worker stays, moving it: main.js)
+      if (m.ok === true) { job.from = m.from; job.ms = m.ms; job.win = m.win || null; res({ city: m.data }); }   // (win: World v3's window - the worker stays, moving it: main.js. In a box main.js empties: a promise keeps what it came to, and this one lives as long as the page - 12-30)
       else if (m.ok === false) { rej(new Error(m.error || 'the city could not be built')); w.terminate(); }
       else if ('stored' in m) { job.stored = m.stored; w.terminate(); }
       else if (m.windowPart) (job.parts ||= []).push(m.data);   // (a moved window's heavy lists, each read in its own task: worldwindow.js splitWindow)

@@ -277,7 +277,7 @@ function startPractice() {
   // worker stops - it would go on downloading World v3's window, or building today's city alongside the practice
   // worker's build (on a phone, twice the time and the memory) - and what it got isn't taken (holdForCity, cityIn).
   const job = window.CLA_WORLD;
-  if (job) { job.taken = true; job.map = null; try { job.worker.terminate(); } catch { /* gone */ } }
+  if (job) { job.taken = true; job.map = null; job.promise.then((b) => { b.city = null; }, () => {}); try { job.worker.terminate(); } catch { /* gone */ } }
   clearInterval(S.winTimer);
   S.welcomed = false;
   $('t-status').textContent = 'Starting offline practice city on this device...';
@@ -431,7 +431,7 @@ addEventListener('pagehide', () => { try { sessionStorage.setItem(LEFT_KEY, Date
 // THE DEVICE SHUT THE PAGE (12-29: a tablet loaded the game fifteen times in an hour, and not one reason was counted). A page
 // that leaves - a reload, another address - has its word on the way out (pagehide, above); one the device closes, short of
 // memory, has none. So a stamp of play with no such word since is a page that was shut: told to the server as any other
-// reason is (/stats titleWhy: killed-<the graphics>; killed-load on its way in or at the title; killed-bg while it was put
+// reason is (/stats titleWhy: killed-<the graphics>-<minutes up>m; killed-load on its way in or at the title; killed-bg while it was put
 // away) - and the second in ten minutes in plain sight, the graphics go a step down before anything is drawn. How many in
 // sight, lately. (UP_KEY: this page is up and in sight, since when)
 const LEFT_KEY = 'cla.left', UP_KEY = 'cla.up', KILLS_KEY = 'cla.kills', KILL_MS = 10 * 60000;
@@ -446,7 +446,8 @@ function deviceShut() {
     const L = JSON.parse(sessionStorage.getItem(KILLS_KEY) || '[]').filter((k) => now - k < KILL_MS);
     L.push(now);
     sessionStorage.setItem(KILLS_KEY, JSON.stringify(L));
-    sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}${ran ? '-tight' : ''}`);
+    const min = t && up ? [1, 3, 5, 10, 20, 40].find((m) => -t - up <= m * 60000) || 60 : 0;   // (how long it had been up, minutes at most: a page shut as it starts is short at its peak, one shut later has grown - 12-30)
+    sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}${ran ? '-tight' : ''}${min ? `-${min}m` : ''}`);
     return L.length;
   } catch { return 0; }
 }
@@ -1316,7 +1317,7 @@ function holdForCity(m) {
   $('play').disabled = true;
   if (!job.waiting) {
     job.waiting = true;
-    job.promise.then((data) => { job.map = cityFromData(data); }, (e) => { console.warn('[city] the worker could not build it - building it here', e); job.failed = true; })
+    job.promise.then((b) => { job.map = cityFromData(b.city); b.city = null; }, (e) => { console.warn('[city] the worker could not build it - building it here', e); job.failed = true; })
       .then(() => { if (S.practice) return; if (job.failed && m.world === 'v3') $('t-status').textContent = 'The World v3 city could not be downloaded from the game server - reload to try again.'; else releaseHeld(); });   // (the server runs World v3's city: never built here - the page would build today's)
   }
   return true;
@@ -1449,7 +1450,7 @@ function keepWindow(job) {
       const st = m.data.steady;
       delete m.data.steady;
       if (st.some((k) => !(k in S.map))) { console.warn('[world] the window came without fields this page has not got: asked for in full'); try { job.worker.postMessage({ full: 1 }); } catch { /* gone */ } return; }
-      for (const k of st) m.data[k] = S.map[k];
+      for (const k of st) m.data[k] = k === 'terrainCls' ? { ...S.map[k] } : S.map[k];   // (its lookup is made afresh for this window - mapcore.js: handed over, it read the first window's tiles, and kept that window for good; 12-30)
     }
     const t = performance.now(), parts = {};
     swapWorld(cityFromData(m.data), m.wid || 0, parts);
@@ -2484,7 +2485,7 @@ function syncGfxPanel() {
   buildGfxPanel();
   $('s-preset').value = gfx.preset;
   const rr = $('s-renderer');
-  if (rr) rr.textContent = S.art2 ? `World graphics: new renderer, ${['Low', 'Medium', 'High', 'Ultra'][S.art2.q] || ''} detail${LOW_MEM ? ', low-memory mode' : ''}` : ART2_WANTED ? (S.art2Off ? `World graphics: basic (${S.art2Off})` : 'World graphics: new renderer starting...') : 'World graphics: basic (?art=1 in the address)';
+  if (rr) rr.textContent = S.art2 ? `World graphics: new renderer, ${['Low', 'Medium', 'High', 'Ultra'][S.art2.eq] || ''} detail${LOW_MEM ? ', low-memory mode' : ''}` : ART2_WANTED ? (S.art2Off ? `World graphics: basic (${S.art2Off})` : 'World graphics: new renderer starting...') : 'World graphics: basic (?art=1 in the address)';
   for (const el of $('s-gfxbox').querySelectorAll('[data-g]')) {
     const v = gfx[el.dataset.g];
     if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v);

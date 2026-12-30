@@ -6,7 +6,7 @@
 import { GBuf, F_NOCAST, F_GLASS, hash, bayer, norm, cutGBuf } from '../gbuf.js';
 import { Vox } from '../voxel.js';
 import { ramp, MAT } from '../palette.js';
-import { vehicleModel, vehicleAnchors, carPaint, patchHidden, prepareVox, paintSheen, VEHICLE_DIMS, PEDAL, MOTO, CIVIL_X } from '../vehicles.js';
+import { vehicleModel, vehicleAnchors, carPaint, patchHidden, prepareVox, roomBack, paintSheen, VEHICLE_DIMS, PEDAL, MOTO, CIVIL_X } from '../vehicles.js';
 import { animalModel, renderUpright, ANIMALS } from '../animals.js';
 import { birdModel, BIRDS } from '../birds.js';
 import { FX, fxFrames, memo, muzzleFlash, tracer, wakeFrames } from '../fx.js';
@@ -85,6 +85,7 @@ export function compactVox(m) {
     const M = m.mats[mt], fn = M.shade && (M.shade.base || M.shade);
     if (fn) SH[i] = clampi(Math.round(fn(((i % w) + 0.5) * vs, ((((i / w) | 0) % d) + 0.5) * vs, ((i / wd) | 0) * vs, i) * 16), -127, 127);
   }
+  roomBack(m);
   return { w, d, h, vs, v, N, AO, SH, mats: compactMats(m), sheen: (m.look && m.look.sheen) ?? 1, bytes: n * 6 + 256 };
 }
 const compactMats = (m) => m.mats.map((M) => M && { ramp: M.ramp, k: M.k, emi: M.emi, flag: M.flag, paint: !!(M.shade && M.shade.base) });
@@ -182,7 +183,11 @@ export const artPx = () => ART_PX;
 let MODEL_MB = 48;
 const MODELS = new LRU(64, MODEL_MB * 1e6);
 // lowMem (consoles, ?lowmem): a smaller model cache
-export function setActorBudget(o = {}) { if (o.modelMB) { MODEL_MB = o.modelMB; MODELS.max = MODEL_MB * 1e6; } else if (o.lowMem) { MODELS.max = 16e6; } }
+export function setActorBudget(o = {}) {
+  if (o.modelMB) { MODEL_MB = o.modelMB; MODELS.max = MODEL_MB * 1e6; } else if (o.lowMem) { MODELS.max = 16e6; }
+  // (the animals' and the trains' models, caches of their own: 35 MB full - 12-30)
+  if (o.lowMem || (o.modelMB && o.modelMB <= 12)) { ANIMAL_MODELS.max = 10e6; TRAIN_MODELS.max = 14e6; }
+}
 const wrapHi = (hi, N) => ((Math.round(hi) % N) + N) % N;
 
 // ---- vehicles ---------------------------------------------------------------------------------------
@@ -252,14 +257,14 @@ export function vehicleKey(d, st, hi = 0, N = 32) {
   return `v|${k.t}${k.worn ? '~' : ''}${k.num ? '#' + k.num : ''}|${k.paint || k.cab || k.band || 'L'}|${(((d.vr ?? 0) % VARIANTS) + VARIANTS) % VARIANTS}|${stKey(s)}|${wrapHi(hi, N)}|${N}${s.tow ? '|T' + s.tow : ''}`;
 }
 // The biggest models are kept at half resolution in the live game, 2 world px a voxel - what it draws them at anyway
-// (ART_PX 2). The car ferry at full size is 470 x 150 x 123 voxels: 52 MB packed (a phone worker keeps 20 MB of models)
-// and ~150 MB while its normals are worked out, a second to build; halved, 6.5 MB.
+// (ART_PX 2). The car ferry at full size: 52 MB packed (a phone worker keeps 20 MB of models), ~150 MB while its normals
+// are worked out, a second to build; halved, 6.5 MB.
 const COARSE = { ferry: 2, waterbus: 2 };
 // A vehicle with other lamps lit - its lights, its brakes, its reversing lamps, a siren's phase - is the same model with
 // other glows: the lamps are materials, and only their glow changes. So a model wanted in a lamp state while another of
 // its lamp states is kept takes that one's voxels, normals and baked shade as they are, and only its materials are made
-// (vehicles.js vehicleModel matsOnly): a few ms, not the 50-200 of a build (12-05: 31 of the 70 models a drive through
-// the city built were another lamp state of one it had - every car that braked). test/vehiclelamps.test.js: every model.
+// (vehicles.js vehicleModel matsOnly): a few ms, not the 50-200 of a build (12-05: 31 of a drive's 70 models - every
+// car that braked). test/vehiclelamps.test.js: every model.
 const SHAPES = new Map();   // a model's key without its lamps -> the key of the latest one kept with them
 const noLamps = (s) => ({ ...s, lights: false, siren: 0, brake: false, rev: false });
 const q0 = (t) => (ART_PX > 1 ? COARSE[t] : 0);
@@ -273,7 +278,7 @@ function vehModel(d, s) {
     const q = q0(k.t), shape = pre + stKey(noLamps(s)), sib = plain && SHAPES.get(shape), C0 = sib && sib !== key ? MODELS.m.get(sib) : null;
     if (plain) { if (SHAPES.size > 600) SHAPES.clear(); SHAPES.set(shape, key); }
     if (C0) { try { const mats = compactMats(vehicleModel(k.t, { ...o, matsOnly: true })); if (mats.length === C0.mats.length) return { ...C0, mats }; } catch { /* built in full, below */ } }
-    return compactVox(q ? halveVox(vehicleModel(k.t, { ...o, dry: true }), q) : vehicleModel(k.t, o));
+    return compactVox(q ? halveVox(vehicleModel(k.t, { ...o, dry: true }), q) : vehicleModel(k.t, { ...o, room: 1 }));
   });
 }
 // (for the test: a vehicle's packed model, by its state)

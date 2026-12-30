@@ -28,6 +28,7 @@ export const EVENT_KINDS = {
   crackdown: { color: '#3a6dff', label: 'Police crackdown', hint: 'Twice the police in this district for the hour' },
   racenight: { color: '#ff2fd0', label: 'Street race night', hint: 'Drive onto the line to race' },
   soccercup: { color: '#ff9a1a', label: 'Car soccer cup', hint: 'Join at the arena\'s gate' },
+  newyear: { color: '#ffd84a', label: 'New Year\'s', hint: 'The countdown', stay: 1 },   // (newyear.js)
   petarea: { color: '#7fd8ff', label: 'Lost pet last seen', hint: 'Search around here', stay: 1 },
 };
 export const EVENT_RANGE = 1300;    // events further away than this aren't popped up on screen (the phone's city feed has them all)

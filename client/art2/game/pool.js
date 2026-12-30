@@ -37,12 +37,16 @@ const RESPAWN_WINDOW = 120000, RESPAWN_MAX = 8;
 export const SPRITE_LANE = { name: 'art2-sprite', size: 1, phone: 2 };
 export const laneSize = () => (isPhone() && !shortHand() ? SPRITE_LANE.phone : 1);
 export const laneBudget = (b) => ({ stat: 1, spr: b.spr, model: b.model });
-// a phone or a tablet that does not say it has 8 GB (Safari tells nothing): two bake workers, a lane of one (DEVLOG 12-29)
+// a phone or a tablet that does not say it has 8 GB (Safari tells nothing): one bake worker, a lane of one (12-30)
 export const shortHand = (nav = globalThis.navigator) => isPhone(nav) && !(((nav && nav.deviceMemory) || 0) >= 8);
 export function poolSize(lowMem, nav = globalThis.navigator) {
   const hc = (nav && nav.hardwareConcurrency) || 2;
-  return lowMem ? 1 : hc >= 8 && !shortHand(nav) ? 4 : Math.max(1, Math.min(shortHand(nav) ? 2 : 3, hc - 1));
+  return lowMem || shortHand(nav) ? 1 : hc >= 8 ? 4 : Math.max(1, Math.min(3, hc - 1));
 }
+
+// The quality of its chunks' art (12-30): Medium, the one the server has drawn everywhere (artcdn.js), where a bake here
+// costs most - Low, short of memory, an iPad, a phone under 8 GB. Another quality is drawn on asking: a miss, a bake.
+export const artQ = (q, lowMem, cdn) => (cdn && (q < 1 || lowMem || shortHand()) ? 1 : q);
 
 // What each worker may keep cached, in MB: stat (the static sprites the chunk bakes reuse), spr (the sprites of moving
 // things) and model (actors.js: the vehicle models those are drawn from). A phone or a small-memory device keeps far
@@ -62,7 +66,7 @@ export function cacheBudget(lowMem, workers, nav = globalThis.navigator) {
 // (12-03: 160 / 180 before - the look-ahead's list is held under 80% of it)
 export function keepCap(lowMem, nav = globalThis.navigator) {
   const dm = (nav && nav.deviceMemory) || 0;
-  return lowMem || (dm && dm <= 2) ? 40 : isPhone(nav) ? (dm >= 8 ? 400 : dm >= 4 ? 200 : 90) : dm && dm <= 4 ? 200 : 600;
+  return lowMem || (dm && dm <= 2) ? (isPhone(nav) ? 90 : 40) : isPhone(nav) ? (dm >= 8 ? 400 : dm >= 4 ? 200 : 90) : dm && dm <= 4 ? 200 : 600;
 }
 
 export class WorkerPool {

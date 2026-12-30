@@ -34,7 +34,16 @@ export const FW_PATTERNS = ['peony', 'ring', 'willow', 'crackle', 'palm'];
 // what a firework of kind k (0 rocket, 1 fountain, 2 cake) lit with seed does, from the moment it goes (after the
 // fuse): { secs (how long it lasts), shots: [{ t (s), dx (drift sideways, px), h (the burst's height, px), up (s
 // climbing), col, col2 (indexes into FW_COLS), pat, n (stars), r (the burst's reach, px) }], fountain: { secs, col, col2 } }
+// Kind 3 is no firework anybody sells: a number in stars, `seed` the number (New Year's in the city, server/systems/newyear.js -
+// the countdown, one a second, each hanging where it is; then the year, up on a rocket and opening out of it).
+const DIGITS = ['.###.#...##...##...##...##...#.###.', '..#...##..#.#....#....#....#..#####', '.###.#...#....#...#...#...#...#####', '.###.#...#....#..##.....##...#.###.', '...#...##..#.#.#..#.#####...#....#.', '######....####.....#....##...#.###.', '.###.#....#....####.#...##...#.###.', '#####....#...#...#...#....#....#...', '.###.#...##...#.###.#...##...#.###.', '.###.#...##...#.####....#....#.###.'];
+export function numStars(n) {   // [[x, y]] in stars' places from the number's middle, 5 x 7 a digit
+  const s = String(n), w = s.length * 6 - 1, out = [];
+  for (let d = 0; d < s.length; d++) for (let i = 0; i < 35; i++) if (DIGITS[s.charCodeAt(d) - 48][i] === '#') out.push([d * 6 + (i % 5) - (w - 1) / 2, Math.floor(i / 5) - 3]);
+  return out;
+}
 export function fwShow(k, seed) {
+  if (k === 3) { const year = seed > 99; return { secs: year ? 8 : 1.3, shots: [{ t: 0, dx: 0, h: year ? 78 : 74, up: year ? 1.1 : 0.01, col: year ? 3 : 5, col2: -1, pat: 'num', num: seed, n: year ? 60 : 20, r: year ? 130 : 50 }], fountain: null }; }
   const R = mulberry32((seed >>> 0) ^ 0x9e3779b9), pick = (a) => a[Math.floor(R() * a.length) % a.length], ci = () => Math.floor(R() * FW_COLS.length) % FW_COLS.length;
   const shot = (t, big) => ({ t, dx: (R() - 0.5) * (big ? 60 : 110), h: big ? 175 + R() * 55 : 110 + R() * 80, up: big ? 1.15 + R() * 0.3 : 0.75 + R() * 0.35, col: ci(), col2: R() < 0.45 ? ci() : -1, pat: pick(FW_PATTERNS), n: big ? 40 + Math.floor(R() * 16) : 22 + Math.floor(R() * 14), r: big ? 95 + R() * 40 : 55 + R() * 35 });
   if (k === 1) return { secs: 6.5, shots: [], fountain: { secs: 6, col: ci(), col2: ci() } };

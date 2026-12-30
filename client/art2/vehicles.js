@@ -431,9 +431,7 @@ function roofKit(m, M, x0, x1, z, o = {}) {
   }
 }
 
-// ---- the shopping cart (task #329, the owner's concepts CC01-CC04): x from the handle (0) to the front, z up - a wire
-// basket on a chrome frame, the rack, the casters, the red plastic (the handle, the child seat's flap, the bumpers), the
-// back rail to stand on. Its states: 'tipped' on its side (server vehicles.js cartCrash), 'wrecked' crushed.
+// ---- the shopping cart (task #329, the owner's concepts CC01-CC04): x from the handle (0) to the front, z up. Its states: 'tipped' on its side (server vehicles.js cartCrash), 'wrecked' crushed.
 function shoppingCart(m, M, A, state) {
   const L = m.w, W = m.d, cy = W / 2, red = M.body;
   const wire = m.mat({ ramp: R('#9ca2ac', 6, 3, { light: 0.7 }), k: 2.6, gloss: 0.4 });   // (galvanised wire: greyer than chrome, CC04)
@@ -603,11 +601,8 @@ function pedalBike(m, M, V, type, A) {
 }
 
 // ---- motorcycles (MC1, task #366) -----------------------------------------------------------------------------------
-// One builder for the MC1 line-up: the wheels (spoked or cast; fat, knobbly or small), a V-twin or a single (a scooter's
-// hidden under its body), the frame, the tank, the seat, the fork (raked out long on the chopper), the bars (pull-backs,
-// ape hangers, clip-ons, wide motocross bars) and each type's kit: a fairing and screen, hard bags and a top box, a sissy
-// bar, number boards, a scooter's apron and floorboard, the trike's axle and rear body, the rat bike's rust and leather
-// satchels, the chopper's flames, the police tourer's lights.
+// One builder for the MC1 line-up: the wheels, the engine (a scooter's hidden under its body), the frame, the tank, the
+// seat, the fork, the bars and each type's own kit.
 export const MOTO = new Set(['vtwin', 'tourer', 'chopper', 'bobber', 'caferacer', 'dirtbike', 'scooter', 'trike', 'ratbike', 'bagger', 'policebike']);
 // r / rf: rear / front wheel radius; tw: tyre width across; xr / xf: the axles; eng: 'vtwin' | 'single' | 'scoot';
 // tank: [x0, x1, z0, z1, half-width]; seat: [x0, x1, z, half-width, kind]; head: the top of the steering head [x, z]
@@ -794,10 +789,8 @@ export function carPaint(hex) {
   return '#' + [f(h / 360 + 1 / 3), f(h / 360), f(h / 360 - 1 / 3)].map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 }
 
-// The search-and-rescue boat (RS1): a rigid inflatable - a dark deep-V hull inside a fat orange tube collar (a grey
-// rubbing strake, white reflective patches), a grey non-slip deck, a centre console with its little windscreen and two
-// jockey seats behind it, an A-frame arch over the stern with the light bar on top and a life ring hung on it, twin
-// outboards. The paint is the tubes' colour. A.crew: the four places people stand or sit aboard (shared/vehicles.js
+// The search-and-rescue boat (RS1): a rigid inflatable - a deep-V hull in a tube collar, a centre console, two jockey
+// seats, an arch over the stern, twin outboards. The paint is the tubes' colour. A.crew: the four places people stand or sit aboard (shared/vehicles.js
 // rescueboat.crew), so the renderer can stand riders there.
 function rescueBoat(m, M, A, L, W, sport) {
   const cy = W / 2, r = 6.5, zc = 9, xb = L * 0.58, ax = L - 1 - r * 0.6 - xb, Rb = W / 2 - r;
@@ -1544,7 +1537,7 @@ export function vehicleModel(type, o = {}) {
   if (o.half) cutHalf(m, o.half, o.cut | 0, !!o.cool);
   m.smooth = 2;
   if (o.dry || o.matsOnly) return m;                     // anchors only: no normals
-  prepareVox(m, 2);
+  prepareVox(m, 2, !!o.room);
   if (m.fixNormals) m.fixNormals();
   patchHidden(m);
   return m;
@@ -1848,16 +1841,22 @@ export function patchHidden(m) {
     else { nz[i] = 1; mao[i] = 0.8; }
   }
 }
-// A vehicle's normals and occlusion: Vox.prepare's numbers (voxel.js) to the last bit, in half the time (12-05: it was a
-// quarter of a vehicle sprite's cost, and a model is built for every paint and state of every vehicle in sight). It reads
-// the model's array itself - no function call a voxel, no lists a surface voxel; the sums are whole numbers, the same
-// in any order. (voxel.js is part of a baked chunk's key: this is the vehicles' own; test/vehiclenormals.test.js.)
+// A vehicle's normals and occlusion: Vox.prepare's numbers (voxel.js) to the last bit, in half the time (12-05). It reads
+// the model's array itself; the sums are whole numbers, the same in any order. (voxel.js is part of a baked chunk's key:
+// this is the vehicles' own; test/vehiclenormals.test.js.)
+// (its four arrays are lent to a model that is packed and dropped - o.room: actors.js vehModel - and go to the next after it,
+// roomBack: made afresh, 255 MB of them went to waste in three minutes' driving, 12-30)
+const ROOM_N = 320000;   // (voxels: a sedan has 217,000)
+let ROOM = null;
+function lend(m, n) { if (n > ROOM_N) return null; const R = ROOM || [0, 1, 2, 3].map(() => new Float32Array(ROOM_N)); ROOM = null; m.room = R; return R.map((a) => a.subarray(0, n).fill(0)); }
+export function roomBack(m) { if (m.room) { ROOM = m.room; m.room = m.nx = m.ny = m.nz = m.ao = null; m.prepared = false; } }
 const AO_LOOKS = [0, 0, 2, 2, 0, 1, -2, 0, 1, 0, 2, 1, 0, -2, 1, 0, 0, 4, 3, 3, 2, -3, 3, 2, 3, -3, 2, -3, -3, 2];
-export function prepareVox(m, smooth = 1) {
+export function prepareVox(m, smooth = 1, room = false) {
   if (m.prepared) return;
   if (smooth !== (smooth | 0) || smooth < 0) { m.prepare(smooth); return; }   // (a whole number of voxels: all the game uses)
   const w = m.w, d = m.d, h = m.h, wd = w * d, n = wd * h, v = m.v, s = smooth;
-  const nx = m.nx = new Float32Array(n), ny = m.ny = new Float32Array(n), nz = m.nz = new Float32Array(n), ao = m.ao = new Float32Array(n);
+  const [nx, ny, nz, ao] = (room && lend(m, n)) || [new Float32Array(n), new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  m.nx = nx; m.ny = ny; m.nz = nz; m.ao = ao;
   let i = 0;
   for (let z = 0; z < h; z++) for (let y = 0; y < d; y++) for (let x = 0; x < w; x++, i++) {
     if (!v[i]) continue;

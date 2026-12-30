@@ -180,7 +180,7 @@ export function exitHint(S, F, on, ready) {
 // fromServer(w, now): the server's art usable now (not off, not paused a moment ago, the store on)
 // (a phone keeps to the server's art through a worker's pause after a failed download: each chunk is asked again on its
 // own - a pause had every chunk round you baked on the phone for 15 s, 12-04; only the server's art switched off stops it)
-export function fromServer(w, now) { w.fNow = now; return !!(w.cdn && !w.cdnOff && w.artKey && !w.lowMem && w.pool && !(w.fa && !isPhone() && now - w.fa.pausedAt < 15)); }
+export function fromServer(w, now) { w.fNow = now; return !!(w.cdn && !w.cdnOff && w.artKey && w.pool && !(w.fa && !isPhone() && now - w.fa.pausedAt < 15)); }
 // a chunk on screen not drawn yet: the downloads ahead wait (one at a time) until it's there (host.js _fetchAhead, 12-04)
 export function screenShort(w) {
   const need = w.needChunks;
