@@ -410,6 +410,7 @@ const RESUME_KEY = 'cla.resume', RESUME_MS = 10 * 60000;
 const resumeMark = (k) => { try { if (k) sessionStorage.setItem(RESUME_KEY, String(k * Date.now())); else sessionStorage.removeItem(RESUME_KEY); } catch { /* storage blocked */ } };
 document.addEventListener('visibilitychange', () => {
   if (S.practice) return;
+  upMark(!document.hidden);
   if (document.hidden) {
     if (S.playing) resumeMark(1);
     send({ t: 'away', on: true });
@@ -426,7 +427,31 @@ document.addEventListener('visibilitychange', () => {
     setTimeout(() => { if (S.ws === ws && !((S.lastMsgAt || 0) >= S.visibleAt)) { S.ws = null; try { ws.close(); } catch { /* gone */ } scheduleReconnect('Connection lost'); } }, PROBE_MS);
   }
 });
-addEventListener('pagehide', () => { if (!S.practice) send({ t: 'away', on: true }); });   // (iOS: sometimes the only word before it's suspended)
+addEventListener('pagehide', () => { try { sessionStorage.setItem(LEFT_KEY, Date.now()); } catch { /* storage blocked */ } if (!S.practice) send({ t: 'away', on: true }); });   // (iOS: sometimes the only word before it's suspended)
+// THE DEVICE SHUT THE PAGE (12-29: a tablet loaded the game fifteen times in an hour, and not one reason was counted). A page
+// that leaves - a reload, another address - has its word on the way out (pagehide, above); one the device closes, short of
+// memory, has none. So a stamp of play with no such word since is a page that was shut: told to the server as any other
+// reason is (/stats titleWhy: killed-<the graphics>; killed-load on its way in or at the title; killed-bg while it was put
+// away) - and the second in ten minutes in plain sight, the graphics go a step down before anything is drawn. How many in
+// sight, lately. (UP_KEY: this page is up and in sight, since when)
+const LEFT_KEY = 'cla.left', UP_KEY = 'cla.up', KILLS_KEY = 'cla.kills', KILL_MS = 10 * 60000;
+const upMark = (on) => { try { if (on) sessionStorage.setItem(UP_KEY, Date.now()); else sessionStorage.removeItem(UP_KEY); } catch { /* storage blocked */ } };
+function deviceShut() {
+  try {
+    const num = (k) => Number(sessionStorage.getItem(k)) || 0, t = num(RESUME_KEY), up = num(UP_KEY), left = num(LEFT_KEY), now = Date.now();
+    sessionStorage.removeItem(LEFT_KEY); upMark(!document.hidden);
+    if ((!t && !up) || left + 3000 >= Math.max(Math.abs(t), up)) return 0;   // (a page on its way out says it is hidden just after its last word)
+    if (t > 0) { sessionStorage.setItem('cla.why', 'killed-bg'); return 0; }
+    const L = JSON.parse(sessionStorage.getItem(KILLS_KEY) || '[]').filter((k) => now - k < KILL_MS);
+    L.push(now);
+    sessionStorage.setItem(KILLS_KEY, JSON.stringify(L));
+    sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}`);
+    return L.length;
+  } catch { return 0; }
+}
+S.shut = deviceShut();
+const shutFrom = gfx.preset;
+if (S.shut > 1) stepDown();
 function resumeWanted() {
   let t = 0;
   try { t = Number(sessionStorage.getItem(RESUME_KEY)) || 0; sessionStorage.removeItem(RESUME_KEY); } catch { /* storage blocked */ }
@@ -504,6 +529,7 @@ function onText(m) {
       S.lostAt = 0; reconnecting(false);
       if (!S.playing && !m.practice && !S.updating && resumeWanted()) S.playing = true;   // (put away mid-game and reloaded since: back in)
       if (S.playing) startPlaying();
+      if (S.shut > 1 && S.hud) { S.shut = 0; S.hud.toast(`Your device closed the game twice, short of memory. ${gfx.preset !== shutFrom ? 'Lighter graphics now - Settings has them.' : 'Closing other apps and tabs may help.'}`, 'warn'); }
       setupDev();
       sendView();
       if (!S.playing) requestPlayers();   // (who's online, on the title)

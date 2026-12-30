@@ -99,6 +99,21 @@ function overview(D) {
   }).join('') + '</div>';
   return h + `<p class="ph-hint">A setup is kept ${D.keep} hours. A failed job keeps it.</p>`;
 }
+// the story's own page (server story.js panel): where it stands, who is asking and for what, the way chosen at each fork
+function storyPage(S) {
+  let h = `<button class="ph-row" data-back="1">← All missions</button><h3>${esc(S.ch)}: ${esc(S.n)}</h3>`;
+  const q = S.now;
+  if (q) {
+    h += `<div class="ms-card"><em>${S.on ? 'ON NOW' : 'NEXT'} · ${q.i} OF ${q.of}</em><b>${esc(q.n)}</b><small>${esc(q.who)}</small><span class="ms-do">"${esc(q.say)}"</span>`
+      + (q.also ? `<small>${esc(q.more)}</small><span class="ms-do">"${esc(q.also)}"</span>` : '')
+      + `<small>${esc(q.sub)}</small>${q.cash ? chips([`$${q.cash.toLocaleString('en-US')}`]) : ''}`
+      + (S.no ? `<small class="ms-err">${esc(S.no)}</small>` : '')
+      + (S.on ? (q.job ? `<button class="ms-go" data-open="${esc(q.job)}">Open the job</button>` : '') + '<div class="ms-more"><button data-st="drop" class="q">Leave it for now</button></div>'
+        : `<button class="ms-go" data-st="start"${S.no ? ' disabled' : ''}>${q.i === 1 ? 'Begin' : 'Go on'}</button>`) + '</div>';
+  } else h += `<div class="ms-card wait"><em>TOLD</em><b>${esc(S.n)}</b><small>${esc(S.end || '')}</small></div>`;
+  h += '<div class="ms-track">' + S.steps.map((x, i) => `<div class="ms-node ${x.st}${i === S.steps.length - 1 ? ' fin' : ''}"><em>${x.st === 'done' ? '✓' : x.st === 'now' ? 'NOW' : i + 1}</em><b>${x.st === 'todo' ? '?' : esc(x.n)}</b>${x.for ? `<small>for ${esc(x.for)}</small>` : ''}</div>`).join('') + '</div>';
+  return h + `<p class="ph-hint">${esc(S.line)}</p>`;
+}
 // one tile: its jobs, each a NOW card and its track - the one you are on first, then the one whose setup you are on (12-29, two
 // players on a page: Secure Haul taken, and The Run's three ways still on top)
 const first = (j) => (j.run ? 2 : j.su ? 1 : 0);
@@ -112,7 +127,7 @@ export function render(el, D, ctx) {
   const t = openT && D.tiles.find((x) => x.id === openT), lk = (D.jobs.find((j) => first(j)) || {}).k || '';
   if (lk && lk !== liveK) el.scrollTop = 0;   // (just taken: it is at the top)
   liveK = lk;
-  const html = `<div class="ms-root">${D.err ? `<p class="ph-hint ms-err">${esc(D.err)}</p>` : ''}${t ? tilePage(D, t) : overview(D)}</div>`;
+  const html = `<div class="ms-root">${D.err ? `<p class="ph-hint ms-err">${esc(D.err)}</p>` : ''}${t ? (t.id === 'story' && D.story ? storyPage(D.story) : tilePage(D, t)) : overview(D)}</div>`;
   // (the same page again - an answer to the look every few seconds below: nothing redrawn, the pad's place kept; only
   // its moving numbers differ: they are set where they stand)
   const still = (h) => h.replace(/<u data-t>[^<]*<\/u>/g, '<u data-t></u>').replace(/data-w style="width:\d+%"/g, 'data-w');
@@ -124,6 +139,8 @@ export function render(el, D, ctx) {
   } else {
     const was = [...el.querySelectorAll('button')].findIndex((b) => b.classList.contains('pfocus'));
     el.innerHTML = html; shown = html;
+    const at = el.querySelector('.ms-node.now');   // (a row of steps opens at the one you are on)
+    if (at && at.parentNode) at.parentNode.scrollLeft = Math.max(0, at.offsetLeft - at.parentNode.offsetLeft - 8);
     const f = was >= 0 && el.querySelectorAll('button')[was];
     if (f) f.classList.add('pfocus');
     const go = (o) => ctx.send({ t: 'phone', a: 'missions', ...o });
@@ -131,6 +148,7 @@ export function render(el, D, ctx) {
     for (const b of el.querySelectorAll('[data-back]')) b.onclick = () => { openT = null; shown = ''; render(last.el, last.D, last.ctx); if (ctx.refocus) ctx.refocus(); };
     for (const b of el.querySelectorAll('[data-app]')) b.onclick = () => { if (ctx.openApp) ctx.openApp(b.dataset.app); };
     for (const b of el.querySelectorAll('[data-join]')) b.onclick = () => go({ do: 'join', id: b.dataset.join });
+    for (const b of el.querySelectorAll('[data-st]')) b.onclick = () => { go({ do: 'story', op: b.dataset.st }); el.scrollTop = 0; };
     for (const b of el.querySelectorAll('[data-ap]')) b.onclick = () => go({ do: 'ap', k: b.dataset.k, ap: b.dataset.ap });
     for (const b of el.querySelectorAll('[data-do]')) b.onclick = () => {
       const j = last.D.jobs.find((x) => x.k === b.dataset.k), a = b.dataset.do;

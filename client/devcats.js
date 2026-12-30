@@ -134,6 +134,10 @@ export const DEV_SECTIONS = [
   ] },
   { id: 'titles', title: '🏅 Titles: ranks, rewards, jobs', items: titleItems(),
     heads: { 0: 'Pick a title - it is worn, and the buttons below act on it', [TITLE_KEYS.length]: 'The title I wear: put it at a rank (its rewards come as a player\'s do)', [TITLE_KEYS.length + TIERS.length + 2]: 'The title I wear: its jobs and its trial (and the Gladiator\'s mode badges)', [TITLE_KEYS.length + TIERS.length + 6]: 'What a Master is seen in (the titles it takes come with it)', [TITLE_KEYS.length + TIERS.length + 16]: 'The title I wear: its homes (Hunter, Angler, Farmer, Pilot, Driver, Racer and Treasure Hunter have them)', [TITLE_KEYS.length + TIERS.length + 16 + 2 * (TIERS.length - 1)]: 'Start over' } },
+  { id: 'story', title: '📖 The story: chapter one', items: [
+    ...['the parcel', 'the car', 'the captain', 'Gold on Wheels', 'the case', 'Danny', 'the vault'].map((n, i) => [`📖 Step ${i + 1}: ${n}`, 'story', { i }]),
+    ['📍 Take me where it points (in the car I drive, if any)', 'story', { go: 1 }], ['↩ Not begun', 'story', { i: -1 }],
+  ] },
   { id: 'clubs', title: '🚪 Clubs: the four doors', items: [
     ['🕶 The Back Room: its door opened to me', 'club', { k: 'back' }], ['🕶 ...already a member', 'club', { k: 'back', in: 1 }], ["⚖ The Bondsman's Office", 'club', { k: 'bond' }], ['⚖ ...already a member', 'club', { k: 'bond', in: 1 }],
     ['🛡 Major Crimes, on duty', 'club', { k: 'squad' }], ['🛡 ...already a member', 'club', { k: 'squad', in: 1 }], ['🏍 The riders at the Spur', 'club', { k: 'ride' }], ['🏍 ...already one of the Drifters', 'club', { k: 'ride', in: 1 }],
