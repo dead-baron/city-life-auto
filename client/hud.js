@@ -547,12 +547,12 @@ export class HUD {
   // numbered as their keys; a shop has your wallet in its head - UIC-18: with guns their damage and range as bars, a tab
   // for each kind, BUY on each row, a line saying why when you can't afford the one you're on)
   openMenu(m) {
-    if (!this.menu || this.menu.poi !== m.poi || this.menu.title !== m.title) this.menuTab = null;
+    if (!this.menu || this.menu.poi !== m.poi || this.menu.title !== m.title) this.menuTab = m.tabs ? m.tab || this.lastTab : null;   // (a menu with pages of its own - Quick Play: the one with someone waiting, else the one you were on)
     this.menu = m;
     const el = $('menu'), store = m.opts.some((o) => o.price !== undefined), guns = m.opts.some((o) => o.wpn !== undefined);
     const talk = !store && !m.board && (m.ask || m.opts.length <= 4), funds = (m.cash || 0) + (m.bank || 0);   // (m.ask: the first-time question, whatever its count - 12-27)
     el.classList.remove('hidden');
-    el.classList.toggle('m-talk', talk); el.classList.toggle('m-store', store); el.classList.toggle('m-guns', guns); el.classList.toggle('m-table', !!m.board && m.board.length > 3);   // (a table's board beside its choices: hold'em's seats, the race book's field)
+    el.classList.toggle('m-talk', talk); el.classList.toggle('m-store', store); el.classList.toggle('m-guns', guns); el.classList.toggle('m-pages', !!m.tabs); el.classList.toggle('m-table', !!m.board && m.board.length > 3);   // (a table's board beside its choices: hold'em's seats, the race book's field)
     $('m-title').textContent = m.title;
     $('m-sub').textContent = localizeText(m.sub || '');
     const poi = this.map && this.map.pois && this.map.pois[m.poi];
@@ -561,15 +561,16 @@ export class HUD {
     const bd = $('m-board');   // (a casino's table: server casino.js)
     bd.classList.toggle('hidden', !m.board);
     bd.innerHTML = (m.board || []).map((r) => `<div class="brow${r.cls ? ' ' + esc(r.cls) : ''}"><span class="bk">${esc(r.k)}</span><span class="bi">${r.items.map((i) => `<b class="${i.c}">${esc(i.t)}</b>`).join('')}</span><span class="bv">${esc(r.v)}</span></div>`).join('');
-    $('m-money').textContent = store || talk ? '' : `Wallet $${(m.cash || 0).toLocaleString('en-US')} · Bank $${(m.bank || 0).toLocaleString('en-US')}`;
-    // a gun store's tabs: each kind it has (pistols, rifles, melee, throwables, ammo, gear)
-    const kinds = guns ? [...new Set(m.opts.map(optKind))] : [];
+    $('m-money').textContent = store || talk || m.tabs ? '' : `Wallet $${(m.cash || 0).toLocaleString('en-US')} · Bank $${(m.bank || 0).toLocaleString('en-US')}`;
+    // a gun store's tabs: each kind it has (pistols, rifles, melee, throwables, ammo, gear) - or the menu's own (m.tabs: names; a row's `tab`, and one with none is on every page)
+    const kinds = this.menuKinds = m.tabs || (guns ? [...new Set(m.opts.map(optKind))] : []);
     const tabs = $('m-tabs');
     tabs.classList.toggle('hidden', kinds.length < 2);
     if (kinds.length >= 2) {
       if (!kinds.includes(this.menuTab)) this.menuTab = kinds[0];
-      tabs.innerHTML = kinds.map((k) => `<button class="tab${k === this.menuTab ? ' on' : ''}" role="tab" aria-selected="${k === this.menuTab}" data-k="${k}">${KIND_NAME[k]}</button>`).join('');
-      for (const b of tabs.querySelectorAll('[data-k]')) b.onclick = () => { this.menuTab = b.dataset.k; this.menuFocus = this.menuShown().find((i) => i >= 0) ?? 0; this.openMenu(this.menu); };
+      tabs.innerHTML = kinds.map((k) => `<button class="tab${k === this.menuTab ? ' on' : ''}" role="tab" aria-selected="${k === this.menuTab}" data-k="${esc(k)}">${esc(KIND_NAME[k] || k)}</button>`).join('');
+      for (const b of tabs.querySelectorAll('[data-k]')) b.onclick = () => this.pickTab(b.dataset.k);
+      const on = tabs.querySelector('.tab.on'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;   // (more of them than the screen is wide: the one you are on in sight)
     } else this.menuTab = null;
     const shown = this.menuShown();
     if (!shown.includes(this.menuFocus)) this.menuFocus = shown[0] ?? 0;
@@ -601,7 +602,10 @@ export class HUD {
     box.onscroll = cue; requestAnimationFrame(cue);
   }
   // the options on show (the tab's, in a gun store), as indexes into menu.opts
-  menuShown() { const m = this.menu; return m ? m.opts.map((o, i) => (!this.menuTab || optKind(o) === this.menuTab ? i : -1)).filter((i) => i >= 0) : []; }
+  menuShown() { const m = this.menu; return m ? m.opts.map((o, i) => (!this.menuTab || (m.tabs ? !o.tab || o.tab === this.menuTab : optKind(o) === this.menuTab) ? i : -1)).filter((i) => i >= 0) : []; }
+  pickTab(k) { this.menuTab = k; if (this.menu.tabs) this.lastTab = k; this.menuFocus = this.menuShown()[0] ?? 0; $('m-opts').scrollTop = 0; this.openMenu(this.menu); }
+  // the next page, or the one before (left / right, A / D, a pad's bumpers and its cross) -> false: this menu has none
+  stepTab(d) { const K = this.menuKinds; if (!this.menu || !K || K.length < 2) return false; this.pickTab(K[(K.indexOf(this.menuTab) + d + K.length) % K.length]); return true; }
   choose(i) {
     const o = this.menu && this.menu.opts[i];
     if (!o || o.dis) return;

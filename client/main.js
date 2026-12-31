@@ -811,7 +811,7 @@ function fixedStep() {
   }
   // menu navigation by gamepad / number keys
   if (inOverlay) { /* overlay consumed the pad */ } else if (S.hud.menuOpen) {
-    if (input.menuNav) S.hud.navMenu(input.menuNav);
+    if (input.menuNav) S.hud.navMenu(input.menuNav); else if (input.menuTab || input.menuLR) S.hud.stepTab(input.menuTab || input.menuLR);
     if (input.menuSelect) S.hud.choose(S.hud.menuFocus);
     if (input.menuBack) S.hud.closeMenu();
   } else if (S.me && S.me.dead && !spec) deathPad();
@@ -1853,6 +1853,7 @@ initInput(canvas, {
     if (!topOverlay() && S.hud && S.hud.menuOpen) {
       if (k === 'ArrowUp' || k === 'KeyW') { S.hud.navMenu(-1); return; }
       if (k === 'ArrowDown' || k === 'KeyS') { S.hud.navMenu(1); return; }
+      if ((k === 'ArrowLeft' || k === 'KeyA' || k === 'ArrowRight' || k === 'KeyD') && S.hud.stepTab(k === 'ArrowLeft' || k === 'KeyA' ? -1 : 1)) return;
       if (k === 'Enter' || k === 'Space') { S.hud.choose(S.hud.menuFocus); return; }
     }
     if (topOverlay() === 'arcade' && k !== 'Escape') return;   // (at a cabinet or the pool table: its keys are the game's - client/arcade.js, pool.js)

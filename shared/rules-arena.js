@@ -40,12 +40,12 @@ export const ARENA = {
   families: {
     gun: { name: 'Gunfighter', modes: ['gdm', 'gtdm', 'ggg', 'ght'], plate: 'argun', card: 'Fastest gun',
       star: { name: 'Top gun', what: () => 'Finish a match with the most kills of anyone in it', ok: (R) => !!R.top } },
-    surv: { name: 'Survivor', modes: ['gsv', 'gbr', 'glo'], plate: 'arsurv', card: 'Hard to kill',
+    surv: { name: 'Survivor', modes: ['gsv', 'gbr', 'glo', 'gdz'], plate: 'arsurv', card: 'Hard to kill',
       star: { name: 'Last alive', downs: 1, what: (s) => `Win a match going down no more than ${s.downs === 1 ? 'once' : `${s.downs} times`}`, ok: (R, s) => !!R.won && !(R.deaths > s.downs) } },
     duel: { name: 'Duelist', modes: ['gsb', 'gkh'], plate: 'arduel', card: 'Holds the line',
       star: { name: 'Unbroken run', row: 5, what: (s) => `Put ${s.row} down in a row without going down yourself`, ok: (R, s) => R.streak >= s.row } },
-    ace: { name: 'Ace', modes: ['gair'], plate: 'arace', card: 'Owns the sky',
-      star: { name: 'Ace in a match', kills: 5, what: (s) => `Shoot down ${s.kills} in one match`, ok: (R, s) => R.kills >= s.kills } },
+    ace: { name: 'Ace', modes: ['gair', 'ggn'], plate: 'arace', card: 'Owns the sky',
+      star: { name: 'Ace in a match', kills: 5, what: (s) => `Shoot down ${s.kills} in one match of ${MATCH.modes.gair.name}`, ok: (R, s) => R.kills >= s.kills } },
     tank: { name: 'Tanker', modes: ['gtw'], plate: 'artank', card: 'Iron hide',
       star: { name: 'Never destroyed', kills: 3, what: (s) => `Finish a match with ${s.kills} kills or more and your tank never put out of action`, ok: (R, s) => R.kills >= s.kills && !(R.deaths > 0) } },
     // (last: a family's place in this list is a bit of the banner's - badgeBit - and of what players have hanging at home)

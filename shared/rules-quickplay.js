@@ -107,6 +107,23 @@ export const MATCH = {
     // On the clock (it should never come to it): the most lives left, then the most put down, else nobody's.
     glo: { name: 'LAST ONE STANDING', line: 'eight drop in with three lives each - the last one with a life wins', seats: 8, teams: false, to: 0, matchS: 300, kit: ['smg', 'shotgun', 'pistol'], on: 'gdm',
       last: { lives: 3, joinS: 30, roundS: 240, ringAfterS: 120, ringShutS: 210, ringEnd: 150, ringDps: 9 } },
+    // DROP ZONE (his list of 12-23: "Battle Royales", as the big ones are played: server/systems/dropzone.js): twelve land all over
+    // THE RANGE - TANK WARS' level, twelve walled yards - with nothing but their fists; guns, rounds and medkits lie on the
+    // ground; one life, one round, and BATTLE ROYALE's ring closes over the whole of it. Nobody can fire or be hurt for the first
+    // calmS seconds: time to find something. The last one standing wins - and with
+    // no person left in it, it is over. No guns to start with (kit: none). joinS: someone can still walk into one this long
+    // after its start, into a bot's place. loot:
+    //   kinds   what lies there and how many of it: gun - a weapon, tier - how good (a better one goes into your hands as you
+    //           take it), heal - the share of your health it gives back; pic: the page's picture of it
+    //   mags    magazines in each gun; r: this near it is yours, px
+    //   bot     hurt: under this share of its health it wants a medkit, within `heal` px; better: a better gun this near is
+    //           worth the walk; see: it sees someone this near with nothing between; roamS: it is off to another part of the floor
+    //           this long at the most before it thinks again; near: no further off than this, until the ring closes
+    // hp: more than a match's hundred - it is one life
+    gdz: { name: 'DROP ZONE', line: 'twelve land on The Range with nothing - find a gun, mind the ring, be the last', seats: 12, teams: false, to: 1, matchS: 240, kit: [], on: 'gtw', hp: 180,
+      royale: { roundS: 210, ringAfterS: 25, ringShutS: 135, ringEnd: 260, ringDps: 9, betweenS: 1 },
+      loot: { calmS: 12, joinS: 12, mags: 3, r: 34, bot: { hurt: 0.5, heal: 900, better: 520, see: 430, roamS: 16, near: 700 },
+        kinds: [{ gun: 'pistol', n: 9, tier: 1 }, { gun: 'smg', n: 7, tier: 2 }, { gun: 'shotgun', n: 6, tier: 2 }, { gun: 'rifle', n: 4, tier: 3 }, { gun: 'arifle', n: 4, tier: 4 }, { heal: 0.6, pic: 'medkit', n: 9 }] } },
     // GUN GAME (the owner, 12-25 02:28: "other quick play games that are popular" - this is one of the best known):
     // eight, everyone for themselves, bots in the empty places. Everyone starts on the same gun, and EVERY KILL MOVES
     // YOU ONE UP THE RACK (`ladder`: the game's own, the strongest first, a blade last) - the gun you held is gone,
@@ -167,6 +184,24 @@ export const MATCH = {
       air: { model: 'gunship', level: 520, ring: 1150, least: 800, away: 450, skies: 2, ringDps: 70, wall: 420, sep: 150,
         gun: { every: 0.1, dmg: 20, range: 760, spread: 0.03, sound: 'arifle' },
         bot: { aim: 0.05, thinkS: 0.5, cone: 0.07, burstS: 1, restS: 0.5, close: 0.9, strafe: 0.4, near: 230, breakS: 1, keep: 0.8 } } },
+    // GUNNERY (the same two lists: "military helicopter battles and action and competitions", "attack helicopter
+    // competitions"; server/systems/gunnery.js): GUNSHIPS' sky (on) and GUNSHIPS' aircraft - and nobody shoots at anybody. Balloons
+    // go round over the water, each on a circle of its own; burst them for points. First to `to` points, or the most when the
+    // clock runs out. air: as GUNSHIPS' (ringDps 0: the ring's edge costs nothing here - `wall` px past it you are held;
+    // gun.dmg is not read: a balloon counts rounds; bot.ease: a multiple of the error and the thinking time, a seat's each).
+    // hunt:
+    //   kinds   n: so many of it up at once; r: its radius, px; pts; hits: rounds to burst it; spd: how fast it goes (px a
+    //           second); rho: the radius of the circle it goes round, px
+    //   backS   another of the kind comes up this long after one is burst; rim: they keep inside this share of the ring;
+    //           slack: px a balloon is wider to a round than to the eye
+    ggn: { name: 'GUNNERY', line: 'six attack helicopters and a sky full of balloons - nobody is shot at, first to eighty points', seats: 6, teams: false, to: 80, matchS: 240, kit: [], on: 'gair', atOnce: 2,
+      hunt: { rim: 0.86, slack: 6, backS: [0.8, 2.4], kinds: [
+        { id: 'red', n: 6, r: 44, pts: 1, hits: 3, spd: [15, 50], rho: [60, 260] },
+        { id: 'blue', n: 3, r: 36, pts: 3, hits: 4, spd: [80, 130], rho: [160, 460] },
+        { id: 'gold', n: 1, r: 28, pts: 8, hits: 4, spd: [190, 240], rho: [320, 700] }] },
+      air: { model: 'gunship', level: 520, ring: 1150, least: 800, away: 450, skies: 2, ringDps: 0, wall: 140, sep: 150,
+        gun: { every: 0.1, dmg: 0, range: 760, spread: 0.02, sound: 'arifle' },
+        bot: { aim: 0.11, thinkS: 1, cone: 0.09, burstS: 0.45, restS: 2.1, close: 0.6, strafe: 0.25, near: 170, breakS: 1.2, keep: 0.94, ease: [0.8, 1, 1.25, 1.5, 1.8, 2.1] } } },
     // TANK WARS (his lists of 12-23 16:51 and 12-25 02:28: "tank wars"; server/systems/tankwars.js): six Ironclads - the
     // game's own (shared/vehicles.js tank), nothing of yours - in a level made for them, EVERYONE FOR THEMSELVES, bots in
     // the empty places. Nobody is on foot: a seat is its tank, the hatch stays shut until the match is over, and a tank

@@ -39,6 +39,9 @@
 // middle says your hull beside the score it is played to, and to turn back when you are outside the ring; the ring of
 // sky is drawn where its aircraft are drawn (up the screen by their height), and each of the match's aircraft has its
 // mark - there is nobody on foot to carry one.
+// GUNNERY (its word carries a `hunt` beside the `air`): GUNSHIPS' sky with nobody against you - the balloons go round in it,
+// each where the match's clock says it is (balloonAt: the server's own sum), its points written on it; a burst one leaves
+// its points in the air for a moment, gold when they are yours; the board's two numbers are points and balloons.
 // Nothing here is page start code. The server's word rides car soccer's ({ t: 'soc', qp }: client/carsoccer.js onMsg
 // loads this with the first one), the marks are drawn through the page's one call to S.soc.draw, and the rest are
 // plates of the HUD's own kind (index.html #hud: the zone map in style.css), put into its top band so that the notices
@@ -72,6 +75,10 @@ export const placeText = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : [
 export const wavesOf = (q) => !!q && typeof q.wave === 'number';
 // is it BATTLE ROYALE: one life a round (its word carries the round it is on)
 export const royaleOf = (q) => !!q && typeof q.round === 'number';
+// is it DROP ZONE: a royale of one round you arm yourself in (its word carries what lies on the ground, `loot`: [x, y, which kind] - shared/rules-quickplay.js
+// loot.kinds - `shut`: seconds until the ring starts to close, then until it is shut, and `place`: what you came in, once you are out). A seat's k is
+// its kills, its d its place (0: still in it)
+export const dropOf = (q) => !!q && Array.isArray(q.loot);
 // is it LAST ONE STANDING: a few lives each, out for good after the last (its word carries the lives you have left)
 export const lastOf = (q) => !!q && typeof q.lives === 'number';
 // out with no count back: for the round, the wave - or for good
@@ -96,10 +103,14 @@ export const hillCol = (q) => { const h = num(q.hill[3], -1); return h === 0 ? C
 // is it GUNSHIPS: a match in the air (its word carries `air` - server gunships.js hud: { hp: your hull of a hundred,
 // ring: [x, y, r] where it is drawn, lift: the px its aircraft are drawn up the screen, v: each seat's aircraft })
 export const airOf = (q) => !!q && !!q.air && typeof q.air === 'object';
+// is it GUNNERY (server/systems/gunnery.js word: t: the match's clock; b: the balloons [id, their circle's middle x, y, its radius,
+// rad a second, rad at the start, their own radius, points]; pop: those just burst [x, y, points, whose])
+export const huntOf = (q) => airOf(q) && !!q.hunt && Array.isArray(q.hunt.b);
+export const balloonAt = (b, t) => { const a = num(b[5]) + num(b[4]) * t; return [num(b[1]) + Math.cos(a) * num(b[3]), num(b[2]) + Math.sin(a) * num(b[3])]; };
 export const hullOf = (q) => (airOf(q) ? Math.max(0, Math.min(100, Math.round(num(q.air.hp)))) : 0);
 // GUNSHIPS: outside the ring of sky - your aircraft, where the page has it (ents: its entities by id), against the ring
 export function airOut(q, ents) {
-  if (!airOf(q) || q.st !== 'play' || !Array.isArray(q.air.ring) || !Array.isArray(q.air.v) || !ents || typeof ents.get !== 'function') return false;
+  if (!airOf(q) || huntOf(q) || q.st !== 'play' || !Array.isArray(q.air.ring) || !Array.isArray(q.air.v) || !ents || typeof ents.get !== 'function') return false;
   const e = ents.get(q.air.v[q.me]);
   return !!e && Math.hypot(num(e.rx, num(e.x)) - num(q.air.ring[0]), num(e.ry, num(e.y)) - num(q.air.lift) - num(q.air.ring[1])) > num(q.air.ring[2]);
 }
@@ -123,8 +134,8 @@ export function ranked(seats, more = false) {
     .sort((a, b) => b.k - a.k || (more ? b.d - a.d : a.d - b.d) || a.i - b.i);
 }
 // the board's two numbers' names: the word's own (two short words), else kills and times down
-export const colsOf = (q) => (raceOf(q) ? ['LAP', 'GT'] : q && Array.isArray(q.cols) && q.cols.length === 2 ? q.cols.map((c) => String(c).slice(0, 3)) : ['K', 'D']);
-const rankedOf = (q) => ranked(q.seats, royaleOf(q) || lastOf(q));
+export const colsOf = (q) => (raceOf(q) ? ['LAP', 'GT'] : dropOf(q) ? ['K', 'PL'] : q && Array.isArray(q.cols) && q.cols.length === 2 ? q.cols.map((c) => String(c).slice(0, 3)) : ['K', 'D']);
+const rankedOf = (q) => (dropOf(q) ? ranked(q.seats).sort((a, b) => (a.d || 0) - (b.d || 0) || b.k - a.k || a.i - b.i) : ranked(q.seats, royaleOf(q) || lastOf(q)));   // (DROP ZONE: whoever is still in it, by kills, then the places as they fell)
 // a phone on its side: the top band has a line or two before it is over the middle of the screen (style.css keeps its
 // own to that - max-height: 430px), so there the word that you are down is the line's own middle and the feed stands
 // after the HUD's notices
@@ -157,6 +168,11 @@ export function standing(q, left = q.left, small = false, next = q.next) {
     return { a: { label: 'WAVE', score: num(q.wave) + (on ? 0 : 1), cls: 'me' }, b: on ? { label: 'LEFT', score: num(q.foes), cls: 'foe' } : { label: small ? 'IN' : 'NEXT IN', score: Math.ceil(num(next)), cls: 'foe' },
       mid: [clockText(left), small ? `${held}/${to}` : held >= to ? `HELD ${held} - WON` : `HELD ${held} OF ${to}`] };
   }
+  if (dropOf(q)) {   // (DROP ZONE: how many still stand; how long until the ring starts to close, or is shut; who you have put down)
+    const closing = Array.isArray(q.ring) && num(q.ring[3]) > 0, shut = Math.max(0, num(q.shut) - (num(q.left) - num(left)));
+    return { a: { label: small ? 'UP' : 'STANDING', score: num(q.alive), cls: 'me' }, b: { label: 'KILLS', score: q.seats && q.seats[q.me] ? num(q.seats[q.me].k) : 0, cls: 'foe' },
+      mid: [clockText(shut), closing || !shut ? (small ? 'RING' : 'RING CLOSING') : small ? 'TO RING' : 'UNTIL THE RING'] };
+  }
   if (royaleOf(q)) {   // (BATTLE ROYALE: the rounds you have taken; the round on; how many still stand - or, between two, the count to the next)
     const mine = q.seats && q.seats[q.me] ? num(q.seats[q.me].k) : 0, on = !(num(next) > 0);
     return { a: { label: small ? 'WON' : 'ROUNDS WON', score: mine, cls: 'me' }, b: on ? { label: small ? 'UP' : 'STANDING', score: num(q.alive), cls: 'foe' } : { label: small ? 'IN' : 'NEXT IN', score: Math.ceil(num(next)), cls: 'foe' },
@@ -171,7 +187,7 @@ export function standing(q, left = q.left, small = false, next = q.next) {
     return { a: { label: small ? 'POS' : 'PLACE', score: placeText(me ? num(me.d, 1) : 1), cls: 'me' }, b: { label: 'LAP', score: lap === 'IN' ? 'IN' : `${lap}/${num(X.laps)}`, cls: 'foe' },
       mid: [clockText(rest || Math.floor(num(X.full) - num(left))), num(X.home) > 0 ? (small ? 'HOME' : 'YOU ARE HOME') : num(X.miss) ? (small ? 'BACK' : 'MISSED - GO BACK') : rest ? (small ? 'LEFT' : 'LEFT TO COME IN') : `GATE ${gt + 1}/${num(X.n)}`] };
   }
-  if (airOf(q)) mid[1] = small ? `${hullOf(q)}%` : `${mid[1]} - HULL ${hullOf(q)}%`;   // (GUNSHIPS: your aircraft's hull, of a hundred)
+  if (airOf(q) && !huntOf(q)) mid[1] = small ? `${hullOf(q)}%` : `${mid[1]} - HULL ${hullOf(q)}%`;   // (GUNSHIPS: your aircraft's hull, of a hundred)
   if (heistOf(q) && teamsOf(q)) {   // (COPS AND ROBBERS: what you are this half and your side's bags out; the half; the others')
     const t = me && num(me.t, -1) >= 0 ? me.t : 0, o = t ^ 1, crew = !!q.crew, mine = crew ? 'CREW' : 'POLICE', theirs = crew ? 'POLICE' : 'CREW';
     return { a: { label: small ? mine : `YOU: ${mine}`, score: teamScore(q, t), cls: `t${t} me` }, b: { label: theirs, score: teamScore(q, o), cls: `t${o}` },
@@ -234,6 +250,8 @@ export function headline(q) {
   const won = wonBy(q);
   if (wavesOf(q)) return [won ? 'YOU HELD OUT' : 'OVERRUN', won ? 'won' : 'lost'];
   if (raceOf(q) && !won) return [`YOU CAME ${placeText(q.seats && q.seats[q.me] ? num(q.seats[q.me].d, 1) : 1)}`, 'draw'];
+  if (dropOf(q) && !won) return [`YOU CAME ${placeText(Math.max(2, num(q.place, 2)))}`, 'draw'];
+  if (huntOf(q) && !won) return [`YOU CAME ${placeText(Math.max(1, ranked(q.seats).findIndex((r) => r.i === q.me) + 1))}`, 'draw'];
   return [teamsOf(q) ? (won ? 'YOUR TEAM WINS' : 'YOUR TEAM LOSES') : won ? 'YOU WIN' : 'YOU LOSE', won ? 'won' : 'lost'];
 }
 // what the result says you got: [[label, value, tone]...] - the pay, the experience, the rank; then what a rank opened
@@ -418,7 +436,7 @@ function put(key, html, cls = null) {
 
 // (a seat's card - the Arena title's line, server/systems/arena.js: beside the name on the RESULT's board only, where
 // there is the room and the time to read it; in the metal of its tone - bronze, silver, platinum)
-const rowHtml = (q, r, n, win, over = false) => { const [rk, rd] = raceOf(q) ? raceRow(q, r) : [r.k, r.d]; return `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}${over && r.c ? `<small class="cd c${Math.max(1, Math.min(3, r.ct | 0))}">◆ ${esc(r.c.toUpperCase())}</small>` : ''}</span><b>${rk}</b><em>${rd}</em></div>`; };
+const rowHtml = (q, r, n, win, over = false) => { const [rk, rd] = raceOf(q) ? raceRow(q, r) : dropOf(q) ? [r.k, r.d || (over ? 1 : '')] : [r.k, r.d]; return `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}${over && r.c ? `<small class="cd c${Math.max(1, Math.min(3, r.ct | 0))}">◆ ${esc(r.c.toUpperCase())}</small>` : ''}</span><b>${rk}</b><em>${rd}</em></div>`; };
 // the board's rows: with sides, each side under its name and total (mine first); without, everyone best first
 export function boardHtml(q, over = false, brief = false) {
   const R = rankedOf(q), [c1, c2] = colsOf(q);
@@ -476,14 +494,14 @@ function sync() {
   if (!down && airOut(q, V.S && V.S.ents)) st.mid = [small ? 'BACK' : 'TURN BACK', small ? `${hullOf(q)}%` : `HULL ${hullOf(q)}%`];   // (GUNSHIPS: outside the ring of sky - the middle says so, where the clock stood)
   // (no room for the board at the side: the line takes a tap and brings it up - PEEK_S, or until it is tapped again.
   // Down on a phone on its side, the line's middle says so in place of the clock - no plate of its own under it)
-  put('line', cellHtml(st.a) + (down && short ? `<div class="mh-c mh-m dn"><b>DOWN</b><small>${wv ? (small ? 'WAIT' : 'UNTIL IT IS HELD') : ry ? (small ? 'OUT' : 'OUT THIS ROUND') : lo && outOf(q) ? (small ? 'OUT' : 'NO LIVES LEFT') : `${small ? '' : 'BACK IN '}${back}`}</small></div>` : cellHtml(st.mid, true, left <= 30)) + cellHtml(st.b), `plate${small ? ' sm' : ''}${side ? '' : ' tap'}`);
+  put('line', cellHtml(st.a) + (down && short ? `<div class="mh-c mh-m dn"><b>DOWN</b><small>${wv ? (small ? 'WAIT' : 'UNTIL IT IS HELD') : dropOf(q) ? (small ? placeText(num(q.place, 2)) : `YOU CAME ${placeText(num(q.place, 2))}`) : ry ? (small ? 'OUT' : 'OUT THIS ROUND') : lo && outOf(q) ? (small ? 'OUT' : 'NO LIVES LEFT') : `${small ? '' : 'BACK IN '}${back}`}</small></div>` : cellHtml(st.mid, true, left <= 30)) + cellHtml(st.b), `plate${small ? ' sm' : ''}${side ? '' : ' tap'}`);
   // (down, the word under the line says who got you: the feed waits, so the band stays short of the middle - but on a
   // phone on its side, where there is no such word, the feed's own line says it)
   const lines = down && !short ? [] : V.feed.slice(-room.n);
   put('feed', lines.map((x) => { const L = feedLine(x.f, q); return `<div class="mh-f${L.mine ? ' mine' : ''}${now - x.at > room.s * 1000 ? ' old' : ''}">${feedHtml(L)}</div>`; }).join(''));
   if (down && !short) {
     const by = lastOnMe(V.feed, q), L = by ? feedLine(by, q) : null;
-    put('note', `<h3>DOWN</h3>${L && L.who ? `<p>${glyph(L.glyph)}<span>by <b>${esc(L.who)}</b></span></p>` : ''}<p class="dim">${wv ? 'Back when the wave is held' : ry ? 'One life a round - back for the next' : lo && outOf(q) ? 'No lives left - watch it to the end' : lo ? `Back in ${back} - ${num(q.lives)} ${num(q.lives) === 1 ? 'life' : 'lives'} left` : `Back in ${back}`}</p>${eyeName(q) ? `<p class="dim">Watching <b>${esc(eyeName(q))}</b></p>` : ''}`, `plate down${small ? ' sm' : ''}`);
+    put('note', `<h3>DOWN</h3>${L && L.who ? `<p>${glyph(L.glyph)}<span>by <b>${esc(L.who)}</b></span></p>` : ''}<p class="dim">${wv ? 'Back when the wave is held' : dropOf(q) ? `You came ${placeText(num(q.place, 2)).toLowerCase()} of ${(q.seats || []).length} - watch it to the end` : ry ? 'One life a round - back for the next' : lo && outOf(q) ? 'No lives left - watch it to the end' : lo ? `Back in ${back} - ${num(q.lives)} ${num(q.lives) === 1 ? 'life' : 'lives'} left` : `Back in ${back}`}</p>${eyeName(q) ? `<p class="dim">Watching <b>${esc(eyeName(q))}</b></p>` : ''}`, `plate down${small ? ' sm' : ''}`);
   } else put('note', '');
   put('side', side ? boardHtml(q, false, touch) : '');   // (a tablet's plate is the narrow one: the side's name alone)
   // (it hangs from the line, not in the middle of the screen - your own figure stays in sight under it - in the room
@@ -509,6 +527,7 @@ export function onMsg(S, q) {
   for (const f of Array.isArray(q.feed) ? q.feed : []) if (Array.isArray(f)) V.feed.push({ f, at: now });
   if (V.feed.length > 12) V.feed.splice(0, V.feed.length - 12);
   if (V.q && V.q.st !== q.st) V.feed = q.st === 'play' ? V.feed : [];   // (a new part of it: the lobby's and the last match's lines gone)
+  if (huntOf(q)) hunted(q, now);
   V.q = q; V.at = now;
   watch(S, q);
   V.ids.clear();
@@ -543,6 +562,7 @@ export function draw(g, F) {
   // BATTLE ROYALE's ring: red studs round it, closing as the server said it would
   const ring = q.st === 'play' ? ringNow(q, V.at, nowMs()) : null;
   if (ring && GM) { const r = Math.max(8, ring[2]); GM.studRing(g, ring[0], ring[1], r, r, COL.foe, now, cull); }
+  if (dropOf(q) && q.st === 'play') lying(g, F, q, ring, S);   // (DROP ZONE: what lies on the ground, and the way to a gun, or back into the ring)
   // KING OF THE HILL: the hill - studs round it in the colour of the side that has it alone, with the faintest wash of
   // it; pale, and no wash, while nobody has it or both sides are on it
   if (hillOf(q) && q.st === 'play' && GM) { const h = q.hill, r = Math.max(8, num(h[2])), alone = num(h[3], -1) === 0 || num(h[3], -1) === 1; GM.studRing(g, num(h[0]), num(h[1]), r, r, hillCol(q), now, alone ? { ...(cull || {}), wash: true } : cull); }
@@ -573,7 +593,8 @@ export function draw(g, F) {
     // (the ring stands where the page draws the match's aircraft: up the screen by the lift it has drawn them with - the
     // word's own lift where none of them is on the screen, none at all in a view that stands nothing up)
     let up = num(A.lift); for (const a of F.air || []) if (a && a.id && a._lift !== undefined && ids.includes(a.id)) up = Math.min(up, a._lift);
-    if (R && GM) { const r = Math.max(8, num(R[2])); GM.studRing(g, num(R[0]), num(R[1]) + num(A.lift) - up, r, r, q.st === 'play' ? COL.foe : COL.cream, now, cull); }
+    if (R && GM) { const r = Math.max(8, num(R[2])); GM.studRing(g, num(R[0]), num(R[1]) + num(A.lift) - up, r, r, q.st === 'play' && !huntOf(q) ? COL.foe : COL.cream, now, cull); }
+    if (huntOf(q) && q.st === 'play') balloons(g, F, q, z, up, now);
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     for (const a of F.air || []) {
@@ -606,6 +627,114 @@ export function draw(g, F) {
     arrow(g, p.rx, y, z / k, colOf(q, i), mine);
   }
   g.restore();
+}
+// DROP ZONE: each thing on the ground its own picture (client/itemart.js - the Inventory's and the quick bar's), two world px to
+// one of its own, on a small pale plate with a rim: pale, gold for a good gun, green for a medkit. By your own figure a
+// few squares: red toward the middle of the ring while you are outside it (or it is about to pass you), pale toward the
+// nearest gun while you have none and none is close by.
+let LIE = null;   // (the pictures and the rules, once they are here: { kinds, pic })
+function lieLoad() {
+  if (LIE) return LIE;
+  LIE = { kinds: null, pic: new Map() };
+  Promise.all([import('./itemart.js'), import('../shared/rules-quickplay.js')]).then(([A, R]) => { LIE.kinds = R.MATCH.modes.gdz.loot.kinds; LIE.of = (K) => (K.gun ? A.weaponSprite(K.gun) : A.itemSprite(K.pic)); }).catch(() => { LIE = null; });
+  return LIE;
+}
+function liePic(k) {
+  const L = LIE, d = DOC(), had = L.pic.get(k);
+  if (had !== undefined || !d || typeof d.createElement !== 'function') return had || null;
+  const s = L.of(L.kinds[k]), c = s ? d.createElement('canvas') : null, x = c && ((c.width = s.w), (c.height = s.h), c.getContext) ? c.getContext('2d') : null;
+  if (x) { const im = x.createImageData(s.w, s.h); new Uint32Array(im.data.buffer).set(s.px); x.putImageData(im, 0, 0); }
+  L.pic.set(k, x ? c : null);
+  return x ? c : null;
+}
+// where the squares by your figure point: { x, y (a unit), tone } - or null
+export function dropWay(q, ring, me, armed, kinds) {
+  if (!me) return null;
+  if (ring) { const d = Math.hypot(ring[0] - me.x, ring[1] - me.y); if (d > ring[2] - 70 && d > 60) return { x: (ring[0] - me.x) / d, y: (ring[1] - me.y) / d, tone: 'foe' }; }
+  if (armed || !kinds) return null;
+  let b = null, bd = 1e9;
+  for (const l of q.loot) { const K = kinds[num(l[2])], d = Math.hypot(num(l[0]) - me.x, num(l[1]) - me.y); if (K && K.gun && d < bd) { bd = d; b = l; } }
+  return b && bd > 150 ? { x: (num(b[0]) - me.x) / bd, y: (num(b[1]) - me.y) / bd, tone: 'cream' } : null;
+}
+function lying(g, F, q, ring, S) {
+  const L = lieLoad(), W = F.view;
+  if (!L || !L.kinds) return;
+  const smooth = g.imageSmoothingEnabled;
+  g.save(); g.imageSmoothingEnabled = false;
+  for (const l of q.loot) {
+    const x = Math.round(num(l[0]) / 2) * 2, y = Math.round(num(l[1]) / 2) * 2, K = L.kinds[num(l[2])];
+    if (!K || (W && (x < W.x0 - 40 || x > W.x1 + 40 || y < W.y0 - 40 || y > W.y1 + 40))) continue;
+    const rim = K.heal ? '#58c46a' : K.tier > 2 ? COL.me : COL.cream, c = liePic(num(l[2]));
+    g.fillStyle = COL.ink; g.fillRect(x - 28, y - 24, 56, 48); g.fillRect(x - 24, y - 28, 48, 56);   // (a dark edge, the rim, a pale plate: a gun's picture is dark)
+    g.fillStyle = rim; g.fillRect(x - 26, y - 22, 52, 44); g.fillRect(x - 22, y - 26, 44, 52);
+    g.fillStyle = K.heal ? '#dfe9da' : '#cfc6ae'; g.fillRect(x - 22, y - 18, 44, 36); g.fillRect(x - 18, y - 22, 36, 44);
+    if (c) g.drawImage(c, x - 24, y - 24, 48, 48);
+  }
+  const p = (F.peds || []).find((e) => e.id === S.myPedId && e.rx !== undefined), armed = !!(S.me && Array.isArray(S.me.weapons) && S.me.weapons.length > 1);
+  const w = p && !(p.flags & (PF.DEAD | PF.INVEH)) ? dropWay(q, ring, { x: p.rx, y: p.ry }, armed, L.kinds) : null;
+  if (w) for (let n = 0; n < 3; n++) { const at = 54 + n * 16, u = n === 2 ? 10 : 6, px = Math.round((p.rx + w.x * at) / 2) * 2, py = Math.round((p.ry - 16 + w.y * at) / 2) * 2; g.fillStyle = COL.ink; g.fillRect(px - u / 2 - 2, py - u / 2 - 2, u + 4, u + 4); g.fillStyle = COL[w.tone]; g.fillRect(px - u / 2, py - u / 2, u, u); }
+  g.restore();
+  g.imageSmoothingEnabled = smooth;
+}
+// GUNNERY's balloons. Where one is follows from the match's clock: the server says it once a second and with every burst, the
+// page runs it on - and takes a new word's clock in gently (a word that came a little late would jerk every balloon back).
+// Each is painted once, in the art's own pixels (2 world px), and kept; its points are written on it.
+function hunted(q, now) {
+  const t = num(q.hunt.t), run = V.hunt && V.q && V.q.st === 'play' ? V.hunt.t + (now - V.hunt.at) / 1000 : t, off = t - run;
+  V.hunt = { t: Math.abs(off) > 0.4 ? t : run + off * 0.2, at: now };
+  for (const p of Array.isArray(q.hunt.pop) ? q.hunt.pop : []) if (Array.isArray(p)) (V.pops || (V.pops = [])).push({ p, at: now });
+  if (V.pops && V.pops.length > 12) V.pops.splice(0, V.pops.length - 12);
+}
+const SKIN = { 1: [COL.foe, '#a82434', '#ff8a80'], 3: [COL.t0, '#2a6cc0', '#a8d8ff'], 8: [COL.me, '#c08a1c', '#fff0a8'] };   // (by its points: the body, its shade, its light)
+const KEPT = new Map();
+function balloonPic(r, pts) {
+  const key = `${r}:${pts}`, had = KEPT.get(key), d = DOC();
+  if (had || !d || typeof d.createElement !== 'function') return had || null;
+  const R = Math.round(r / 2), w = R * 2 + 4, h = R * 2 + 16, c = d.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext && c.getContext('2d'), [body, dark, light] = SKIN[pts] || SKIN[1];
+  if (!x) return null;
+  const mid = w / 2, row = (y, half, col) => { x.fillStyle = col; x.fillRect(Math.round(mid - half), y, Math.round(half) * 2, 1); };
+  const half = (y, q) => { const v = 1 - ((y - R - 1) / q) ** 2; return v > 0 ? Math.sqrt(v) * q * (y > R ? 1 - ((y - R) / R) ** 2 * 0.18 : 1) : 0; };   // (a circle, drawn in toward the knot)
+  for (let y = 0; y < R * 2 + 3; y++) { const a = half(y, R + 1.4); if (a > 0.5) row(y, a, COL.ink); }
+  for (let y = 1; y < R * 2 + 2; y++) { const a = half(y, R); if (a > 0.5) { row(y, a, body); x.fillStyle = dark; x.fillRect(Math.round(mid + a * 0.45), y, Math.max(1, Math.round(a) - Math.round(a * 0.45)), 1); if (y > R * 1.55) row(y, a, dark); } }
+  x.fillStyle = light; x.fillRect(Math.round(mid - R * 0.55), Math.round(R * 0.45), Math.max(2, Math.round(R * 0.22)), Math.max(2, Math.round(R * 0.4))); x.fillRect(Math.round(mid - R * 0.4), Math.round(R * 0.3), Math.max(2, Math.round(R * 0.25)), 2);
+  x.fillStyle = COL.ink; x.fillRect(mid - 4, R * 2 + 1, 8, 5); x.fillStyle = dark; x.fillRect(mid - 3, R * 2 + 2, 6, 3);   // (the knot, and its string)
+  x.fillStyle = COL.cream; x.fillRect(mid - 1, R * 2 + 6, 1, 4); x.fillRect(mid, R * 2 + 9, 1, 4); x.fillRect(mid - 1, R * 2 + 12, 1, 3);
+  KEPT.set(key, c);
+  return c;
+}
+// from (x, y): the ways to point at - { x, y (a unit), pts } - to the dearest balloon while it is out of the box, and to the nearest of any while none is in it
+export function balloonWays(B, t, x, y, box) {
+  const L = (B || []).filter(Array.isArray).map((b) => { const [bx, by] = balloonAt(b, t); return { bx, by, pts: num(b[7], 1), d: Math.hypot(bx - x, by - y), on: !box || (bx > box.x0 && bx < box.x1 && by > box.y0 && by < box.y1) }; });
+  if (!L.length) return [];
+  const top = L.reduce((a, b) => (b.pts > a.pts || (b.pts === a.pts && b.d < a.d) ? b : a)), near = L.some((b) => b.on) ? null : L.reduce((a, b) => (b.d < a.d ? b : a));
+  return [top.on ? null : top, near === top ? null : near].filter((b) => b && b.d > 1).map((b) => ({ x: (b.bx - x) / b.d, y: (b.by - y) / b.d, pts: b.pts }));
+}
+function balloons(g, F, q, z, up, now) {
+  const W = F.view, t = V.hunt ? V.hunt.t + (nowMs() - V.hunt.at) / 1000 : num(q.hunt.t), smooth = g.imageSmoothingEnabled;
+  g.save();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.imageSmoothingEnabled = false;
+  for (const b of q.hunt.b) {
+    if (!Array.isArray(b)) continue;
+    const [bx, by] = balloonAt(b, t), r = num(b[6], 40), pts = num(b[7], 1), x = Math.round(bx / 2) * 2, y = Math.round((by - up + Math.sin(now * 1.6 + num(b[0])) * 4) / 2) * 2;
+    if (W && (x < W.x0 - r - 20 || x > W.x1 + r + 20 || y < W.y0 - r - 40 || y > W.y1 + r + 20)) continue;
+    const c = balloonPic(r, pts);
+    if (c) g.drawImage(c, x - c.width, y - r - 2, c.width * 2, c.height * 2);
+    g.font = `700 ${Math.round(r * 0.95)}px "CLA Pixel", "Barlow Condensed", sans-serif`;
+    g.lineWidth = 6; g.strokeStyle = COL.ink; g.strokeText(String(pts), x, y + 2); g.fillStyle = COL.cream; g.fillText(String(pts), x, y + 2);
+  }
+  // (the way to one that is off the screen: the gold one's always, and the nearest's while no balloon is on it - squares by your aircraft, in the balloon's colour)
+  const mine = (F.air || []).find((a) => a && a.id && a.id === q.air.v[q.me] && a.rx !== undefined), ways = mine ? balloonWays(q.hunt.b, t, mine.rx, mine.ry, W ? { x0: W.x0, x1: W.x1, y0: W.y0 + up, y1: W.y1 + up } : null) : [];
+  for (const w of ways) for (let n = 0; n < 3; n++) { const at = 112 + n * 26, u = n === 2 ? 18 : 12, px = Math.round((mine.rx + w.x * at) / 2) * 2, py = Math.round((mine.ry - up + w.y * at) / 2) * 2; g.fillStyle = COL.ink; g.fillRect(px - u / 2 - 2, py - u / 2 - 2, u + 4, u + 4); g.fillStyle = (SKIN[w.pts] || SKIN[1])[0]; g.fillRect(px - u / 2, py - u / 2, u, u); }
+  V.pops = (V.pops || []).filter((p) => nowMs() - p.at < 1100);
+  for (const { p, at } of V.pops) {
+    const k = (nowMs() - at) / 1100, mine = num(p[3], -1) === q.me;
+    g.globalAlpha = k > 0.6 ? Math.max(0, (1 - k) / 0.4) : 1;
+    g.font = `700 ${(mine ? 22 : 14) / z}px "CLA Pixel", "Barlow Condensed", sans-serif`;
+    g.lineWidth = 4 / z; g.strokeStyle = COL.ink; g.strokeText(`+${num(p[2])}`, num(p[0]), num(p[1]) - k * 46); g.fillStyle = mine ? COL.me : COL.cream; g.fillText(`+${num(p[2])}`, num(p[0]), num(p[1]) - k * 46);
+  }
+  g.restore();
+  g.imageSmoothingEnabled = smooth;
 }
 // THE RACES: each gate two buoys on the water (two flags on a track) with studs between them - the one to go through next gold, the one
 // after it pale, the rest their buoys alone; the start and finish's black and white. From your own craft a few squares

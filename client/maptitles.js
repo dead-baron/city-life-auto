@@ -13,8 +13,11 @@ export const PLACES = {
   medic: { kinds: ['hospital', 'sar'], say: 'Ambulance shifts, and search and rescue' },
   farmer: { kinds: ['farm', 'farmstand', 'fruitstand', 'market'], say: 'Fields to work, and stands that buy' },
   treasure: { kinds: ['pawn', 'sewerdoor', 'outfall'], say: 'Who buys what you dig up, and the ways underground' },
-  racer: { kinds: ['race', 'clubhouse', 'arena'], say: 'Start lines, and car soccer' },
+  racer: { kinds: ['race', 'arena'], say: 'Start lines, and car soccer' },
   thief: { kinds: ['fence', 'smuggler', 'pawn'], say: 'The black market, and who asks no questions' },
   bounty: { kinds: ['courthouse', 'police'], say: 'The license and the postings, and where they are handed in' },
+  explorer: { kinds: ['jobcenter', 'rental', 'charter', 'airport'], say: 'Photo assignments, and boats and planes to get out there' },
+  contender: { kinds: ['bowling', 'clubhouse', 'roadhouse', 'club'], say: 'Lanes, golf courses, and pool tables at the bars' },
+  performer: { kinds: ['market', 'station', 'club'], say: 'Where a crowd is: markets, stations, outside the clubs' },
 };
 export const LIST = Object.keys(PLACES).map((k) => ({ k, name: TITLES[k].name, ...PLACES[k] }));
