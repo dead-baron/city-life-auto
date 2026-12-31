@@ -529,7 +529,7 @@ export const MISSION_KINDS = {
   beacons: {
     id: 'beacons', tile: 'expeditions', name: 'The Signal Fires', line: 'Old fires in the wild. All of them burning at once.', icon: 'burn', word: 'job',
     players: [1, 3], crime: null, note: 'beacons', first: 1000, keepsake: "Firekeeper's coat", setups: [],
-    whole: [2000, 3600, 5000], dark: 1.2, fires: [5, 6, 7], legPx: [3000, 16000], reach: 48000, roadPx: 5200, offPx: 3600, apartPx: 1500, farPx: 14000,
+    whole: [2000, 3600, 5000], dark: 1.2, fires: [5, 6, 7], legPx: [3000, 16000], reach: 120000, roadPx: 5200, offPx: 3600, apartPx: 1500, farPx: 14000,
     ridePx: 300, walkPx: 150, roadK: 1.4, stopS: 12, burn: 1.5, burnS: [300, 1500], rain: 1.6, lowS: 60, allK: 3,
     finale: { name: 'The last fire', line: 'They only count while they burn.' },
     steps: {

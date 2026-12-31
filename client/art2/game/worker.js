@@ -102,7 +102,7 @@ async function init(args) {
   KEEP = args.artKey && canKeep() ? { art: args.artKey, n: 0, q: Promise.resolve(), tidy: !!args.tidy, cap: args.keepCap || 80 } : null;
   CDN.base = KEEP && typeof args.cdn === 'string' && /^https?:\/\//.test(args.cdn) && typeof fetch === 'function' ? args.cdn : null;
   CDN.saveData = !!args.saveData;
-  PHONE = !!args.phone;
+  PHONE = !!args.phone; SHORT = PHONE || !!args.lowMem;
   // (the build before's kept chunks stay, to be carried over when the server finds them unchanged: chunkcarry.js)
   if (KEEP) { KEEP.prev = null; KEEP.prevP = prevArt(KEEP.art).then((p) => { if (KEEP) KEEP.prev = p; return p; }); }
   if (KEEP && KEEP.tidy) setTimeout(() => tidy(KEEP.art, KEEP.cap), 4000);   // (once things have settled; and every so often after)
@@ -265,11 +265,16 @@ function barrierPos(k) {
 // A window left behind is emptied once nothing is being baked against it (12-30): one thing that remembers it - statics.js
 // keeps the last city it looked a sign up in - kept all 117 MB of it here until a bake against the new one, which with the
 // server's art may never come.
-let baking = 0;
-function emptied(old) { setTimeout(() => { if (baking) emptied(old); else for (const k of Object.keys(old)) try { old[k] = undefined; } catch { /* a constant */ } }, 5000); }
+// (a device short of memory: at once, not 5 s on - the window coming in and the one left were both here for that long, 12-31)
+let baking = 0, SHORT = false;
+function emptied(old) { setTimeout(() => { if (baking) emptied(old); else for (const k of Object.keys(old)) try { old[k] = undefined; } catch { /* a constant */ } }, SHORT ? 50 : 5000); }
+// (what came with a window - its message, the one before it - is collected when something here next asks for memory, which with
+// the server's art may be minutes: asked for now, as client/worldgen.js tidyUp does and for its reasons)
+const tidyUp = (n = 8) => setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n < 8 ? 60 : SHORT ? 300 : 6000);
 // the world as this worker's own CityMap (its methods back: shared/map.js cityFromData)
 function takeWorld(m, mapMod) {
   if (M && M !== m) emptied(M);
+  tidyUp();
   M = bareLoops(m);
   dirty.clear();
   (M.props || []).forEach((pr, i) => { if (isDirty(pr)) dirty.set(i, pr); });

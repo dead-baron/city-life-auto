@@ -449,7 +449,7 @@ function deviceShut() {
     sessionStorage.setItem(KILLS_KEY, JSON.stringify(L));
     const min = t && up ? [1, 3, 5, 10, 20, 40].find((m) => -t - up <= m * 60000) || 60 : 0;   // (how long it had been up, minutes at most: a page shut as it starts is short at its peak, one shut later has grown - 12-30)
     sessionStorage.setItem('cla.why', `killed-${t ? gfx.preset : 'load'}${ran ? '-tight' : ''}${min ? `-${min}m` : ''}`);
-    return L.length;
+    return ran ? Math.max(2, L.length) : L.length;   // (shut on the lighter way too, half an hour after the last or not: the graphics' turn - 12-31)
   } catch { return 0; }
 }
 S.shut = deviceShut();

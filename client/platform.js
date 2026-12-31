@@ -41,6 +41,9 @@ try {
   TIGHT = Date.now() - (Number(localStorage.getItem('cla.tight')) || 0) < TIGHT_MS;
 } catch { /* storage blocked */ }
 export const LOW_MEM = IS_CONSOLE || TIGHT || /[?&]lowmem\b/.test(QS);
+// A smaller window of the city (client/worldwindow.js small, 12-31): an iPad or an iPhone (Safari tells nothing), a phone or a
+// tablet that does not say it has 8 GB, and whatever is on the lighter way.
+export const SMALL_WINDOW = /[?&]window=3\b/.test(QS) ? false : LOW_MEM || /[?&]window=2\b/.test(QS) || (HAND && !((NAV && NAV.deviceMemory) >= 8));
 export function setDeviceKind(kind) { try { if (kind) localStorage.setItem('cla.device', kind); else localStorage.removeItem('cla.device'); } catch { /* storage blocked */ } }
 
 // Drop a canvas's pixels now (an evicted cache entry), rather than whenever the garbage collector

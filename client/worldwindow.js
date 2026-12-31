@@ -1,14 +1,14 @@
 // The page's window of the world (World v3, docs/WORLD-V3.md 8.12): the 3 x 3 regions round the player (regionpack.js
 // regionsNear), kept by the city worker (client/worldgen.js) and moved as the player crosses a region's border:
 //   - within `near` tiles of the border, the regions the next window would bring in are fetched early;
-//   - `past` tiles beyond it (no back and forth along a border), want() says which window, assemble() builds it
-//     (regionpack.js assembleCity, opts.window), the page swaps it in (client/main.js) and calls moved();
+//   - `past` tiles beyond it, want() says which window, assemble() builds it, the page swaps it in and calls moved();
 //   - a player outside the window altogether (a teleport, a respawn) moves it at once.
-// Today's world is 3 x 3 regions: its window is the whole map. Kept: the most recently used `keep` region files as they
-// came (gzipped, 35-260 KB at v3; client/regionstore.js in the browser). Each is checked against the index's signature
-// as it's assembled: one that doesn't match is dropped (here and in the store) and fetched again past every cache; if
-// that one doesn't match either, the window isn't assembled and the error says so.
-import { assembleCity, regionsNear, regionXYOf, windowRect, regionMatches, readPack } from '../shared/regionpack.js';
+// small (12-31; platform.js SMALL_WINDOW: iPads, small phones): the 2 x 2 regions that meet nearest the player - 43 MB a
+// copy for 76, at least 236 tiles to its edge when it moves (docs/DEVLOG.md).
+// Today's world is 3 x 3 regions: its window is the whole map. Kept: the `keep` region files last used, as they came
+// (gzipped; client/regionstore.js in the browser). One that doesn't match the index's signature as it's assembled is
+// dropped and fetched again past every cache; if that one doesn't match either, the error says so.
+import { assembleCity, regionsNear, regionXYOf, regionKey, windowRect, regionMatches, readPack } from '../shared/regionpack.js';
 
 const OFFS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const same = (a, b) => !!a && !!b && a.length === b.length && a.every((k, i) => k === b[i]);
@@ -16,15 +16,22 @@ const same = (a, b) => !!a && !!b && a.length === b.length && a.every((k, i) => 
 export class WindowKeeper {
   // frame: the index's [W, H, R, nx, ny]; fetchRegion(key, fresh) -> the file's bytes as kept (fresh: past every cache);
   // open(kept) -> its raw bytes; sigs: the index's signatures (null: nothing checked); forget(key): drop a kept file
-  constructor({ frame, fetchRegion, open = async (b) => b, sigs = null, forget = null, near = 96, past = 16, keep = 24 }) {
+  constructor({ frame, fetchRegion, open = async (b) => b, sigs = null, forget = null, near = 96, past = 16, keep = 24, small = false }) {
     this.frame = frame; this.fetchRegion = fetchRegion; this.open = open; this.sigs = sigs; this.forget = forget; this.refused = [];
     this.near = near; this.past = past; this.keep = Math.max(9, keep);
+    this.small = !!small && frame[3] > 3 && frame[4] > 3;
     this.cache = new Map();   // key -> Promise of its bytes (in the order they were last used)
     this.pending = new Set();
     this.keys = null; this.rect = null; this.home = null;
   }
-  // the window round a tile: { keys, rect, home } (home: the region it's centred on)
+  // the window round a tile: { keys, rect, home } (home: the region it's centred on; small: the first of its four)
   windowFor(tx, ty) {
+    if (this.small) {
+      const [, , R, nx, ny] = this.frame, home = [Math.floor(tx / R - 0.5), Math.floor(ty / R - 0.5)], keys = [];
+      const x0 = Math.max(0, Math.min(home[0], nx - 2)), y0 = Math.max(0, Math.min(home[1], ny - 2));
+      for (let y = y0; y < y0 + 2; y++) for (let x = x0; x < x0 + 2; x++) keys.push(regionKey(x, y));
+      return { keys, rect: windowRect(this.frame, keys), home };
+    }
     const keys = regionsNear(this.frame, tx, ty);
     return { keys, rect: windowRect(this.frame, keys), home: regionXYOf(this.frame, tx, ty) };
   }
@@ -60,7 +67,7 @@ export class WindowKeeper {
     if (!this.rect || !Number.isFinite(tx) || !Number.isFinite(ty)) return null;
     const [x0, y0, w, h] = this.rect, R = this.frame[2];
     const outside = tx < x0 || ty < y0 || tx >= x0 + w || ty >= y0 + h;
-    const hx0 = this.home[0] * R, hy0 = this.home[1] * R, hx1 = hx0 + R - 1, hy1 = hy0 + R - 1;
+    const o = this.small ? R / 2 : 0, hx0 = this.home[0] * R + o, hy0 = this.home[1] * R + o, hx1 = hx0 + R - 1, hy1 = hy0 + R - 1;
     const d = Math.max(hx0 - tx, tx - hx1, hy0 - ty, ty - hy1, 0);
     if (outside || d >= this.past) {
       const nw = this.windowFor(tx, ty);
@@ -89,15 +96,14 @@ export class WindowKeeper {
       if (again) throw new Error(`the region ${k} isn't the server's (${raw ? 'its signature differs' : 'a bad file'}), fetched again too`);
     }
   }
-  moved(win) { this.keys = win.keys.slice(); this.rect = win.rect.slice(); this.home = win.home ? win.home.slice() : regionXYOf(this.frame, win.rect[0] + win.rect[2] / 2, win.rect[1] + win.rect[3] / 2); this.trim(); }
+  moved(win) { this.keys = win.keys.slice(); this.rect = win.rect.slice(); this.home = win.home ? win.home.slice() : this.windowFor(win.rect[0] + win.rect[2] / 2, win.rect[1] + win.rect[3] / 2).home; this.trim(); }
 }
 
-// The fields of a window that are the same in every window of the world (perf, 11-06): those its index holds whole - not a
+// The fields of a window that are the same in every window of the world (11-06): those its index holds whole - not a
 // layer, not a regional list's (or one holding one), not one an index ref ties to such a field, nor the window's own
 // place and size - plus the whole world's places, the districts' middles and the picture. The page keeps its own copy of
-// these from the window before (client/worldgen.js sends a moved window without them: the world's roads, rail, nodes and
-// network were most of the 0.3 s - more on a phone - its message took to read at every region's border). Here, not in
-// shared/regionpack.js: that file is part of World v3's hash (a change there is a new world for every server and browser).
+// these from the window before (they were most of what a moved window's message took to read). Here, not in
+// shared/regionpack.js: that file is part of World v3's hash.
 export function windowSteady(indexBytes) {
   const { d: X } = readPack(indexBytes);
   const layers = new Set(X.layers.map(([k]) => k)), out = new Set(['places', 'mids', 'picture']);
@@ -113,9 +119,9 @@ export function windowSteady(indexBytes) {
 }
 export const windowRefs = (indexBytes) => readPack(indexBytes).d.refs;
 
-// A moved window goes to the page in parts (perf, 12-04): a message is read all at once on the page's thread, and a city
-// window's lists are 13 MB of objects (~85 ms on a fast computer). The heavy lists first, each with the lists a ref ties
-// to them (shared stays shared), each rail line's points alone, the rest and the layers last (client/boot.js mergeWindow).
+// A moved window goes to the page in parts (12-04: a message is read all at once on the page's thread, ~85 ms). The heavy
+// lists first, each with the lists a ref ties to them, each rail line's points alone, the rest and the layers last
+// (client/boot.js mergeWindow).
 export const HEAVY = ['rails', 'solidProps', 'buildings', 'propSolid'];
 export function splitWindow(page, refs, heavy = HEAVY) {
   const ks = Object.keys(page), up = new Map(ks.map((k) => [k, k]));

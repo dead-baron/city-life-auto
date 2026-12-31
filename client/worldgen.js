@@ -1,18 +1,17 @@
 // The city, got off the page's thread (client/boot.js starts this worker): the one this browser kept (worldcache.js), else
-// the server's region files of it (server/worldcdn.js, shared/regionpack.js), else built here from the seed (the
-// generator loads only then: seconds on a phone). Kept for the next visit, until a build changes the world.
+// the server's region files of it (server/worldcdn.js), else built here from the seed. Kept until a build changes the world.
 // in   { seed, key, keep, base }   key: version.json's world hash and the seed (null: no cache); keep: this page runs that
 //                                  build (it may be kept); base: the server's /world/ address (null: offline)
 // out  { ok: true, seed, key, from: 'cache' | 'served' | 'built', ms, data } (data: shared/map.js cityData), then
 //      { stored: true | false }; { ok: false, error }
 import { readWorld, writeWorld } from './worldcache.js';
-import { assembleCity, readIndex, regionKeys, PACK_VERSION } from '../shared/regionpack.js';   // (World v3's window: client/worldwindow.js, loaded only then)
-import { MAP_W, MAP_H } from '../shared/constants.js';   // (today's frame: its regions are asked for before the index says the world's)
+import { assembleCity, readIndex, regionKeys, PACK_VERSION } from '../shared/regionpack.js';   // (worldwindow.js loads later)
+import { MAP_W, MAP_H } from '../shared/constants.js';   // (today's frame)
 
-const FETCH_MS = 15000;   // the index and every region, all of it, or the city is built here
+const FETCH_MS = 15000;   // all of it, or the city is built here
 
-// the city from the server's region files, or null (no server, a miss, a bad file, too slow, no DecompressionStream)
-// (wait: a server still writing its files - a 404 'packing' - is asked again every 2 s until the time is up: World v3's)
+// the city from the server's region files, or null (none, a bad file, too slow)
+// (wait: a server still writing its files - a 404 'packing' - is asked again every 2 s until the time is up)
 export async function fetchCity(base, key, seed, { fetchFn = globalThis.fetch, ms = FETCH_MS, wait = false } = {}) {
   const world = String(key || '').split(':')[0];
   if (!base || !/^[0-9a-f]{6,40}(-v3)?$/.test(world) || typeof fetchFn !== 'function' || typeof DecompressionStream === 'undefined') return null;
@@ -27,8 +26,7 @@ export async function fetchCity(base, key, seed, { fetchFn = globalThis.fetch, m
   };
   let timer = null;
   try {
-    // (the regions of today's frame asked for with the index, not waiting for it; the world's frame is the index's: the
-    // regions it lists that weren't asked for yet are asked for once it's read, and only its regions are assembled)
+    // (the regions of today's frame asked for with the index; any others it lists once it's read)
     const early = new Map(regionKeys(MAP_W, MAP_H).map((k) => [k, get(`${k}.bin`)]));
     for (const p of early.values()) p.catch(() => {});
     const all = get('index.bin').then(async (index) => [index, ...(await Promise.all(readIndex(index).regions.map((k) => early.get(k) || get(`${k}.bin`))))]);
@@ -46,8 +44,7 @@ export async function fetchCity(base, key, seed, { fetchFn = globalThis.fetch, m
 
 const buildCity = async (seed) => { const { generateCity, cityData } = await import('../shared/map.js'); return cityData(generateCity(seed)); };
 
-// World v3's world (a server run with CLA_WORLD=v3: server/world3.js; its key is the world's hash with '-v3'): only
-// ever downloaded - 104 region files, so a longer wait - never built here (the generator would build today's)
+// World v3's world (server/world3.js; its key is the world's hash with '-v3'): only ever downloaded, never built here
 const isV3 = (key) => /^[0-9a-f]{6,40}-v3:/.test(String(key || ''));
 
 // which city: { data, from }
@@ -58,21 +55,19 @@ export async function cityFor({ seed, key, base }, { read = readWorld, fetchFn, 
   if (!data) { from = 'built'; data = await build(seed); }
   return { data, from };
 }
-// a v3 city's per-tile layers handed to the page, not copied (hundreds of MB; it isn't kept here: boot.js)
+// a v3 city's per-tile layers handed to the page, not copied (it isn't kept here: boot.js)
 const layersOf = (data, key) => (isV3(key) ? [...new Set(Object.values(data).filter((v) => ArrayBuffer.isView(v)).map((v) => v.buffer))] : []);
 
-// ---- World v3's window (docs/WORLD-V3.md 8.12): the index and the 3 x 3 regions round the player, never the whole
+// ---- World v3's window (docs/WORLD-V3.md 8.12): the index and the 3 x 3 regions round the player (small: 2 x 2), never the whole
 // world (0.5 GB). client/worldwindow.js keeps the regions' files and says when it moves; this worker assembles each.
 // in  { at: [tx, ty] }   the player's tile, every few hundred ms (client/main.js)
 // out { windowPart } a part of a moved window, then { window: true, data, parts, win: { keys, rect }, ms }; { windowError }
 const unzip = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-// store: the files kept in the browser (client/regionstore.js; null: none) - only what it hasn't kept is downloaded. Every
-// file is checked (readIndex, the keeper's signatures): one that isn't right is dropped and downloaded again.
-// fresh: the files kept or cached weren't the server's world (main.js windowNotServers): all downloaded past the cache.
+// store: the files kept in the browser (client/regionstore.js; null: none) - each checked, only the others downloaded.
+// fresh: the files kept weren't the server's world (main.js windowNotServers): all downloaded past the cache.
 // where: () => a promise of the player's tile from the server's welcome (null: not told in time) - asked when this
-// browser can't know where the player starts (a first visit, an update: boot.js waitWhere); `at`'s window downloads
-// meanwhile (a window round the wrong place was 4 MB and its assembly for nothing).
-export async function fetchWindow(base, key, seed, at, { fetchFn = globalThis.fetch, ms = 8 * FETCH_MS, store, fresh: anew = false, where = null } = {}) {
+// browser can't know it (a first visit, an update: boot.js waitWhere); `at`'s window downloads meanwhile.
+export async function fetchWindow(base, key, seed, at, { fetchFn = globalThis.fetch, ms = 8 * FETCH_MS, store, fresh: anew = false, where = null, small = false } = {}) {
   const world = String(key || '').split(':')[0];
   if (!base || !/^[0-9a-f]{6,40}(-v3)?$/.test(world) || typeof fetchFn !== 'function' || typeof DecompressionStream === 'undefined') return null;
   const url = `${base}${world}/${seed >>> 0}/`, until = Date.now() + ms, got = { kept: 0, fetched: 0 };
@@ -97,7 +92,7 @@ export async function fetchWindow(base, key, seed, at, { fetchFn = globalThis.fe
     try { index = await unzip(await getGz('index.bin', fresh)); X = readIndex(index); break; } catch (e) { if (fresh) throw e; if (store) await store.drop('index.bin').catch(() => {}); }
   }
   const { frame } = X;
-  const keeper = new WindowKeeper({ frame, fetchRegion: (k, fresh) => getGz(`${k}.bin`, fresh || anew), open: unzip, sigs: X.sigs, forget: (k) => store && store.drop(`${k}.bin`) });
+  const keeper = new WindowKeeper({ frame, small, fetchRegion: (k, fresh) => getGz(`${k}.bin`, fresh || anew), open: unzip, sigs: X.sigs, forget: (k) => store && store.drop(`${k}.bin`) });
   const hint = Array.isArray(at) && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? at : null;
   let p = hint || [frame[0] / 2, frame[1] / 2];
   if (where) {
@@ -110,11 +105,14 @@ export async function fetchWindow(base, key, seed, at, { fetchFn = globalThis.fe
   if ((data.seed >>> 0) !== (seed >>> 0)) throw new Error('another seed');
   return { data, keeper, index, got, win: { keys: win.keys, rect: win.rect, sig: X.sig, kept: got.kept, fetched: got.fetched, told: !!got.told } };
 }
+// What a window leaves behind here (118 MB) lay uncollected until the next one: a worker's rubbish goes when it asks for
+// memory. So it asks, for room nobody writes in (12-31; the bake worker too).
+const tidyUp = (n = 8) => setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n === 8 ? 300 : 60);
 let WIN = null, moving = false, WID = 0, STEADY = null, SPLIT = null;   // (worldwindow.js windowSteady, splitWindow: loaded with it)
 const PORTS = new Map();   // (the bake workers' channels: pool.js linkWindows - id -> port)
 // the player's tile from the page (main.js, on the server's welcome: { where0 }), for the first window
 const FIRST = { at: null, told: false, wait: [] };
-export const WHERE_WAIT_MS = 12000;   // (a welcome later than this: the window is chosen without it, as before)
+export const WHERE_WAIT_MS = 12000;   // (a later welcome: the window is chosen without it)
 function firstWhere(ms = WHERE_WAIT_MS) {
   if (FIRST.told) return Promise.resolve(FIRST.at);
   return new Promise((res) => { const t = setTimeout(() => res(null), ms); FIRST.wait.push((v) => { clearTimeout(t); res(v); }); });
@@ -128,8 +126,7 @@ async function windowAt(tx, ty) {
   try {
     const data = await WIN.keeper.assemble(WIN.index, nw);
     WIN.keeper.moved(nw);
-    // the bake workers' copies straight from here (pool.js linkWindows), before the page's (its layers are moved to it):
-    // made on this thread, not the page's
+    // the bake workers' copies straight from here (pool.js linkWindows), before the page's (its layers are moved to it)
     const wid = ++WID;
     for (const port of PORTS.values()) { try { port.postMessage({ wid, data }); } catch { /* gone */ } }
     // (the page: without the fields every window has the same - worldwindow.js windowSteady - which it keeps from
@@ -141,9 +138,9 @@ async function windowAt(tx, ty) {
     for (const d of parts) self.postMessage({ windowPart: 1, data: d });
     self.postMessage({ window: true, data: rest, parts: parts.length, wid: PORTS.size ? wid : 0, win: { keys: nw.keys, rect: nw.rect, sig: WIN.sig }, ms: performance.now() - t0 }, layersOf(data, WIN.key));
   } catch (err) {
-    WIN.retryAt = performance.now() + 10000;   // (a region that isn't the server's, or no network: not asked for again at once)
+    WIN.retryAt = performance.now() + 10000;   // (not asked for again at once)
     self.postMessage({ windowError: String((err && err.message) || err) });
-  } finally { moving = false; }
+  } finally { moving = false; tidyUp(); }
 }
 
 if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof self.postMessage === 'function') {
@@ -158,10 +155,10 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof self.
     // (World v3 from the server: its window, not the whole world - ?wholeworld asks for all of it, as before)
     if (isV3(key) && base && e.data.window !== false) {
       try {
-        const w = await fetchWindow(base, key, seed, at, { fresh: !!e.data.fresh3, where: !at || e.data.waitWhere ? firstWhere : null });
+        const w = await fetchWindow(base, key, seed, at, { fresh: !!e.data.fresh3, small: !!e.data.small, where: !at || e.data.waitWhere ? firstWhere : null });
         if (!w) throw new Error('World v3\'s world could not be downloaded from the game server');
         WIN = { keeper: w.keeper, index: w.index, key, sig: w.win.sig, retryAt: 0 };
-        self.postMessage({ ok: true, seed, key, from: 'served', ms: performance.now() - t0, data: w.data, win: w.win, alive: true }, layersOf(w.data, key));
+        self.postMessage({ ok: true, seed, key, from: 'served', ms: performance.now() - t0, data: w.data, win: w.win, alive: true }, layersOf(w.data, key)); tidyUp();
       } catch (err) {
         self.postMessage({ ok: false, error: String((err && err.stack) || err) });
       }
