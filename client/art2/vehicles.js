@@ -1844,8 +1844,8 @@ export function patchHidden(m) {
 // A vehicle's normals and occlusion: Vox.prepare's numbers (voxel.js) to the last bit, in half the time (12-05). It reads
 // the model's array itself; the sums are whole numbers, the same in any order. (voxel.js is part of a baked chunk's key:
 // this is the vehicles' own; test/vehiclenormals.test.js.)
-// (its four arrays are lent to a model that is packed and dropped - o.room: actors.js vehModel - and go to the next after it,
-// roomBack: made afresh, 255 MB of them went to waste in three minutes' driving, 12-30)
+// (its four arrays are lent to a model that is packed and dropped - o.room: actors.js vehModel - and are the next one's after
+// it, roomBack: 12-30)
 const ROOM_N = 320000;   // (voxels: a sedan has 217,000)
 let ROOM = null;
 function lend(m, n) { if (n > ROOM_N) return null; const R = ROOM || [0, 1, 2, 3].map(() => new Float32Array(ROOM_N)); ROOM = null; m.room = R; return R.map((a) => a.subarray(0, n).fill(0)); }

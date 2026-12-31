@@ -171,7 +171,7 @@ function launchCall(k, a) {
     });
     er.init({ send: (m) => { if (!S.ws || S.ws.readyState !== 1) return false; send(m); return true; }, build: () => myBuild().v, note: errNote, analytics: ga });
     // (noGate: the title shows the age gate itself, in its own slot, before the first PLAY - withGate)
-    acc.boot({ send, toast, serverUrl, analytics: ga, noGate: true, token: () => S.token, setToken: (t) => { S.token = t; try { localStorage.setItem(TOKEN_KEY, t); } catch { /* private mode */ } } });
+    acc.boot({ send, toast, again: () => { if (S.refused) playGo(); else location.reload(); }, serverUrl, analytics: ga, noGate: true, token: () => S.token, setToken: (t) => { S.token = t; try { localStorage.setItem(TOKEN_KEY, t); } catch { /* private mode */ } } });
     S.launch = { acc, ga, chat, er };
     acc.launchInfo().then((i) => { S.devOpen = !!(i && i.devOpen); S.photosOn = !!(i && i.photos); syncDebugUi(); discordLinks(i && i.discord); supportLinks(i && i.support); }).catch(() => {});
     // the title's slots (UI-10): SIGN IN opens the account panel in the sign-in screen, the gate shows in the gate's -

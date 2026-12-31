@@ -140,7 +140,7 @@ function detail(D, t) {
   if (q.name) h += card(`TRIAL ${q.done + 1} OF ${q.of} - ${q.name.toUpperCase()}`, q.what, q.n, q.need, [`+${q.xp} XP`, q.kit ? 'Tool kit' : '', q.to ? `Sponsor $${q.to} / XP` : ''], 0);
   else h += `<div class="tl-card done"><b>TRIALS ✓</b><span>All ${q.of} done</span></div>`;
   if (q.pay) h += `<p class="ph-hint">Sponsor: $${q.pay} for every XP${q.paid ? ` - $${num(q.paid)} so far` : ''}.</p>`;
-  if (t.ms && t.ms.length) h += `<h3>Mission${t.ms.length > 1 ? 's' : ''}</h3>` + t.ms.map((m) => `<button class="ph-row tl-ms" data-ms="${esc(m.a)}" data-t="${esc(m.t || '')}"><b>${esc(m.n)}</b><small>${esc(m.line)}</small></button>`).join('');
+  if (t.ms && t.ms.length) h += `<h3>${t.mh ? esc(t.mh) : `Mission${t.ms.length > 1 ? 's' : ''}`}</h3>` + t.ms.map((m) => `<button class="ph-row tl-ms" data-ms="${esc(m.a)}" data-t="${esc(m.t || '')}"><b>${esc(m.n)}</b><small>${esc(m.line)}</small></button>`).join('');
   if (t.cl) h += `<h3>Club</h3><button class="ph-row tl-ms" data-cl="${esc(t.k)}"${t.cl.x === undefined ? ' disabled' : ''}><b>${esc(t.cl.n)}</b><small>${t.cl.in ? `You are in. ${esc(t.cl.at)}` : t.cl.open ? `Open to you - ask at ${esc(t.cl.at)}` : `Opens at ${esc(t.cl.need)}`}</small></button>`;
   h += '<h3>Track</h3><div class="tl-track">' + t.tk.map((x) => `<div class="tl-node${x.got ? ' got' : ''}${nextR && x.r === nextR.r ? ' next' : ''}${x.tier ? ' tier' : ''}"${nextR && x.r === nextR.r ? ' data-next="1"' : ''}><em>${x.got ? '✓ HAD' : nextR && x.r === nextR.r ? 'NEXT' : '&nbsp;'}</em><b>${esc(x.n)}</b>${chips([`$${num(x.cash)}`, ...x.more])}</div>`).join('') + '</div>';
   if (t.bd) h += badges(t);

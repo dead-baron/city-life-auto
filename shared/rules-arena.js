@@ -9,7 +9,7 @@
 //   countS    a match you were in for less than this (the match's own account of your time: R.secs) still gives its
 //             share of XP, but is not a match "finished" for a job, a trial or a badge: losing SURVIVAL's first wave in
 //             a quarter of a minute, over and over, counts for none of them
-//   families  the mode badges - five kinds of match; every mode of shared/rules-quickplay.js MATCH.modes is in exactly
+//   families  the mode badges - six kinds of match; every mode of shared/rules-quickplay.js MATCH.modes is in exactly
 //             one (checked below). COPS AND ROBBERS is a team gunfight over the bags: Gunfighter. KING OF THE HILL is won
 //             by standing your ground at close quarters, as SABER BATTLE is: Duelist.
 //             each: name; modes; plate - the title plate its four feats give (cosmetics.js: a gift, never sold); card -
@@ -48,6 +48,9 @@ export const ARENA = {
       star: { name: 'Ace in a match', kills: 5, what: (s) => `Shoot down ${s.kills} in one match`, ok: (R, s) => R.kills >= s.kills } },
     tank: { name: 'Tanker', modes: ['gtw'], plate: 'artank', card: 'Iron hide',
       star: { name: 'Never destroyed', kills: 3, what: (s) => `Finish a match with ${s.kills} kills or more and your tank never put out of action`, ok: (R, s) => R.kills >= s.kills && !(R.deaths > 0) } },
+    // (last: a family's place in this list is a bit of the banner's - badgeBit - and of what players have hanging at home)
+    race: { name: 'Racer', modes: ['gjs', 'gpb', 'gdb', 'grl'], plate: 'arrace', card: 'First home',
+      star: { name: 'Wire to wire', what: () => 'Win a race in front at the end of every lap', ok: (R) => !!R.won && !!R.led } },
   },
   // (a tier's card: `tier` 1 Skilled, 2 Expert, 3 Master - rules-titles.js TIERS)
   cards: [
@@ -69,6 +72,7 @@ export const ARENA = {
     { id: 'arduel', t: 'Duelist', gift: 'arduel' },
     { id: 'arace', t: 'Sky Ace', gift: 'arace' },
     { id: 'artank', t: 'Tanker', gift: 'artank' },
+    { id: 'arrace', t: 'Racer', gift: 'arrace' },
   ],
 };
 export const FAMILY_KEYS = Object.keys(ARENA.families);
@@ -94,7 +98,8 @@ export const GUNSHIP_VR = 1000;   // (a gunship's variant from here up is a live
 export function paintsOf(tier, S) { return ARENA.paints.filter((c) => (c.tier ? tier >= c.tier : pipsOf(c.fam, S && S[c.fam]) >= FEAT_COUNT)); }
 // the banner for your home's wall (shared/homedecor.js `banner`, given with the title's first step or badge): what is on it, as the
 // placed piece's look - a bit a family's badge, in this list's order, then the title's tier held (0..3) from bit 5
-export const bannerBits = (tier, S) => FAMILY_KEYS.reduce((b, f, i) => (pipsOf(f, S && S[f]) >= FEAT_COUNT ? b | (1 << i) : b), 0) | (tier << 5);
+export const badgeBit = (i) => 1 << (i < 5 ? i : i + 2);   // (the tier has bits 5 and 6: the sixth badge's is the one after them)
+export const bannerBits = (tier, S) => FAMILY_KEYS.reduce((b, f, i) => (pipsOf(f, S && S[f]) >= FEAT_COUNT ? b | badgeBit(i) : b), 0) | (tier << 5);
 // (every mode has its family, and only one)
 for (const m of Object.keys(MATCH.modes)) if (FAMILY_KEYS.filter((f) => ARENA.families[f].modes.includes(m)).length !== 1) throw new Error(`rules-arena: ${m}`);
 // did the match's account R earn family f its standout feat

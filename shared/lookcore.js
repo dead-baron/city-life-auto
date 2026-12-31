@@ -562,8 +562,8 @@ add('under', 'Bath towel', 'mf', 'lounge beach', 0, 'clothing', { k: 'towel', bk
 add('under', 'Towel round the hips', 'mf', 'lounge beach', 0, 'clothing', { bk: 'towel', bath: 1 }, 'white', 'sky');
 add('jacket', 'Arena jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'red');
 add('jacket', 'Legend jacket', 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'white', 'gold');
-// the titles' Master pieces (rules-titles.js `master`): gift pieces, each a shop piece's art in a colorway of its own (the
-// owner, 12-26: "a albino fur trenchcoat"; ENDGAME-PLAN-2026-12-26.md)
+// the titles' Master pieces (rules-titles.js MASTER_PIECE; three more at the list's end): each a shop piece's art in a colorway
+// of its own
 add('jacket', 'Albino fur coat', 'mf', 'hifashion outdoors winter', 0, 'gift', { k: 'fur', gift: 1 }, 'white');
 add('jacket', "Captain's oilskin", 'mf', 'outdoors winter', 0, 'gift', { k: 'jacket', gloss: 1, gift: 1 }, 'navy');
 add('jacket', 'Racing leathers', 'mf', 'street streetwear', 0, 'gift', { k: 'leather', gift: 1 }, 'red');
@@ -604,6 +604,9 @@ add('glasses', "Alma's reading glasses", 'mf', 'retro smart', 0, 'gift', { k: 'r
 add('hat', 'Harbor Club cap', 'mf', 'smart', 0, 'gift', { k: 'police', braid: 1, gift: 1 }, 'white', 'gold');
 add('hat', "The driver's cap", 'mf', 'retro smart', 0, 'gift', { k: 'flatcap', gift: 1 }, 'charcoal', 'brown');
 add('hat', "The old detective's hat", 'mf', 'retro smart', 0, 'gift', { k: 'fedora', gift: 1 }, 'brown', 'black');
+add('jacket', 'Expedition coat', 'mf', 'outdoors retro', 0, 'gift', { k: 'coat', gift: 1 }, 'olive');
+add('jacket', "Champion's jacket", 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'red', 'gold');
+add('jacket', 'Sequined jacket', 'mf', 'nightclub', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, gift: 1 }, 'gold', 'black');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

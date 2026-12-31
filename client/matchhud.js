@@ -103,6 +103,15 @@ export function airOut(q, ents) {
   const e = ents.get(q.air.v[q.me]);
   return !!e && Math.hypot(num(e.rx, num(e.x)) - num(q.air.ring[0]), num(e.ry, num(e.y)) - num(q.air.lift) - num(q.air.ring[1])) > num(q.air.ring[2]);
 }
+// is it a race on the water (its word carries `race` - server courserace.js hud: g: the gates in order [x, y, the way through,
+// half its width], land: on a track and not the water, n: gates to a lap, laps, v: each seat's craft, full: the clock it started with, rest: seconds the
+// others have once someone is home, miss: past a gate not taken, home: the place they came in at). A seat's k is the gates
+// it is past, its d its place
+export const raceOf = (q) => !!q && !!q.race && Array.isArray(q.race.g) && q.race.g.length > 1;
+// the gate a seat with k behind it makes for (the start is gate 0's line, and so is the end of a lap)
+export const gateOf = (q, k) => q.race.g[(num(k) + 1) % q.race.g.length];
+// the board's two of a race: the lap it is on and the gate of it - or that it is home
+export const raceRow = (q, r) => { const n = Math.max(1, num(q.race.n)), L = num(q.race.laps), k = num(r.k); return k >= n * L ? ['IN', ''] : [Math.floor(k / n) + 1, k % n]; };
 // is it a match of two sides
 export const teamsOf = (q) => !!q && Array.isArray(q.seats) && q.seats.some((s) => s && num(s.t, -1) >= 0);
 // a team's total: the server's (sc), or the seats' kills added up
@@ -114,7 +123,7 @@ export function ranked(seats, more = false) {
     .sort((a, b) => b.k - a.k || (more ? b.d - a.d : a.d - b.d) || a.i - b.i);
 }
 // the board's two numbers' names: the word's own (two short words), else kills and times down
-export const colsOf = (q) => (q && Array.isArray(q.cols) && q.cols.length === 2 ? q.cols.map((c) => String(c).slice(0, 3)) : ['K', 'D']);
+export const colsOf = (q) => (raceOf(q) ? ['LAP', 'GT'] : q && Array.isArray(q.cols) && q.cols.length === 2 ? q.cols.map((c) => String(c).slice(0, 3)) : ['K', 'D']);
 const rankedOf = (q) => ranked(q.seats, royaleOf(q) || lastOf(q));
 // a phone on its side: the top band has a line or two before it is over the middle of the screen (style.css keeps its
 // own to that - max-height: 430px), so there the word that you are down is the line's own middle and the feed stands
@@ -157,6 +166,11 @@ export function standing(q, left = q.left, small = false, next = q.next) {
     return { a: { label: 'LIVES', score: num(q.lives), cls: 'me' }, b: { label: small ? 'IN' : 'STILL IN', score: num(q.alive), cls: 'foe' }, mid: [clockText(left), small ? 'LAST' : 'LAST ONE WINS'] };
   }
   const mid = [clockText(left), `TO ${num(q.to)}`], me = q.seats && q.seats[q.me];
+  if (raceOf(q)) {   // (a race: your place; how long it has run - or, with someone home, how long the rest have - over the gate of the lap; the lap)
+    const X = q.race, k = me ? num(me.k) : 0, [lap, gt] = raceRow(q, { k }), rest = num(X.rest) > 0 ? Math.max(0, num(X.rest) - (num(q.left) - num(left))) : 0;
+    return { a: { label: small ? 'POS' : 'PLACE', score: placeText(me ? num(me.d, 1) : 1), cls: 'me' }, b: { label: 'LAP', score: lap === 'IN' ? 'IN' : `${lap}/${num(X.laps)}`, cls: 'foe' },
+      mid: [clockText(rest || Math.floor(num(X.full) - num(left))), num(X.home) > 0 ? (small ? 'HOME' : 'YOU ARE HOME') : num(X.miss) ? (small ? 'BACK' : 'MISSED - GO BACK') : rest ? (small ? 'LEFT' : 'LEFT TO COME IN') : `GATE ${gt + 1}/${num(X.n)}`] };
+  }
   if (airOf(q)) mid[1] = small ? `${hullOf(q)}%` : `${mid[1]} - HULL ${hullOf(q)}%`;   // (GUNSHIPS: your aircraft's hull, of a hundred)
   if (heistOf(q) && teamsOf(q)) {   // (COPS AND ROBBERS: what you are this half and your side's bags out; the half; the others')
     const t = me && num(me.t, -1) >= 0 ? me.t : 0, o = t ^ 1, crew = !!q.crew, mine = crew ? 'CREW' : 'POLICE', theirs = crew ? 'POLICE' : 'CREW';
@@ -193,6 +207,7 @@ export function toneOf(q, i) {
 export function colOf(q, i) {
   if (i === q.me) return COL.me;
   const s = q.seats && q.seats[i];
+  if (raceOf(q)) return COL.cream;   // (a race: nobody is against you but by being ahead)
   return wavesOf(q) ? COL.t0 : teamsOf(q) && s ? (s.t === 1 ? COL.t1 : COL.t0) : COL.foe;
 }
 // what got someone, as one of the page's line icons (client/touchicons.js): a weapon's own, else the cause's
@@ -218,6 +233,7 @@ export function headline(q) {
   if (!(q.win >= 0)) return ['MATCH OVER', 'draw'];
   const won = wonBy(q);
   if (wavesOf(q)) return [won ? 'YOU HELD OUT' : 'OVERRUN', won ? 'won' : 'lost'];
+  if (raceOf(q) && !won) return [`YOU CAME ${placeText(q.seats && q.seats[q.me] ? num(q.seats[q.me].d, 1) : 1)}`, 'draw'];
   return [teamsOf(q) ? (won ? 'YOUR TEAM WINS' : 'YOUR TEAM LOSES') : won ? 'YOU WIN' : 'YOU LOSE', won ? 'won' : 'lost'];
 }
 // what the result says you got: [[label, value, tone]...] - the pay, the experience, the rank; then what a rank opened
@@ -402,7 +418,7 @@ function put(key, html, cls = null) {
 
 // (a seat's card - the Arena title's line, server/systems/arena.js: beside the name on the RESULT's board only, where
 // there is the room and the time to read it; in the metal of its tone - bronze, silver, platinum)
-const rowHtml = (q, r, n, win, over = false) => `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}${over && r.c ? `<small class="cd c${Math.max(1, Math.min(3, r.ct | 0))}">◆ ${esc(r.c.toUpperCase())}</small>` : ''}</span><b>${r.k}</b><em>${r.d}</em></div>`;
+const rowHtml = (q, r, n, win, over = false) => { const [rk, rd] = raceOf(q) ? raceRow(q, r) : [r.k, r.d]; return `<div class="mh-r ${sideCls(q, r.i)}${r.down ? ' down' : ''}${win ? ' win' : ''}"><i>${n}</i><span>${esc(r.n)}${r.bot ? '<small>BOT</small>' : ''}${over && r.c ? `<small class="cd c${Math.max(1, Math.min(3, r.ct | 0))}">◆ ${esc(r.c.toUpperCase())}</small>` : ''}</span><b>${rk}</b><em>${rd}</em></div>`; };
 // the board's rows: with sides, each side under its name and total (mine first); without, everyone best first
 export function boardHtml(q, over = false, brief = false) {
   const R = rankedOf(q), [c1, c2] = colsOf(q);
@@ -547,6 +563,7 @@ export function draw(g, F) {
     }
     g.restore();
   }
+  if (raceOf(q)) raceMarks(g, F, q, z, k, GM, now, cull);   // (the water races: the gates, the way to the next, a mark over each craft)
   if (tanksOf(q) && F.vehs) tankMarks(g, F, q, z, k);   // (TANK WARS: nobody is on foot - the marks stand over the tanks)
   // GUNSHIPS: the ring of sky - studs where the server put it, up the screen by the match's height (the plane its
   // aircraft are drawn in): pale before the start, red in play - and a mark over each of the match's aircraft, yours
@@ -587,6 +604,54 @@ export function draw(g, F) {
       y = hd - TAG_UP / z - 5 / z;
     }
     arrow(g, p.rx, y, z / k, colOf(q, i), mine);
+  }
+  g.restore();
+}
+// THE RACES: each gate two buoys on the water (two flags on a track) with studs between them - the one to go through next gold, the one
+// after it pale, the rest their buoys alone; the start and finish's black and white. From your own craft a few squares
+// toward the next gate while it is out of reach of the eye. Over each craft a bot's name, as a player's is written, and
+// the arrow - yours gold. All of it in the art's own pixels, on its grid.
+const BUOY = { w: 18, h: 26 };
+function buoy(g, x, y, a, b) {
+  const X = Math.round(x / 2) * 2, Y = Math.round(y / 2) * 2, w = BUOY.w, h = BUOY.h;
+  g.fillStyle = COL.ink; g.fillRect(X - w / 2 - 2, Y - h + 2, w + 4, h); g.fillRect(X - 4, Y - h - 4, 8, 8);
+  g.fillStyle = a; g.fillRect(X - w / 2, Y - h + 4, w, h - 4); g.fillRect(X - 2, Y - h - 2, 4, 6);
+  g.fillStyle = b; g.fillRect(X - w / 2, Y - h + 12, w, 6);
+}
+// on a track: a stake with a flag on it, in the buoy's colours
+function flag(g, x, y, a, b) {
+  const X = Math.round(x / 2) * 2, Y = Math.round(y / 2) * 2;
+  g.fillStyle = COL.ink; g.fillRect(X - 4, Y - 34, 8, 36); g.fillRect(X - 2, Y - 36, 24, 18);
+  g.fillStyle = COL.cream; g.fillRect(X - 2, Y - 32, 4, 32);
+  g.fillStyle = a; g.fillRect(X + 2, Y - 34, 18, 14); g.fillStyle = b; g.fillRect(X + 2, Y - 34, 6, 7); g.fillRect(X + 14, Y - 34, 6, 7); g.fillRect(X + 8, Y - 27, 6, 7);
+}
+function raceMarks(g, F, q, z, k, GM, now, cull) {
+  const X = q.race, W = F.view, me = q.seats && q.seats[q.me], next = me ? (num(me.k) + 1) % X.g.length : 0, on = q.st === 'play' && !(num(X.home) > 0), land = !!X.land;
+  const seen = (x, y, m) => !W || (x > W.x0 - m && x < W.x1 + m && y > W.y0 - m && y < W.y1 + m);
+  X.g.forEach((G, i) => {
+    const x = num(G[0]), y = num(G[1]), a = num(G[2]), h = num(G[3], 120);
+    if (!seen(x, y, h + 40)) return;
+    const dx = Math.sin(a) * h, dy = -Math.cos(a) * h, first = i === 0, up = on && i === next, bob = land ? 0 : Math.round(Math.sin(now * 2 + i) * 1.2) * 2;
+    if (GM && (up || (on && i === (next + 1) % X.g.length) || first)) GM.studPath(g, [x - dx, y - dy, x + dx, y + dy], 2, up ? COL.me : COL.cream, now, cull);
+    for (const s of [-1, 1]) (land ? flag : buoy)(g, x + dx * s, y + dy * s + bob, first ? COL.cream : up ? COL.me : COL.foe, first ? COL.ink : COL.cream);
+  });
+  if (!F.vehs || !Array.isArray(X.v)) return;
+  g.save();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  for (const v of F.vehs) {
+    const i = v.id ? X.v.indexOf(v.id) : -1, seat = i >= 0 && q.seats ? q.seats[i] : null;
+    if (!seat || v.rx === undefined) continue;
+    const mine = i === q.me, hd = v.ry - Math.max(num(v._L, 60), num(v._W, 30)) / 2 - 8 / z;
+    if (mine && on) {   // (the way to the next gate, while its middle is not close by)
+      const G = X.g[next], gx = num(G[0]) - v.rx, gy = num(G[1]) - v.ry, d = Math.hypot(gx, gy);
+      if (d > 260) for (let n = 0; n < 4; n++) { const at = 62 + n * 20, u = n === 3 ? 10 : 6, px = Math.round((v.rx + gx / d * at) / 2) * 2, py = Math.round((v.ry + gy / d * at) / 2) * 2; g.fillStyle = COL.ink; g.fillRect(px - u / 2 - 2, py - u / 2 - 2, u + 4, u + 4); g.fillStyle = num(X.miss) ? COL.foe : COL.me; g.fillRect(px - u / 2, py - u / 2, u, u); }
+    }
+    if (!mine && seat.bot && seat.n) {
+      g.font = `700 ${NAME_PX / z}px "CLA Pixel", "Barlow Condensed", sans-serif`;
+      g.lineWidth = 3 / z; g.strokeStyle = COL.ink; g.lineJoin = 'round';
+      g.strokeText(seat.n, v.rx, hd - 4 / z); g.fillStyle = COL.cream; g.fillText(seat.n, v.rx, hd - 4 / z);
+    }
+    arrow(g, v.rx, hd - (mine ? 0 : TAG_UP) / z - 5 / z, z / k, colOf(q, i), mine);
   }
   g.restore();
 }

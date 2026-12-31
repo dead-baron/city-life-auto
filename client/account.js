@@ -341,7 +341,11 @@ export function onMessage(m) {
     return;
   }
   if (m.t === 'admin') { const r = pendingAdmin.get(m.a); if (r) { pendingAdmin.delete(m.a); r(m); } else if (!m.ok && m.err) C.toast(m.err, 'warn'); return; }
-  if (m.t === 'agegate') { try { localStorage.removeItem(GATE_KEY); } catch { /* blocked */ } showGate(() => location.reload()); }
+  if (m.t === 'agegate') { try { localStorage.removeItem(GATE_KEY); } catch { /* blocked */ } showGate((v) => {   // (then to the door again on this page - loading it all over took a new player twice through the city: 12-30)
+    if (!C || !C.again) { location.reload(); return; }
+    if (C.analytics) C.analytics.consent(v.consent);
+    C.again();
+  }); }
 }
 
 // ---- the minimal panel ----

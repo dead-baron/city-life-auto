@@ -50,6 +50,15 @@ export const TITLES = {
   // gate - server/systems/qprank.js award; its badges, cards and looks: shared/rules-arena.js. Two crossed blades.)
   arena: { name: 'Gladiator', by: 'Quick Play matches played to their end, any mode - a win counts more. A match you leave, or stand through, counts nothing.',
     sym: ['#.........#', '##.......##', '.##.....##.', '..##...##..', '...##.##...', '....###....', '#..##.##..#', '##.#...#.##', '.###...###.', '..##...##..', '.#..#.#..#.'] },
+  // (12-30, the last three of the plan he said yes to - docs/ENDGAME-PLAN-2026-12-26.md part 1; "lets make sure we're building all
+  // the different titles we discussed", 12-27 11:43. The plan's Outlaw is the Thief; its Lawman and Tycoon are the Police and
+  // the Business careers. Its gambler plays every game but the ones with a wager in them. A compass; a cup; a note.)
+  explorer: { name: 'Explorer', by: 'Places found: every landmark and every district you set foot in for the first time. Assignment photos. A place seen from the air is not found. Your phone\'s Medals app knows the nearest one still waiting.',
+    sym: ['.....#.....', '....###....', '....###....', '...#####...', '.####.####.', '####...####', '.####.####.', '...#####...', '....###....', '....###....', '.....#.....'] },
+  contender: { name: 'Contender', by: 'Games played to the end: bowling, golf, tennis, pool, chess, hoops, air hockey, skating, surfing, the arcade. A win counts most, and against a person more.',
+    sym: ['.#########.', '###########', '#.#######.#', '#.#######.#', '##.#####.##', '.#.#####.#.', '....###....', '.....#.....', '.....#.....', '...#####...', '..#######..'] },
+  performer: { name: 'Performer', by: 'Sets played through: a song on the cardboard mat, or a gig on an instrument. The closer to the beat and the bigger the crowd, the more.',
+    sym: ['....#######', '....#######', '....#.....#', '....#.....#', '....#.....#', '....#.....#', '....#.....#', '.####..####', '#####.#####', '#####.#####', '.###...###.'] },
 };
 // what a tier gives when it is reached (server/systems/titles.js give; once each, kept through a season's reset as the
 // title is): a prize into the bank at Skilled, Expert, Master and at the top rank, and at Master the title's own
@@ -57,7 +66,8 @@ export const TITLES = {
 // purpose: the reward is the title and the piece. The owner's to tune.
 export const TITLE_PRIZE = { tier: [0, 2500, 7500, 20000], top: 50000 };
 export const MASTER_PIECE = { angler: "Captain's oilskin", hunter: 'Albino fur coat', driver: 'Racing leathers', pilot: "Aviator's jacket", medic: "Lifesaver's dress jacket", farmer: 'Harvest overalls',
-  treasure: "Prospector's coat", racer: 'Podium jacket', thief: "Burglar's jacket", bounty: 'Bounty coat' };
+  treasure: "Prospector's coat", racer: 'Podium jacket', thief: "Burglar's jacket", bounty: 'Bounty coat',
+  explorer: 'Expedition coat', contender: "Champion's jacket", performer: 'Sequined jacket' };
 // the vehicles a title gives, for good (the owner, 12-27: "pilot titles can unlock a helicopter, Driver or Racer titles
 // unlock cool vehicles" - "give you permanent stuff"): by the step reached - 2 Expert, 3 Master. A car, bike, boat or
 // horse goes into your garage list (profile.vehicles, marked `keep`: wrecked uninsured it is rebuilt like an insured
@@ -68,6 +78,7 @@ export const TITLE_VEHICLE = {
   angler: { 2: 'speedboat', 3: 'cabincruiser' }, hunter: { 2: 'jeep', 3: 'monster' }, medic: { 2: 'scooter', 3: 'luxsedan' },
   treasure: { 2: 'dirtbike', 3: 'sailboat' }, farmer: { 2: 'pickup', 3: 'horse' },
   thief: { 2: 'hothatch', 3: 'muscle' }, bounty: { 2: 'chopper', 3: 'convertible' },
+  explorer: { 2: 'tourer', 3: 'seaplane' }, contender: { 2: 'pontoon', 3: 'sports' }, performer: { 2: 'icecream', 3: 'lowrider' },
 };
 export const TITLE_PAINT = 4;
 // A title's weapon (the owner, 12-27 09:03: "A titles weapon should stay at your locker or storage so you can always go
@@ -106,7 +117,12 @@ export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10,
   // match     a quick play match played to its end: 1 XP for every `per` of the experience the season ladder COUNTED for it
   //           (server/systems/qprank.js award - after its rules: more for a win, bots less, nothing for a match left or
   //           stood through, the day's ceiling) - so the title is never climbed where the ladder is not
-  match: { per: 5 } };
+  match: { per: 5 },
+  // found     a landmark or a district set foot in for the first time (feats.js); photo: an assignment photo taken (photos.js)
+  // game      a game played to its end / won, `people` more for a win against a person; a small one (a hole of golf, five baskets in a
+  //           row, a combo, a wave) counts half; `most` a day in all (titles.js)
+  // gig       a set played through (music.js): base, + up to `acc` for the beat (from half of it on), + `crowd` a person watching
+  found: { mark: 12, dist: 8 }, photo: 15, game: { played: 6, won: 14, people: 6, most: 300 }, gig: { base: 6, acc: 24, crowd: 1.5, most: 50 } };
 export const SHIFT_TITLE = {
   cab: 'driver', crazy: 'driver', bus: 'driver', mail: 'driver', haul: 'driver', towjob: 'driver', trainjob: 'driver', job: 'driver', forklift: 'driver',
   charter: 'pilot', dusting: 'pilot',

@@ -187,6 +187,40 @@ export const MATCH = {
     //     boredS          no shell away and no ground covered for this long: off to another part of the floor
     gtw: { name: 'TANK WARS', line: 'six Ironclads, everyone for themselves - first to eight', seats: 6, teams: false, to: 8, matchS: 360, kit: [],
       tanks: { shells: 3, wreckS: 9, creditS: 10, apartPx: 240, bots: { seeS: 0.7, aimErr: 0.07, leadK: 0.85, standPx: 420, rangePx: 780, shyPx: 270, stuckS: 1.2, backS: 1.0, boredS: 4 } } },
+    // THE WATER RACES (his list of 12-23 16:51: "plotted out races with vehicles and dirt bikes and boats and jet skis";
+    // server/systems/courserace.js): eight on the water, everyone in the race's own craft - nothing of yours - bots in the
+    // empty places, so many laps of a course of gates laid on open water with nothing else near. Through the gates in
+    // order; the first home wins, and the rest have `graceS` to come in. Nobody is hurt and no craft is: you may lean on
+    // each other. No guns (kit: none - you never leave the craft). `to` is laps x gates (a gate passed is a point). sea:
+    //   model           the craft; laps, gates (to a lap); half: a gate's half width, px
+    //   r, least        the course's outer radius, px; the smallest it may be where the open water is less (below that
+    //                   the world has no water for it, and the phone does not list the mode); away: this far of open water
+    //                   beyond it, all round, and from any ferry's way; seas: so many places for a race at the most
+    //   wall            this far outside the course a craft is held
+    //   bot             pace: a bot's top speed, the slowest's and the fastest's (shares of the craft's); wait: it starts
+    //                   this long after the word, from - to; lane: how far off a gate's middle it takes it (a share of
+    //                   its half width); pull: what being behind (ahead of) the people's best adds to (takes off) its pace
+    //                   at the most, all of it at `far` gates; brake, ease: this near a gate that the way turns sharply after,
+    //                   it gives up as much as `ease` of its pace
+    gjs: { name: 'JET SKI RACE', line: 'eight jet skis, six laps round the gates - the first home wins', seats: 8, teams: false, to: 72, matchS: 210, kit: [], atOnce: 2,
+      race: { model: 'jetski', laps: 6, gates: 12, half: 120, r: 1500, least: 900, away: 500, seas: 2, wall: 500, graceS: 25,
+        bot: { pace: [0.8, 0.95], wait: [0.25, 0.9], lane: 0.6, pull: 0.08, far: 6, brake: 330, ease: 0.45 } } },
+    gpb: { name: 'POWERBOAT RACE', line: 'eight speedboats, five laps round the gates - the first home wins', seats: 8, teams: false, to: 60, matchS: 210, kit: [], atOnce: 2,
+      race: { model: 'speedboat', laps: 5, gates: 12, half: 150, r: 1500, least: 900, away: 500, seas: 2, wall: 500, graceS: 25,
+        bot: { pace: [0.82, 0.96], wait: [0.25, 0.9], lane: 0.5, pull: 0.08, far: 6, brake: 330, ease: 0.45 } } },
+    // ...AND ON LAND (the same list: "vehicles and dirt bikes"): the same race round a track laid through THE RANGE, TANK WARS'
+    // level (courserace.js TRACKS) - so where there is no such level the phone lists neither, and one of the three is on it
+    // at a time. race: track - which; cols: craft to a row on the grid; bot: slow - the share of its pace left in the
+    // sharpest turn; dec: how hard it brakes for one (px a second a second); lean: how far it goes toward the
+    // side of a gate the next one is on (a share of the gate); slide: pointing this far off (rad) at speed, the handbrake
+    // brings it round (a car's); lostS: getting nowhere this long, it is put
+    // back at its last gate. A bike's rider stays on it, whatever it hits.
+    gdb: { name: 'DIRT BIKE RACE', line: 'eight dirt bikes, five laps through The Range - the first home wins', seats: 8, teams: false, to: 90, matchS: 240, kit: [], on: 'gtw',
+      race: { model: 'dirtbike', track: 'range', laps: 5, gates: 18, cols: 4, graceS: 25,
+        bot: { pace: [0.82, 0.97], wait: [0.25, 0.9], lane: 0.7, pull: 0.08, far: 8, slow: 0.5, dec: 420, lean: 0.55, lostS: 7 } } },
+    grl: { name: 'RALLY RACE', line: 'eight rally cars, five laps through The Range - the first home wins', seats: 8, teams: false, to: 90, matchS: 240, kit: [], on: 'gtw',
+      race: { model: 'rally', track: 'range', laps: 5, gates: 18, cols: 2, graceS: 25,
+        bot: { pace: [0.7, 0.84], wait: [0.25, 0.9], lane: 0.5, pull: 0.08, far: 8, slow: 0.42, dec: 520, lean: 0.55, slide: 0.9, lostS: 7 } } },
   },
 };
 

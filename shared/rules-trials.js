@@ -23,7 +23,10 @@ export const TRIAL_KIT = {
   angler: [['gameRod', 1], ['glowlure', 10]], hunter: [['camoCloak', 1], ['coverScent', 5]], driver: [['coffee', 6], ['energy', 6]], pilot: [['parachute', 3], ['flare', 6]],
   medic: [['revivekit', 1], ['medkit', 3]], farmer: [['chainsaw', 1], ['sawfuel', 5]], treasure: [['shovel', 1], ['goldPan', 1], ['mapScrap', 2]], racer: [['energy', 8], ['medkit', 2]],
   thief: [['drill', 1], ['headlamp', 1], ['glowstick', 6]], bounty: [['revivekit', 1], ['flare', 6], ['bandage', 6]],
+  explorer: [['headlamp', 1], ['campkit', 2], ['flare', 4]], contender: [['energy', 6], ['bandage', 4]], performer: [['guitar', 1], ['dancemat', 1], ['coffee', 4]],
 };
+// (the Guide is open before the pages that make these three: leisure.js, music.js; test/titlesthree.test.js holds the names to theirs)
+export const KIT_NAME = { campkit: 'Campfire Kit', guitar: 'Acoustic Guitar', dancemat: 'Cardboard Mat' };
 
 // A trial: name, what (the line for the player, from its own numbers), ev (the events that can count), ok(d) (which of
 // them do), need, and how they count - by 'n' (each one; the default), 'sum' (the dollars of each: d.n) or 'kinds'
@@ -86,6 +89,24 @@ export const TRIALS = {
     { name: 'All-rounder', need: 3, ev: ['match'], ok: (d) => !!d.fin && !!d.won, by: 'kinds', of: 'fam', what: (t) => `Win in ${t.need} different kinds of match - Gunfighter, Survivor, Duelist, Ace, Tanker` },
     { name: 'Top of the board', need: 5, ev: ['match'], ok: (d) => !!d.fin && !!d.won && !!d.top, what: (t) => `Win ${t.need} matches with the most kills of anyone in them` },
   ],
+  explorer: [
+    { name: 'Out of the front door', need: 5, ev: ['found'], ok: (d) => d.k === 'mark', what: (t) => `Find ${t.need} landmarks you have not been to` },
+    { name: 'Wish you were here', need: 3, ev: ['photo'], what: (t) => `Take ${t.need} assignment photos` },
+    { name: 'No two streets alike', need: 12, ev: ['found'], ok: (d) => d.k === 'dist', what: (t) => `Set foot in ${t.need} new districts` },
+    { name: 'The edge of the map', need: 40, ev: ['found'], ok: (d) => d.k === 'mark', what: (t) => `Find ${t.need} more landmarks` },
+  ],
+  contender: [
+    { name: 'Showing up', need: 5, ev: ['game'], what: (t) => `Play ${t.need} games to the end, any kind` },
+    { name: 'A bit of everything', need: 5, ev: ['game'], ok: (d) => !!d.won, by: 'kinds', of: 'k', what: (t) => `Win at ${t.need} different games` },
+    { name: 'Good at this', need: 20, ev: ['game'], ok: (d) => !!d.won, what: (t) => `Win ${t.need} games` },
+    { name: 'The one to beat', need: 8, ev: ['game'], ok: (d) => !!d.won, by: 'kinds', of: 'k', what: (t) => `Win at ${t.need} different games, all over again` },
+  ],
+  performer: [
+    { name: 'Open mic', need: 3, ev: ['gig'], what: (t) => `Play ${t.need} sets through` },
+    { name: 'On the beat', need: 3, ev: ['gig'], ok: (d) => d.acc >= 0.85, what: (t) => `Play ${t.need} sets with 85% on the beat or better` },
+    { name: 'Passing the hat', need: 500, ev: ['gig'], by: 'sum', what: (t) => `Make $${n(t.need)} in tips` },
+    { name: 'Headliner', need: 5, ev: ['gig'], ok: (d) => d.acc >= 0.85 && d.crowd >= 8, what: (t) => `Play ${t.need} sets with 85% on the beat and eight people watching` },
+  ],
 };
 export const TRIAL_COUNT = 4;
 
@@ -108,6 +129,10 @@ export const TITLE_JOBS = {
   // (the Arena title: the day's fills queues - any mode, win or lose; the week's is its own feat - weekOk: which of the
   // day's matches count toward it, weekOf: counted by how many different d[weekOf], weekWhat: its line)
   arena: { ev: ['match'], ok: (d) => !!d.fin, day: 2, week: 2, what: (n) => `Finish ${n} Quick Play matches, any mode`, weekOk: (d) => !!d.won, weekOf: 'mode', weekWhat: (n) => `Win in ${n} different modes` },
+  // (a landmark counts once a day, new to you or not: feats.js 'place')
+  explorer: { ev: ['place'], day: 3, week: 15, what: (n) => `Stand at ${n} different landmarks` },
+  contender: { ev: ['game'], ok: (d) => !!d.won, day: 2, week: 5, what: (n) => `Win ${n} games, any kind`, weekOf: 'k', weekWhat: (n) => `Win at ${n} different games` },
+  performer: { ev: ['gig'], day: 2, week: 10, what: (n) => `Play ${n} sets through` },
 };
 export const jobCounts = (k, ev, d) => { const j = TITLE_JOBS[k]; return !!j && j.ev.includes(ev) && (!j.ok || j.ok(d || {})); };
 export const trialOf = (k, i) => (TRIALS[k] && TRIALS[k][i]) || null;

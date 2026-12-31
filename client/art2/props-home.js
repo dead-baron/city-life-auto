@@ -1074,10 +1074,10 @@ export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   });
   return m;
 }
-// the Arena's banner (look: shared/rules-arena.js bannerBits - a bit a mode badge, then the Gladiator's tier from bit 5): deep red
-// cloth on a brass pole, swallow-tailed, the title's two crossed blades, and a stud for each of the five badges - its own colour
+// the Arena's banner (look: shared/rules-arena.js bannerBits - a bit a mode badge, the Gladiator's tier in bits 5 and 6, the sixth badge in the next): deep red
+// cloth on a brass pole, swallow-tailed, the title's two crossed blades, and a stud for each of the six badges - its own colour
 // once it is won, a dark hole until then; the hem in the tier's metal
-const BANNER_HEM = ['#7a4e2a', '#c0844a', '#c8d0dc', '#f0c040'], BANNER_STUD = ['#ff7a3a', '#5ad06a', '#b86af0', '#5ac8f8', '#f4d03a'];
+const BANNER_HEM = ['#7a4e2a', '#c0844a', '#c8d0dc', '#f0c040'], BANNER_STUD = ['#ff7a3a', '#5ad06a', '#b86af0', '#5ac8f8', '#f4d03a', '#2ee0c8'];
 const BLADES = ['#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....', '.#.#.#.#.', '..#...#..', '.#.#.#.#.', '#.......#'];
 export function arenaBanner(w = 32, d = 32, tier = 1, on = 0, look = 0) {
   const m = new Vox(w, d, 48), cx = w / 2, z1 = 44, tr = (look >> 5) & 3;
@@ -1087,8 +1087,8 @@ export function arenaBanner(w = 32, d = 32, tier = 1, on = 0, look = 0) {
   m.box(cx - 13, 0, z1, cx + 13, 3, z1 + 2, brass); for (const s of [-1, 1]) m.box(cx + s * 13 - 1, 0, z1 - 1, cx + s * 13 + 1, 3, z1 + 3, brass);
   BLADES.forEach((row, r) => { for (let c = 0; c < 9; c++) if (row[c] === '#') m.box(cx - 9 + c * 2, 2, 42 - r * 2 - 1, cx - 7 + c * 2, 3, 42 - r * 2 + 1, r > 4 ? brass : pale); });
   BANNER_STUD.forEach((hex, i) => {
-    const own = (look >> i) & 1, q = own ? m.mat({ ramp: R(hex), k: 4, emi: [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).concat(40), flag: F_NOCAST }) : hole, x = cx - 10 + i * 4;
-    m.box(x, 2, 19, x + 4, 3, 24, hole); m.box(x + (i < 3 ? 0 : 1), 2, 20, x + (i < 3 ? 3 : 4), 4, 23, q);
+    const own = (look >> (i < 5 ? i : i + 2)) & 1, q = own ? m.mat({ ramp: R(hex), k: 4, emi: [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).concat(40), flag: F_NOCAST }) : hole, x = cx - 9 + i * 3;
+    m.box(x, 2, 19, x + 3, 3, 24, hole); m.box(x, 2, 20, x + 2, 4, 23, q);
   });
   void tier; void on;
   return m;
