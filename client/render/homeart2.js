@@ -519,7 +519,7 @@ export class HomeArt {
       const look = p.s !== undefined ? p.s : p.ch === 'a' ? (p.tx * 3 + p.ty + p.dec) % 3 : 0;
       const seed = L.bath ? p.tx * 7 + p.ty : p.ch === '^' ? ({ u: 1, up: 1, d: 2, down: 2, ud: 3 }[L.stairsKind] || 1) : 0, mk = `${p.ch}|${mw}|${md}|${this.tier}|${seed}|${look}|${face}`;
       let G = this.models.get(mk);   // (H71: a model made once - a change of decor makes only the new pieces)
-      if (!G) { G = make(mw, md, this.tier, seed, look).render(head, { px: ap, dither: 0.35 }); this.models.set(mk, G); }
+      if (!G) { G = make(mw, md, this.tier, seed, look, face).render(head, { px: ap, dither: 0.35 }); this.models.set(mk, G); }
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
       const it = { G, x: cx - G.ax * ap, y: cy - G.ay * ap, base: p.y + p.h, piece: p };
       if ('VAblvj'.includes(p.ch) || LIT.has(p.ch)) it.remake = (on) => make(mw, md, this.tier, on, look).render(head, { px: ap, dither: 0.35 });

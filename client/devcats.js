@@ -152,6 +152,10 @@ export const DEV_SECTIONS = [
     ['📕 The end: Rosa\'s', 'story', { end: 'rosa' }], ['📕 The end: the captain\'s', 'story', { end: 'badge' }], ['📕 The end: Deacon\'s', 'story', { end: 'street' }],
     ['📍 Take me where it points (in the car I drive, if any)', 'story', { go: 1 }], ['↩ Not begun', 'story', { i: -1 }],
   ] },
+  { id: 'strangers', title: '🧓 Strangers', items: [
+    ...[['amos', 'Amos (the pier)', 4], ['edie', 'Edie (Dusty Hollow)', 4], ['birdie', 'Birdie (the square)', 3], ['margot', 'Margot (the overlook)', 4], ['colonel', 'The Colonel (chess)', 4]].flatMap(([id, n, k]) => [[`📍 Me beside ${n}`, 'stranger', { go: id }], ...Array.from({ length: k }, (_, i) => [`🧓 ${n}: step ${i + 1}`, 'stranger', { id, i }]), [`↩ ${n}: not met`, 'stranger', { id, i: -1 }]]),
+    ['📍 Take me where the card points', 'stranger', { go: 1 }],
+  ] },
   { id: 'clubs', title: '🚪 Clubs: the five doors', items: [
     ['🕶 The Back Room: its door opened to me', 'club', { k: 'back' }], ['🕶 ...already a member', 'club', { k: 'back', in: 1 }], ["⚖ The Bondsman's Office", 'club', { k: 'bond' }], ['⚖ ...already a member', 'club', { k: 'bond', in: 1 }],
     ['🛡 Major Crimes, on duty', 'club', { k: 'squad' }], ['🛡 ...already a member', 'club', { k: 'squad', in: 1 }], ['🏍 The riders at the Spur', 'club', { k: 'ride' }], ['🏍 ...already one of the Drifters', 'club', { k: 'ride', in: 1 }],

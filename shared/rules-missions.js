@@ -66,7 +66,7 @@ export const HAUL = {
   tellS: 40, rivals: [0.28, 0.62], rivalN: 3, posts: [0.45, 0.8], postPx: 1700, seePx: 380, postStars: 3,
 };
 // the app's tiles, in order (client/missions.js shows the ones that hold something)
-export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['runs', 'Runs'], ['rescue', 'Rescue'], ['expeditions', 'Expeditions'], ['circuits', 'Circuits'], ['story', 'Story']];
+export const MISSION_TILES = [['heists', 'Heists'], ['bounties', 'Bounties'], ['runs', 'Runs'], ['rescue', 'Rescue'], ['expeditions', 'Expeditions'], ['circuits', 'Circuits'], ['story', 'Story'], ['people', 'Strangers']];
 
 // THE JOBS. A job kind is data (and, on the server, a module that registers its finale's code under the same id):
 //   id, tile, name, line (one line), players [min, max], crime (law.js CRIMES type: the record, or null), note (the

@@ -45,12 +45,19 @@ export function bed(w = 64, d = 64, tier = 1) {
 }
 // the wardrobe: tall, two (or three) doors, handles; a trailer's a steel locker
 export function wardrobe(w = 64, d = 32, tier = 1) {
-  const P = L4(tier), m = new Vox(w, d, 62), n = w > 70 ? 3 : 2;
-  const b = m.mat({ ramp: R(tier === 0 ? '#6a7a6a' : P.wood), k: 3, shade: (x, y, z) => (Math.abs((x % (w / n))) < 1 ? -1.3 : tier === 0 && y > d - 3 && Math.round(z) % 4 === 0 && z > 44 && z < 54 ? -1 : tier > 0 ? grain(0.4)(x, y, z) : 0) });
+  const P = L4(tier), m = new Vox(w, d, 62), n = w > 70 ? 3 : 2, dw = w / n;
+  const b = m.mat({ ramp: R(tier === 0 ? '#6a7a6a' : P.wood), k: 3, shade: (x, y, z) => (y > d - 3 && (x % dw) < 2 ? -1.3 : tier === 0 && y > d - 3 && Math.floor(z / 2) % 2 === 0 && z > 44 && z < 54 ? -1 : tier > 0 ? grain(0.4)(x, y, z) : 0) });
   const h = m.mat({ ramp: R(P.handle), k: 4 }), top = m.mat({ ramp: R(P.dark), k: 3 });
   m.box(1, 8, 0, w - 1, d - 1, 58, b);
   m.box(0, 7, 56, w, d, 60, top);
-  for (let i = 0; i < n; i++) { const cx = (i + 0.5) * w / n; m.box(cx + (i % 2 ? -5 : 3), d - 1, 26, cx + (i % 2 ? -3 : 5), d, 36, h); }
+  if (tier > 0) {   // (a plinth, each door's two panels sunk in it, a coping round the top)
+    m.box(1, 8, 0, w - 1, d, 4, top);
+    const sunk = m.mat({ ramp: R(P.wood), k: 2, shade: grain(0.4) });
+    for (let i = 0; i < n; i++) for (const [z0, z1] of [[8, 24], [38, 52]]) m.box(i * dw + 6, d - 2, z0, (i + 1) * dw - 5, d - 1, z1, sunk);
+    m.box(4, 11, 60, w - 4, d - 4, 61, m.mat({ ramp: R(P.wood), k: 3, shade: grain(0.6) }));
+    if (tier >= 3) m.box(0, d - 1, 54, w, d, 56, m.mat({ ramp: R(P.accent), k: 3 }));
+  }
+  for (let i = 0; i < n; i++) { const cx = Math.round((i + (i % 2 ? 0.18 : 0.8)) * dw); m.box(cx, d - 1, 27, cx + 2, d, 36, h); }
   if (tier === 0) m.box(1, 8, 0, w - 1, d - 1, 3, top);
   return m;
 }
@@ -70,19 +77,22 @@ export function safe(w = 32, d = 32, tier = 1) {
 // the wall cupboards over it (a mansion's in white, a house's in wood, an apartment's green, a trailer's worn cream)
 export function counter(w = 96, d = 32, tier = 1) {
   const P = L4(tier), m = new Vox(w, d, 66), n = Math.max(1, Math.round(w / 32));
-  const cab = m.mat({ ramp: R(P.cab), k: 3, shade: (x, y, z) => (y > d - 2 && (Math.round(x) % 16 === 0 || Math.abs(z - 20) < 0.5) ? -1.1 : 0) });
+  // (12-30: door seams, sunk panels, handles, a hood over the hob and a plinth, each two px wide - they were one, and fell between the game's pixels)
+  const cab = m.mat({ ramp: R(P.cab), k: 3, shade: (x, y, z) => { if (y < d - 2) return 0; const q = x % 16; return q < 2 || (z >= 20 && z < 22) ? (tier % 3 ? -2 : -1.3) : q >= 5 && q < 13 && z > 6 && z < 17 ? 1 : 0; } });
   const top = m.mat({ ramp: R(P.top), k: 4, shade: tier >= 3 ? (x, y) => (hash(Math.round(x / 2), Math.round(y / 2), 8) > 0.88 ? -0.8 : 0) : null });
   const ring = m.mat({ ramp: R('#2a2a30'), k: 2 }), hot = m.mat({ ramp: R('#e85a30', 5, 3), k: 3, emi: [255, 110, 50, 70] });
-  const oven = m.mat({ ramp: R('#2a2c34'), k: 2, flag: F_GLASS }), chrome = m.mat({ ramp: R('#c8ccd2'), k: 4 }), sinkM = m.mat({ ramp: R('#9aa4ac'), k: 2 });
-  const up = m.mat({ ramp: R(P.cab), k: 3, shade: (x, y) => (y > 9 && Math.round(x) % 16 === 0 ? -1.1 : 0) }), hd = m.mat({ ramp: R(P.handle), k: 4 });
+  const cab2 = m.mat({ ramp: R(tier === 0 ? '#d8d2c0' : '#b4bac2'), k: 3 }), oven = m.mat({ ramp: R('#2a2c34'), k: 2, flag: F_GLASS }), chrome = m.mat({ ramp: R('#c8ccd2'), k: 4 }), sinkM = m.mat({ ramp: R('#9aa4ac'), k: 2 });
+  const up = m.mat({ ramp: R(P.cab), k: 3, shade: (x, y, z) => { if (y < 9) return 0; const q = x % 16; return q < 2 ? (tier % 3 ? -2 : -1.3) : q >= 5 && q < 13 && z > 47 && z < 61 ? 1 : 0; } }), hd = m.mat({ ramp: R(P.handle), k: 4 });
   m.box(0, 6, 0, w, d, 26, cab); m.box(0, 4, 26, w, d, 29, top);
-  m.box(0, 0, 40, w, 10, 64, up);
-  for (let x = 6; x < w; x += 16) m.box(x, 10, 42, x + 2, 11, 46, hd);
+  m.box(0, d - 1, 0, w, d, 4, ring); m.box(32, 0, 40, w, 10, 64, up);
+  for (let x = 32; x < w; x += 16) { m.box(x + 12, 10, 42, x + 14, 11, 47, hd); if (x > 32 + 30 || w <= 64) m.box(x + 12, d - 1, 11, x + 14, d, 16, hd); }
+  { const hood = m.mat({ ramp: R(tier === 0 ? '#b0a890' : '#aab2ba'), k: 3 }); m.box(3, 0, 40, 29, 12, 44, hood); m.box(3, 11, 41, 29, 12, 43, ring); m.box(8, 0, 44, 24, 8, 64, hood); m.box(8, 7, 44, 10, 8, 64, chrome); }
+  if (tier >= 2) m.box(34, 9, 39, w - 2, 10, 40, m.mat({ ramp: R('#fff0c8', 5, 3), k: 4, emi: [255, 220, 150, 70] }));   // (a light under the cupboards)
   for (let i = 0; i < n; i++) {
     const x0 = i * 32;
     if (i === 0) {   // the hob over the oven
       for (const [dx, dy] of [[8, 11], [22, 11], [8, 22], [22, 22]]) m.cyl('z', x0 + dx, dy, 0, 4, 29, 30, ring, 2, tier >= 2 && dx === 8 && dy === 22 ? hot : ring);
-      m.box(x0 + 4, d - 1, 6, x0 + 28, d, 20, oven); m.box(x0 + 6, d - 1, 21, x0 + 26, d, 22, chrome);
+      m.box(x0 + 2, d - 1, 4, x0 + 30, d, 26, cab2); m.box(x0 + 6, d - 1, 7, x0 + 26, d, 17, oven); m.box(x0 + 6, d - 1, 18, x0 + 26, d, 20, chrome); for (let k = 0; k < 4; k++) m.box(x0 + 6 + k * 6, d - 1, 22, x0 + 8 + k * 6, d, 24, ring);
     } else if (i === 1) {   // the sink and its tap
       m.box(x0 + 6, 9, 24, x0 + 26, 25, 29, sinkM); m.box(x0 + 8, 11, 25, x0 + 24, 23, 29, 0);
       m.box(x0 + 15, 5, 29, x0 + 17, 8, 36, chrome); m.box(x0 + 15, 7, 34, x0 + 17, 13, 36, chrome);
@@ -97,12 +107,23 @@ export function counter(w = 96, d = 32, tier = 1) {
 }
 // the fridge: tall, two doors, handles; magnets on a cheap one, brushed steel on a mansion's
 export function fridge(w = 32, d = 32, tier = 1) {
-  const P = L4(tier), m = new Vox(w, d, 64);
-  const b = m.mat({ ramp: R(P.fridge), k: 3, shade: (x, y, z) => (Math.abs(z - 42) < 0.6 ? -1.4 : tier >= 3 && Math.round(z) % 3 === 0 ? 0.2 : 0) });
-  const h = m.mat({ ramp: R('#b8bcc2'), k: 4 });
-  m.box(4, 6, 0, w - 4, d - 2, 62, b);
-  m.box(w - 9, d - 2, 46, w - 7, d - 1, 58, h); m.box(w - 9, d - 2, 24, w - 7, d - 1, 38, h);
-  if (tier <= 1) for (let k = 0; k < 4; k++) { const mg = m.mat({ ramp: R(['#e04040', '#40a0e0', '#e8c040', '#50c060'][k]), k: 3 }); m.box(7 + k * 4, d - 2, 50 - (k % 2) * 6, 9 + k * 4, d - 1, 52 - (k % 2) * 6, mg); }
+  const P = L4(tier), m = new Vox(w, d, 66), fr = d - 2;
+  const b = m.mat({ ramp: R(P.fridge), k: 3 }), gap = m.mat({ ramp: R('#3a3e46'), k: 2 }), h = m.mat({ ramp: R(tier >= 2 ? '#7a828c' : '#b8bcc2'), k: tier >= 2 ? 2 : 4 }), foot = m.mat({ ramp: R('#2a2c32'), k: 2 });
+  m.box(4, 6, 0, w - 4, fr - 1, 4, foot); m.box(4, 6, 4, w - 4, fr, 62, b);
+  if (tier >= 2) {   // two tall doors over a drawer, water and ice in the left one
+    m.box(4, fr - 1, 22, w - 4, fr, 24, gap); m.box(w / 2 - 1, fr - 1, 24, w / 2 + 1, fr, 62, gap);
+    for (const x of [w / 2 - 4, w / 2 + 2]) m.box(x, fr, 32, x + 2, fr + 1, 52, h);
+    m.box(8, fr, 16, w - 8, fr + 1, 18, h);
+    m.box(6, fr - 1, 38, 11, fr, 50, gap); m.box(6, fr - 1, 46, 11, fr, 49, m.mat({ ramp: R('#6ad0e8'), k: 3, emi: [90, 200, 240, 60] }));
+  } else {   // a freezer over it, the handles by the gap; the door's magnets, a list and a child's drawing under them
+    m.box(4, fr - 1, 42, w - 4, fr, 44, gap);
+    m.box(w - 10, fr, 46, w - 8, fr + 1, 56, h); m.box(w - 10, fr, 26, w - 8, fr + 1, 40, h);
+    m.box(7, fr, 26, 13, fr + 1, 37, m.mat({ ramp: R('#f6f2e2'), k: 4, shade: (x, y, z) => (Math.floor(z / 2) % 2 ? 0 : -0.5) })); m.box(14, fr, 28, 19, fr + 1, 35, m.mat({ ramp: R('#8ac8e8'), k: 3, shade: (x, y, z) => (z < 31 ? 0 : 0.8) }));
+    for (const [x, z, c] of [[8, 37, '#e04040'], [15, 35, '#e8c040'], [8, 50, '#40a0e0'], [13, 53, '#50c060']]) m.box(x, fr, z, x + 2, fr + 1, z + 2, m.mat({ ramp: R(c), k: 3 }));
+    if (tier === 0) m.box(4, fr, 4, 9, fr + 1, 10, m.mat({ ramp: R('#a87048'), k: 3 }));   // (the rust at its foot)
+  }
+  m.box(7, 9, 62, w - 7, 13, 64, foot);   // (the coil behind)
+  if (tier <= 1) { m.box(8, 16, 62, 18, 24, 66, m.mat({ ramp: R('#b8894e'), k: 3 })); }   // (a cereal box laid on top)
   return m;
 }
 // the dining table: chairs along both long sides, something on the table by the tier
@@ -144,12 +165,16 @@ export function couch(w = 64, d = 32, tier = 1) {
   if (tier === 0) { const th = m.mat({ ramp: R('#8a7a5a'), k: 3 }); m.box(w * 0.55, 6, 11, w - 6, d - 3, 13, th); }
   return m;
 }
+// a screen: off, dark glass with the window's gleam across it; on, a picture (sky, hills, somebody in front of them)
+const screenMat = (m, on, glow, w) => m.mat({ ramp: R(on ? '#4a8ac8' : '#2a4a6a'), k: 2, emi: [120, 170, 255, 40 + on * glow], flag: F_NOCAST,
+  shade: (x, y, z) => { if (!on) { const g = (x + z * 0.8) % 26; return g < 4 ? 1.6 : g < 8 && g >= 6 ? 0.9 : 0; } const u = x / w, hill = 25 + Math.sin(u * 9) * 3; return Math.hypot(u - 0.6, (z - 29) / w) < 0.09 ? 2.4 : z < hill ? -1 : 1; } });
 export function armchair(w = 32, d = 32, tier = 1) { return couch(w, d, tier); }
 // the TV: on a low unit, its screen toward the room (a box set in a trailer or an apartment, a flat screen in a house)
 export function tv(w = 32, d = 32, tier = 1, on = 0) {
   const P = L4(tier), m = new Vox(w, d, 40);
-  const unit = m.mat({ ramp: R(P.dark), k: 3 }), blk = m.mat({ ramp: R('#1e1e24'), k: 2 }), scr = m.mat({ ramp: R('#2a4a6a'), k: 2, emi: [120, 170, 255, 40 + on * 120], flag: F_NOCAST });
-  m.box(1, 8, 0, w - 1, d - 2, 12, unit); m.box(3, d - 2, 3, w - 3, d - 1, 9, blk);
+  const unit = m.mat({ ramp: R(P.dark), k: 3 }), blk = m.mat({ ramp: R('#1e1e24'), k: 2 }), scr = screenMat(m, on, 120, w);
+  m.box(1, 8, 0, w - 1, d - 2, 12, unit); m.box(3, d - 3, 3, w - 3, d - 2, 10, blk);
+  { const silver = m.mat({ ramp: R('#8a929c'), k: 3 }), led = m.mat({ ramp: R('#50e080'), k: 3, emi: [90, 240, 140, 80] }); m.box(6, d - 3, 4, 18, d - 2, 8, silver); m.box(15, d - 2, 5, 17, d - 1, 7, led); if (w > 40) { m.box(w - 20, d - 3, 3, w - 6, d - 2, 10, unit); m.box(w - 14, d - 2, 6, w - 11, d - 1, 8, silver); } }   // (a player under it, a drawer)
   if (tier <= 1) { const cr = m.mat({ ramp: R(tier ? '#4a4a50' : '#6a5a48'), k: 3 }); m.box(6, 10, 12, w - 6, d - 6, 30, cr); m.box(8, d - 6, 14, w - 8, d - 5, 28, scr); }
   else { m.box(2, 14, 12, w - 2, 18, 34, blk); m.box(3, 18, 14, w - 3, 19, 33, scr); m.box(w / 2 - 3, 12, 12, w / 2 + 3, 16, 14, blk); }
   return m;
@@ -192,11 +217,12 @@ export function hallTable(w = 32, d = 32, tier = 1, on = 0) {
 // the garage's key board: a red tool chest with the keys on hooks on the board over it
 export function keyBoard(w = 32, d = 32, tier = 1) {
   const m = new Vox(w, d, 62);
-  const red = m.mat({ ramp: R('#b8342e'), k: 3, shade: (x, y, z) => (y > d - 3 && Math.round(z) % 7 === 0 ? -1.2 : 0) }), pb = m.mat({ ramp: R('#a88a5a'), k: 3, shade: (x, y, z) => (Math.round(x) % 4 === 0 && Math.round(z) % 4 === 0 ? -1 : 0) });
+  const red = m.mat({ ramp: R('#b8342e'), k: 3, shade: (x, y, z) => (y > d - 3 && z % 8 < 2 ? -1.4 : 0) }), pb = m.mat({ ramp: R('#a88a5a'), k: 3, shade: (x, y, z) => (Math.floor(x / 2) % 3 === 0 && Math.floor(z / 2) % 3 === 0 ? -1 : 0) }), pull = m.mat({ ramp: R('#c8ccd2'), k: 4 }), blk = m.mat({ ramp: R('#22242a'), k: 2 });
   const key = m.mat({ ramp: R('#d8dce0'), k: 4 }), tags = ['#e8c040', '#40a0e0', '#e05050', '#50c060'].map((c) => m.mat({ ramp: R(c), k: 3 }));
-  m.box(4, 12, 0, w - 4, d - 2, 30, red);
+  m.box(4, 12, 3, w - 4, d - 2, 30, red); for (let z = 4; z < 28; z += 8) m.box(8, d - 2, z, w - 8, d - 1, z + 2, pull);   // (drawers with their pulls, castors, tools left on its mat)
+  for (const x of [5, w - 9]) m.box(x, d - 6, 0, x + 4, d - 2, 3, blk); m.box(6, 14, 30, w - 6, d - 4, 31, blk); m.box(9, 17, 31, 19, 19, 33, pull); m.box(12, 22, 31, 22, 24, 33, m.mat({ ramp: R('#e8b030'), k: 3 }));
   m.box(2, 0, 34, w - 2, 3, 60, pb);
-  for (let k = 0; k < 4; k++) { const x = 6 + k * 6; m.box(x, 3, 50, x + 1, 5, 53, key); m.box(x, 3, 44, x + 2, 5, 50, key); m.box(x, 3, 41, x + 2, 4, 44, tags[k]); }
+  for (let k = 0; k < 4; k++) { const x = 6 + k * 6; m.box(x, 3, 50, x + 2, 5, 53, key); m.box(x, 3, 44, x + 2, 5, 50, key); m.box(x, 3, 41, x + 2, 4, 44, tags[k]); }
   void tier;
   return m;
 }
@@ -206,21 +232,23 @@ export function keyBoard(w = 32, d = 32, tier = 1) {
 // one side in a good one. Nothing across its front - the side the camera looks in from - so whoever is showering is seen
 // (the owner, 12-02: "make sure the showers don't have shower walls blocking the view inside the shower"; the curtain
 // half across the front and the good one's glass door hid them)
-export function shower(w = 64, d = 32, tier = 1) {
-  const P = L4(tier), m = new Vox(w, d, 64);
-  const tray = m.mat({ ramp: R('#eef0f2'), k: 4 }), tile = m.mat({ ramp: R(tier >= 2 ? '#d8e4ea' : '#c8ccc4'), k: 3, shade: (x, y, z) => (Math.round(x) % 6 === 0 || Math.round(z) % 6 === 0 ? -0.7 : 0) });
+export function shower(w = 64, d = 32, tier = 1, seed = 0, look = 0, face = 's') {
+  const P = L4(tier), m = new Vox(w, d, 64), low = face === 'n';   // (its back to you: a wall to the knee and glass over it, or all you see of it is a slab)
+  const tray = m.mat({ ramp: R('#eef0f2'), k: 4, shade: (x, y) => (Math.floor(x / 2) % 3 === 0 && Math.floor(y / 2) % 3 === 0 ? -0.6 : 0) }), tile = m.mat({ ramp: R(tier >= 2 ? '#a8ccd8' : '#b8c4bc'), k: 3, shade: (x, y, z) => (x % 8 < 2 || z % 8 < 2 ? 0.9 : hash(Math.floor(x / 8), Math.floor(z / 8), 5) > 0.7 ? -0.5 : 0) });
   const chrome = m.mat({ ramp: R('#c8ccd2'), k: 4 }), drain = m.mat({ ramp: R('#6a727a'), k: 2 });
-  m.box(1, 1, 0, w - 1, d - 1, 3, tray); m.box(1, 1, 3, w - 1, 4, 60, tile);
+  m.box(1, 1, 0, w - 1, d - 1, 3, tray); m.box(1, 1, 3, w - 1, 4, low ? 22 : 60, tile);
+  m.box(1, 1, low ? 22 : 60, w - 1, 4, low ? 24 : 62, tray);
+  if (!low) { const niche = m.mat({ ramp: R('#4a6a78'), k: 2 }), bt = ['#e8c040', '#50b070', '#d86080'].map((c) => m.mat({ ramp: R(c), k: 3 })); m.box(5, 3, 26, 17, 4, 36, niche); bt.forEach((q, i) => m.box(6 + i * 4, 3, 26, 8 + i * 4, 5, 32 - (i % 2) * 2, q)); m.box(w / 2 - 1, 4, 24, w / 2 + 1, 5, 50, chrome); m.box(w / 2 - 4, 4, 22, w / 2 + 4, 6, 25, chrome); }
   m.box(w / 2 - 1, 4, 50, w / 2 + 1, 10, 52, chrome); m.box(w / 2 - 3, 8, 47, w / 2 + 3, 12, 50, chrome);
   m.box(w / 2 - 1, d / 2 - 1, 2, w / 2 + 1, d / 2 + 1, 3, drain);
   if (tier <= 1) {   // (the rail across the top; the curtain bunched at the left end, its folds)
-    const cur = m.mat({ ramp: R(tier ? '#6aa0c8' : '#c8c8b0'), k: 3, shade: (x) => (Math.round(x) % 2 === 0 ? -0.8 : 0) });
-    m.box(1, d - 3, 58, w - 1, d - 2, 59, chrome); m.box(1, d - 6, 10, 6, d - 2, 58, cur);
+    const cur = m.mat({ ramp: R(tier ? '#6aa0c8' : '#c8c8b0'), k: 3, shade: (x) => (Math.floor(x / 2) % 2 === 0 ? -0.8 : 0) });
+    m.box(1, d - 3, 57, w - 1, d - 1, 59, chrome); m.box(1, d - 6, 8, Math.min(13, w * 0.3), d - 2, 57, cur);
   } else {   // (a glass panel down the right side, front to back, its chrome edge; the front open)
     const gl = m.mat({ ramp: R('#cfe6ee', 5, 3), k: 3, flag: F_GLASS | F_NOCAST });
     m.box(w - 3, 4, 3, w - 2, d - 1, 56, gl); m.box(w - 3, d - 2, 3, w - 1, d - 1, 58, chrome); m.box(w - 3, 4, 56, w - 1, d - 1, 58, chrome);
   }
-  void P;
+  void P; void seed; void look;
   return m;
 }
 export function toilet(w = 32, d = 32) {
@@ -266,7 +294,7 @@ export function lamp(w = 32, d = 32, tier = 1, on = 0) {
 // a TV on the wall: the flat screen hung on its bracket over nothing (you walk under it); a little shelf with a box under it
 export function walltv(w = 32, d = 32, tier = 1, on = 0) {
   const m = new Vox(w, d, 46);
-  const blk = m.mat({ ramp: R('#18181e'), k: 2 }), scr = m.mat({ ramp: R('#2a4a6a'), k: 2, emi: [120, 170, 255, 40 + on * 130], flag: F_NOCAST }), sh = m.mat({ ramp: R(L4(tier).dark), k: 3 });
+  const blk = m.mat({ ramp: R('#18181e'), k: 2 }), scr = screenMat(m, on, 130, w), sh = m.mat({ ramp: R(L4(tier).dark), k: 3 });
   m.box(1, 0, 22, w - 1, 3, 42, blk); m.box(2, 3, 23, w - 2, 4, 41, scr);
   m.box(4, 0, 12, w - 4, 6, 14, sh); m.box(9, 1, 14, w - 9, 5, 17, blk);
   return m;
@@ -730,13 +758,18 @@ export function homeBar(w = 64, d = 32, tier = 1) {
 }
 // an exercise bike: its frame, the flywheel at the front, the saddle and the handlebars, a little screen
 export function exBike(w = 32, d = 32, tier = 1) {
-  const m = new Vox(w, d, 40);
-  const fr = m.mat({ ramp: R(tier >= 2 ? '#2a2a30' : '#5a6a7a'), k: 3 }), fly = m.mat({ ramp: MAT.chrome, k: 4 }), sad = m.mat({ ramp: R('#1a1a1e'), k: 3 }), scr = m.mat({ ramp: R('#3ad0e8'), k: 3, emi: [90, 220, 255, 90] }), red = m.mat({ ramp: R('#c83a2a'), k: 3 });
-  m.box(10, 4, 0, w - 10, 28, 3, fr);
-  m.cyl('x', 0, 9, 12, 8, w / 2 - 2, w / 2 + 2, fly);
-  m.box(w / 2 - 1.5, 9, 3, w / 2 + 1.5, 24, 6, fr);
-  m.box(w / 2 - 1.5, 22, 3, w / 2 + 1.5, 25, 26, fr); m.box(w / 2 - 4, 20, 26, w / 2 + 4, 28, 29, sad);
-  m.box(w / 2 - 1.5, 7, 6, w / 2 + 1.5, 10, 32, fr); m.box(w / 2 - 7, 6, 32, w / 2 + 7, 9, 34, red); m.box(w / 2 - 3, 9, 30, w / 2 + 3, 10, 35, scr);
+  // (12-30: seen from behind the saddle it was a post on a plate. A frame of its own: a wheel in a guard at the front, the pedals either side, bars that curve back, a saddle with its nose)
+  const m = new Vox(w, d, 44), c = w / 2;
+  const fr = m.mat({ ramp: R(tier >= 2 ? '#3a3c46' : '#5a6a7a'), k: 3 }), fly = m.mat({ ramp: MAT.chrome, k: 3 }), blk = m.mat({ ramp: R('#1c1c22'), k: 3 }), scr = m.mat({ ramp: R('#3ad0e8'), k: 3, emi: [90, 220, 255, 90] }), red = m.mat({ ramp: R('#d04030'), k: 3 }), mat = m.mat({ ramp: R('#2c2e36'), k: 2 });
+  m.box(c - 12, 1, 0, c + 12, d - 1, 1, mat);
+  m.box(c - 9, 4, 1, c + 9, 7, 4, fr); m.box(c - 9, d - 6, 1, c + 9, d - 3, 4, fr); m.box(c - 2, 6, 1, c + 2, d - 5, 4, fr);
+  m.cyl('x', 0, 9, 13, 9, c - 3, c + 3, red); m.cyl('x', 0, 9, 13, 6, c - 4, c + 4, fly); m.cyl('x', 0, 9, 13, 2, c - 5, c + 5, blk);
+  m.box(c - 2, 15, 8, c + 2, 19, 12, fr); m.box(c - 7, 16, 9, c + 7, 18, 11, fly); m.box(c - 10, 15, 6, c - 5, 20, 8, blk); m.box(c + 5, 15, 13, c + 10, 20, 15, blk);
+  m.box(c - 1, 22, 4, c + 1, 24, 25, fly); m.box(c - 2, 22, 4, c + 2, 25, 16, fr);
+  m.box(c - 5, 22, 25, c + 5, d - 3, 28, blk); m.box(c - 2, 17, 25, c + 2, 23, 28, blk);
+  m.box(c - 2, 8, 18, c + 2, 11, 33, fr);
+  m.box(c - 11, 8, 32, c + 11, 11, 35, fr); for (const x of [c - 11, c + 9]) m.box(x, 11, 32, x + 2, 18, 35, blk);
+  m.box(c - 5, 7, 34, c + 5, 10, 42, blk); m.box(c - 4, 10, 36, c + 4, 11, 41, scr);
   return m;
 }
 // the storeroom's shelves: a steel rack, three shelves of boxes, blocks of stone and scrap

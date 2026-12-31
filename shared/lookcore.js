@@ -65,7 +65,7 @@ export const BASES = [['m', 'Men'], ['f', 'Women']];
 export const BUILDS = [
   { name: 'Slim', h: 0.98, w: 0.8, limb: 0.78 }, { name: 'Average', h: 1, w: 1, limb: 1 }, { name: 'Athletic', h: 1, w: 1.1, limb: 1.16, muscle: 1 },
   { name: 'Curvy', h: 0.99, w: 1.16, limb: 1.16, belly: 0.6 }, { name: 'Big', h: 1, w: 1.3, limb: 1.3, belly: 1.5, muscle: 0.3 },
-  { name: 'Bodybuilder', h: 1.02, w: 1.2, limb: 1.36, muscle: 1.5, pp: 1, b: 'm' },   // (the concepts' C1; pp: the creator offers it with the polish pass on, random looks never pick it; b: men only for now - on a woman the underwear's cut fails the body check)
+  { name: 'Bodybuilder', h: 1.02, w: 1.2, limb: 1.36, muscle: 1.5, pp: 1, b: 'm' },   // (pp: the creator offers it with the polish pass on, random looks never pick it; b: men only - on a woman the underwear's cut fails the body check)
 ];
 export const HEIGHTS = [0.88, 0.94, 1, 1.06, 1.12];
 export const HEIGHT_NAMES = ['Short', 'Below average', 'Average', 'Tall', 'Very tall'];
@@ -101,7 +101,7 @@ export const FACIAL_RETIRED = ['chinstrap', 'soul', 'vandyke'];
 export const MAKEUP = ['None', 'Natural', 'Lipstick', 'Smoky eyes', 'Blush', 'Glam', 'Goth', 'Face paint', 'Eyeshadow'];   // (append-only: a look's code holds the place)
 export const TATTOO_AREAS = [['arms', 'Arms'], ['legs', 'Legs'], ['neck', 'Neck'], ['chest', 'Chest & back'], ['face', 'Face']];
 export const PIERCINGS = [['ears', 'Ears'], ['nose', 'Nose'], ['brow', 'Brow'], ['lip', 'Lip']];
-export const SCARS = ['None', 'Cheek', 'Across the eye', 'Lip', 'Chin', 'Brow', 'Plaster', 'Black eye'];   // (append-only; the last two are the polish pass's: a plaster on the cheek, a black eye)
+export const SCARS = ['None', 'Cheek', 'Across the eye', 'Lip', 'Chin', 'Brow', 'Plaster', 'Black eye'];   // (append-only; the last two are the polish pass's)
 
 // ---- the catalogue -------------------------------------------------------------------------------------------------
 // [slot, name, bases, style tags, price, store, draw, main colour, trim colour]
@@ -468,7 +468,7 @@ add('hat', 'Headphones', 'mf', 'streetwear casual skater athletic', 60, 'clothin
 add('hat', 'Towel wrap', 'mf', 'lounge beach', 10, 'clothing', { k: 'turban' }, 'white');
 add('hat', 'Boonie hat', 'mf', 'outdoors disguise', 30, 'costume', { k: 'bucket', p: 3 }, 'olive', 'khaki');
 add('hat', 'Camo cap', 'mf', 'outdoors disguise street', 25, 'costume', { k: 'cap', p: 3 }, 'olive', 'khaki');
-add('glasses', 'Bear mask', 'mf', 'disguise festival', 25, 'costume', { k: 'pig', animal: 'bear', nostreet: 1 }, 'brown');   // (the owner, 11-20: bear and panda masks need their ears and markings - people.js maskPrims)
+add('glasses', 'Bear mask', 'mf', 'disguise festival', 25, 'costume', { k: 'pig', animal: 'bear', nostreet: 1 }, 'brown');   // (ears, markings: people.js maskPrims)
 add('glasses', 'Panda mask', 'mf', 'disguise festival', 25, 'costume', { k: 'pig', animal: 'panda', nostreet: 1 }, 'white', 'black');
 add('bag', 'Walking cane', 'mf', 'retro formal smart', 40, 'boutique', { carry: 'cane' }, 'brown');
 // pass 5 (docs/characters/CHECKLIST.md): concept pieces that are a pattern or a colour of a piece we draw
@@ -493,7 +493,7 @@ add('under', 'Striped bra and panties', 'f', 'lounge casual', 16, 'clothing', { 
 // a yoga mat on the back; boxing gloves.
 add('jewel', 'Necktie', 'mf', 'business smart formal preppy', 22, 'boutique', { tie: 1, pp: 1 }, 'red');
 add('jewel', 'Suspenders', 'mf', 'retro smart punk business', 18, 'boutique', { braces: 1, pp: 1 }, 'red');
-add('jewel', 'Towel round the neck', 'mf', 'athletic beach lounge', 8, 'sports', { ntowel: 1, pp: 1 }, 'sky', 'white');   // (sky by default: a white towel on a white top is not seen)
+add('jewel', 'Towel round the neck', 'mf', 'athletic beach lounge', 8, 'sports', { ntowel: 1, pp: 1 }, 'sky', 'white');   // (sky: white on white is not seen)
 add('jewel', 'Sweater over the shoulders', 'mf', 'preppy smart casual', 40, 'clothing', { shsweater: 1, pp: 1 }, 'navy');
 add('jewel', 'Boxing gloves', 'mf', 'athletic', 45, 'sports', { boxing: 1, pp: 1 }, 'red', 'white');
 add('glasses', 'Sleep mask', 'mf', 'lounge', 8, 'clothing', { k: 'sleep', pp: 1, nostreet: 1 }, 'lavender');
@@ -569,7 +569,7 @@ add('jacket', "Captain's oilskin", 'mf', 'outdoors winter', 0, 'gift', { k: 'jac
 add('jacket', 'Racing leathers', 'mf', 'street streetwear', 0, 'gift', { k: 'leather', gift: 1 }, 'red');
 add('jacket', "Aviator's jacket", 'mf', 'retro outdoors', 0, 'gift', { k: 'jacket', bomber: 1, gift: 1 }, 'brown', 'cream');
 add('jacket', "Lifesaver's dress jacket", 'mf', 'formal smart', 0, 'gift', { k: 'blazer', gift: 1 }, 'white');
-add('jacket', 'Harvest overalls', 'mf', 'work western outdoors', 0, 'gift', { k: 'overalls', gift: 1 }, 'rust', 'gold');   // (rust: forest, brown and burgundy each leave a stray pixel in the whole-wardrobe check - test/bodyshape.test.js)
+add('jacket', 'Harvest overalls', 'mf', 'work western outdoors', 0, 'gift', { k: 'overalls', gift: 1 }, 'rust', 'gold');   // (rust: others leave a stray pixel - test/bodyshape.test.js)
 add('jacket', "Prospector's coat", 'mf', 'outdoors retro western', 0, 'gift', { k: 'coat', gift: 1 }, 'chocolate');
 add('jacket', 'Podium jacket', 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'royal blue', 'silver');
 add('jacket', "Burglar's jacket", 'mf', 'streetwear street', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'black', 'black');
@@ -607,6 +607,11 @@ add('hat', "The old detective's hat", 'mf', 'retro smart', 0, 'gift', { k: 'fedo
 add('jacket', 'Expedition coat', 'mf', 'outdoors retro', 0, 'gift', { k: 'coat', gift: 1 }, 'olive');
 add('jacket', "Champion's jacket", 'mf', 'streetwear', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, zipped: 1, gift: 1 }, 'red', 'gold');
 add('jacket', 'Sequined jacket', 'mf', 'nightclub', 0, 'gift', { k: 'jacket', bomber: 1, shine: 1, gift: 1 }, 'gold', 'black');
+add('hat', "Amos's lucky hat", 'mf', 'outdoors casual', 0, 'gift', { k: 'bucket', gift: 1 }, 'olive', 'tan');   // (strangers.js)
+add('hat', "The marshal's hat", 'mf', 'western retro', 0, 'gift', { k: 'cowboy', gift: 1 }, 'gray', 'silver');
+add('jacket', "Birdie's windbreaker", 'mf', 'athletic streetwear', 0, 'gift', { k: 'jacket', zipped: 1, gift: 1 }, 'orange', 'white');
+add('hat', "Margot's beret", 'mf', 'hifashion retro', 0, 'gift', { k: 'beret', gift: 1 }, 'burgundy');
+add('jewel', "The Colonel's watch", 'mf', 'retro smart', 0, 'gift', { watch: 1, gift: 1 }, 'silver');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);
@@ -655,7 +660,7 @@ export function validLook(L) {
   for (const s of SLOTS) {
     const it = o[s];
     if (!it || typeof it !== 'object') continue;
-    const P = Number.isInteger(Number(it.id)) && it.id > 0 && it.id < PIECES.length ? PIECES[Number(it.id)] : null;   // (an id past the list's end is no piece - clamped, it was the last piece, whatever that was)
+    const P = Number.isInteger(Number(it.id)) && it.id > 0 && it.id < PIECES.length ? PIECES[Number(it.id)] : null;   // (an id past the list's end is no piece)
     if (!P || P.slot !== s) continue;   // (anyone can wear anything: a piece's bases only sort the lists)
     out.outfit[s] = { id: P.i, c: clampI(it.c, 0, CLOTH.length - 1, P.c), t: clampI(it.t, 0, CLOTH.length - 1, P.t), p: clampI(it.p, 0, PATTERNS.length - 1, 0) };
     if (it.z && canZip(P)) out.outfit[s].z = 1;
@@ -719,7 +724,7 @@ export function lookToApp(L, code = null) {
   const set = P('set'), top = P('top'), jk = P('jacket'), hat = P('hat'), bag = P('bag'), gl = P('glasses');
   const hs = HAIR_STYLES[L.hair.style] ? HAIR_STYLES[L.hair.style][2] : 'short';
   const h = fem ? (['long', 'wavy', 'curlylong', 'braids', 'dreads', 'halfup', 'boxbraids', 'bigcurls', 'shoulder'].includes(hs) ? 2 : ['bun', 'topknot', 'manbun', 'twinbuns', 'pony', 'pigtails', 'braid'].includes(hs) ? 5 : 2)
-    : hs === 'bald' ? 3 : hs === 'slick' || hs === 'sidepart' || hs === 'mohawk' ? 4 : ['spiky', 'quiff', 'curly', 'afro', 'dreads', 'long', 'wavy', 'curlylong', 'shoulder'].includes(hs) ? 1 : 0;   // (2 and 5 read as a woman's)
+    : hs === 'bald' ? 3 : hs === 'slick' || hs === 'sidepart' || hs === 'mohawk' ? 4 : ['spiky', 'quiff', 'curly', 'afro', 'dreads', 'long', 'wavy', 'curlylong', 'shoulder'].includes(hs) ? 1 : 0;   // (2, 5: a woman's)
   let t = 0;
   const tk = (set || top || {}).d?.k;
   if (set && set.d.k === 'suit') t = 1;

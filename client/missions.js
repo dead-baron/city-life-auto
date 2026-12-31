@@ -116,6 +116,19 @@ function storyPage(S) {
   h += '<div class="ms-track">' + S.steps.map((x, i) => `<div class="ms-node ${x.st}${i === S.steps.length - 1 ? ' fin' : ''}"><em>${x.st === 'done' ? '✓' : x.st === 'now' ? 'NOW' : i + 1}</em><b>${x.st === 'todo' ? '?' : esc(x.n)}</b>${x.for ? `<small>for ${esc(x.for)}</small>` : ''}</div>`).join('') + '</div>';
   return h + `<p class="ph-hint">${esc(S.line)}</p>` + (S.told ? `<p class="ph-hint">Told: ${esc(S.told.n)}. ${esc(S.told.end)}.</p>` : '');
 }
+// the strangers (server strangers.js panel): the ones not met - who, and where to look - and where you stand with the rest
+const LAB = { new: 'NOT MET', on: 'ON NOW', wait: 'WAITING FOR YOU', done: 'TOLD' };
+function peoplePage(L) {
+  const order = { on: 0, wait: 1, new: 2, done: 3 };
+  let h = '<button class="ph-row" data-back="1">← All missions</button><h3>Strangers</h3><p class="ph-hint">Walk up to one and talk. Nothing runs out: leave it and come back.</p>';
+  for (const q of [...L].sort((a, b) => order[a.st] - order[b.st])) {
+    h += `<div class="ms-card${q.st === 'done' || q.st === 'new' ? ' wait' : ''}"><em>${LAB[q.st]}${q.i ? ` · ${q.i} OF ${q.of}` : ''}</em><b>${esc(q.n)}</b><small>${esc(q.what)}</small>`
+      + (q.say ? `<span class="ms-do">"${esc(q.say)}"</span>` : '') + (q.sub ? `<small>${esc(q.sub)}</small>` : '') + (q.end ? `<small>${esc(q.end)}</small>` : '') + (q.cash ? chips([usd(q.cash)]) : '')
+      + (q.st === 'wait' ? `<button class="ms-go" data-who="${esc(q.id)}">Go on</button>` : q.st === 'on' ? '<div class="ms-more"><button data-who="" class="q">Put it down for now</button></div>' : '')
+      + (q.x !== undefined && (q.st === 'new' || q.st === 'done') ? `<button class="${q.st === 'new' ? 'ms-go' : 'ph-row'}" data-way="${q.x},${q.y},${esc(q.at)}">Show me where</button>` : '') + '</div>';
+  }
+  return h;
+}
 // one tile: its jobs, each a NOW card and its track - the one you are on first, then the one whose setup you are on (12-29, two
 // players on a page: Secure Haul taken, and The Run's three ways still on top)
 const first = (j) => (j.run ? 2 : j.su ? 1 : 0);
@@ -129,7 +142,7 @@ export function render(el, D, ctx) {
   const t = openT && D.tiles.find((x) => x.id === openT), lk = (D.jobs.find((j) => first(j)) || {}).k || '';
   if (lk && lk !== liveK) el.scrollTop = 0;   // (just taken: it is at the top)
   liveK = lk;
-  const html = `<div class="ms-root">${D.err ? `<p class="ph-hint ms-err">${esc(D.err)}</p>` : ''}${t ? (t.id === 'story' && D.story ? storyPage(D.story) : tilePage(D, t)) : overview(D)}</div>`;
+  const html = `<div class="ms-root">${D.err ? `<p class="ph-hint ms-err">${esc(D.err)}</p>` : ''}${t ? (t.id === 'story' && D.story ? storyPage(D.story) : t.id === 'people' && D.people ? peoplePage(D.people) : tilePage(D, t)) : overview(D)}</div>`;
   // (the same page again - an answer to the look every few seconds below: nothing redrawn, the pad's place kept; only
   // its moving numbers differ: they are set where they stand)
   const still = (h) => h.replace(/<u data-t>[^<]*<\/u>/g, '<u data-t></u>').replace(/data-w style="width:\d+%"/g, 'data-w');
@@ -151,6 +164,8 @@ export function render(el, D, ctx) {
     for (const b of el.querySelectorAll('[data-app]')) b.onclick = () => { if (ctx.openApp) ctx.openApp(b.dataset.app); };
     for (const b of el.querySelectorAll('[data-join]')) b.onclick = () => go({ do: 'join', id: b.dataset.join });
     for (const b of el.querySelectorAll('[data-st]')) b.onclick = () => { go({ do: 'story', op: b.dataset.st }); el.scrollTop = 0; };
+    for (const b of el.querySelectorAll('[data-who]')) b.onclick = () => { go({ do: 'people', id: b.dataset.who, op: b.dataset.who ? 'on' : 'drop' }); el.scrollTop = 0; };
+    for (const b of el.querySelectorAll('[data-way]')) b.onclick = () => { const [x, y, ...n] = b.dataset.way.split(','); ctx.setWaypoint({ x: +x, y: +y, label: n.join(',') }); ctx.toast(`Waypoint: ${n.join(',')}`, 'info'); ctx.close(); };
     for (const b of el.querySelectorAll('[data-ap]')) b.onclick = () => go({ do: 'ap', k: b.dataset.k, ap: b.dataset.ap });
     for (const b of el.querySelectorAll('[data-do]')) b.onclick = () => {
       const j = last.D.jobs.find((x) => x.k === b.dataset.k), a = b.dataset.do;
