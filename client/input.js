@@ -90,6 +90,29 @@ export function detectDevice() {
   return input.device;
 }
 
+// A finger's tap on the city also comes as a mouse's - a move, a press, a click where it was, a moment later. Chrome says on
+// each that a touch made it; Safari and Firefox say nothing, so there it is the time: a mouse that speaks within TAP_MS of a
+// finger is the finger. (12-31, from the players' reports: "the interface switches to the desktop's on a tablet" - on an iPad
+// every tap on open ground, or on a button that closed under the finger, put the stick and the buttons away and threw a punch.)
+let touchedAt = -1e9;
+const TAP_MS = 1200;
+export const ofTouch = (e, now = performance.now()) => (e.sourceCapabilities ? !!e.sourceCapabilities.firesTouchEvents : now - touchedAt < TAP_MS);
+export const touched = (now = performance.now()) => { touchedAt = now; };
+export function canvasMouse(canvas) {
+  canvas.addEventListener('mousemove', (e) => {
+    const f = ofTouch(e);
+    mouse.x = e.clientX; mouse.y = e.clientY; input.activeAt = performance.now();
+    if (f) return;   // (where a finger was is known; it is no mouse moving)
+    mouse.movedAt = input.activeAt; setDevice('keyboard', 'mouse');
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    if (ofTouch(e)) return;
+    if (e.button === 0) { mouse.down = true; mouse.clicked = true; }
+    if (e.button === 2) mouse.rdown = true;
+    mouse.movedAt = performance.now();
+  });
+}
+
 export function initInput(canvas, hooks) {
   addEventListener('keydown', (e) => {
     input.activeAt = performance.now();   // (anything pressed, moved or touched: the HUD's calm by a campfire)
@@ -112,13 +135,7 @@ export function initInput(canvas, hooks) {
     hooks.onKeyUp?.(e.code);
   });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; mouse.rdown = false; });
-  canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.movedAt = input.activeAt = performance.now(); if (!e.sourceCapabilities || !e.sourceCapabilities.firesTouchEvents) setDevice('keyboard', 'mouse'); });
-  canvas.addEventListener('mousedown', (e) => {
-    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
-    if (e.button === 0) { mouse.down = true; mouse.clicked = true; }
-    if (e.button === 2) mouse.rdown = true;
-    mouse.movedAt = performance.now();
-  });
+  canvasMouse(canvas);
   addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; if (e.button === 2) mouse.rdown = false; });
   canvas.addEventListener('wheel', (e) => { mouse.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -128,7 +145,8 @@ export function initInput(canvas, hooks) {
 
 // ---- touch: floating left stick, the aim stick with its fire ring, the slot buttons (client/touchslots.js places them) ----
 function initTouch(hooks) {
-  addEventListener('touchstart', () => { input.activeAt = performance.now(); setDevice('touch'); }, { passive: true, capture: true });
+  addEventListener('touchstart', () => { input.activeAt = performance.now(); touched(input.activeAt); setDevice('touch'); }, { passive: true, capture: true });
+  for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => touched(), { passive: true, capture: true });   // (the mouse a tap comes as follows the finger's lifting)
   floatingStick(document.getElementById('zone-l'), document.getElementById('stick-l'), (x, y) => { touch.lx = x; touch.ly = y; });
   const buzz = (n) => { if (settings.vibrate && navigator.vibrate) navigator.vibrate(n); };
   const stickR = document.getElementById('stick-r');

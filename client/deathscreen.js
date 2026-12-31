@@ -187,14 +187,14 @@ export function draw(H, me) {
   $('d-ring').style.setProperty('--k', String(Math.max(0, Math.min(1, rem / H.dp.full))));
   const rs = Math.ceil(rem), rt = `${Math.floor(rs / 60)}:${String(rs % 60).padStart(2, '0')}`;
   if ($('d-ring-t').textContent !== rt) $('d-ring-t').textContent = rt;
-  const auto = rem > 0 ? (C.down && dn.help ? `HELP COMING<br>AUTO IN ${left(rem)}` : `AUTO IN<br>${left(rem)}`) : 'WAKING...';
+  const auto = C.down && dn.held ? 'HELP IS HERE<br>HOLD ON' : rem > 0 ? (C.down && dn.help ? `HELP COMING<br>AUTO IN ${left(rem)}` : `AUTO IN<br>${left(rem)}`) : 'WAKING...';
   if ($('d-auto').innerHTML !== auto) $('d-auto').innerHTML = auto;
   const wk = H.dp.woke ? `✓ RESPAWNING HERE${kb ? ' <i class="k">ENTER</i>' : pad ? ' <i class="k">A</i>' : ''}` : `RESPAWN HERE${kb ? ' <i class="k">ENTER</i>' : pad ? ' <i class="k">A</i>' : ''}`;
   if ($('d-wake').innerHTML !== wk) $('d-wake').innerHTML = wk;
   $('d-wake').disabled = !C.wake;
   // the bar, folded
   $('d-bar-t').textContent = C.title;
-  const bl = C.chosen ? `Waking up at ${C.chosen.label} in ${left(rem).toLowerCase()}` : `Waking up in ${left(rem).toLowerCase()}`;
+  const bl = C.down && dn.held ? 'Help is here - hold on' : C.chosen ? `Waking up at ${C.chosen.label} in ${left(rem).toLowerCase()}` : `Waking up in ${left(rem).toLowerCase()}`;
   if ($('d-bar-l').textContent !== bl) $('d-bar-l').textContent = bl;
   const bo = kb || pad ? `▴ the choices${bk}` : '▴ tap for the choices';
   if ($('d-bar-o').innerHTML !== bo) $('d-bar-o').innerHTML = bo;

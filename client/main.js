@@ -6,6 +6,7 @@ import { cityFromData, WATER_T, TRAIN_CARS, mapSignature, FENCE_PROPS } from '..
 import { coverHides, underCover } from '../shared/tunnels.js';
 import { signalFor } from '../shared/signals.js';
 import { pedStep, vehStep, driveInput, setFences, wadeBand, WB } from '../shared/physics.js';
+import { rampFoot, rampBack } from '../shared/onramp.js';
 import { smashProps, geyserDrag, isHydrant, GEYSER_S } from '../shared/smash.js';
 import { decodeSnapshot, encodeInput, MSG_SNAPSHOT, CTRL } from '../shared/protocol.js';
 import { IN, quantizeAngle, quantizeAxis, dequantizeAxis, dequantizeAngle } from '../shared/input.js';
@@ -726,7 +727,8 @@ function stepPred(inp) {
   if (P.kind === 'ped') { pedStep(P.s, inp, DT, S.map, P.mods); pushOutOfTrains(P.s); }
   else if (P.air) S.airMod.predict(P.s, inp, DT, S.map, P.def, !P.s.dead);   // (flying: shared/flight.js)
   else {
-    vehStep(P.s, driveInput(P.s, inp, P.def), DT, S.map, P.def, { rain: S.weather === WEATHER.RAIN });
+    const lb = rampFoot(S.map, P.s);   // (shared/onramp.js: as the server steps it)
+    try { vehStep(P.s, driveInput(P.s, inp, P.def), DT, S.map, P.def, { rain: S.weather === WEATHER.RAIN }); } finally { if (lb) rampBack(S.map, lb); }
     // predict smashing street furniture exactly like the server does (same momentum loss), so
     // clipping a lamp post doesn't cause a correction. A break predicted during an input that
     // is being replayed counts as not-yet-happened, so the replay re-applies it.
