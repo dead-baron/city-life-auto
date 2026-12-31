@@ -1,6 +1,8 @@
 // The phone's Titles (the owner, 12-26: "a clear way to see that progression system and different titles"; server
 // server/systems/titles.js panel, shared/rules-titles.js): every title - its symbol, the rank you hold, the bar to the
 // next, what feeds it - and the one you wear over your name. Loaded when the app first opens (client/phone.js).
+import { PERKS } from '../shared/rules-perks.js';
+import { TIERS } from '../shared/rules-titles.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TIER_C = ['#aab2c0', '#d9a066', '#dfe6f0', 'url(#tl-ir)'];   // novice, skilled, expert, master
 // Master: iridescent platinum (the owner, 12-27 11:43: "even better looking that gold like maybe an iridescent platinum
@@ -59,6 +61,16 @@ const CSS = `
 .tl-pips { display: flex; gap: 3px; }
 .tl-pips i { width: 10px; height: 10px; border: 2px solid var(--line); transform: rotate(45deg); margin: 0 2px; }
 .tl-pips i.y { background: var(--gold); border-color: var(--gold); }
+.tl-pk { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s1) 0 var(--s2); }
+.tl-pk button { display: grid; gap: 4px; align-content: start; text-align: left; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); color: var(--cream); font: inherit; cursor: pointer; }
+.tl-pk button b { font: 700 var(--fs-1)/1.2 var(--pixel); }
+.tl-pk button small { color: var(--dim); line-height: 1.35; }
+.tl-pk.pick button { border-color: var(--gold); }
+.tl-pk button.on { border-color: var(--gold); background: var(--navy2, var(--navy3)); }
+.tl-pk button.on b { color: var(--gold); }
+.tl-pk button.off { opacity: .55; }
+.tl-pk button[disabled] { cursor: default; }
+.tl-tile .tl-new { color: var(--gold); }
 .tl-lk { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0; }
 .tl-lk button { display: grid; gap: 3px; justify-items: center; padding: var(--s2); background: var(--navy3); border: 2px solid var(--line); color: var(--cream); font: inherit; cursor: pointer; }
 .tl-lk button.on { border-color: var(--gold); }
@@ -69,6 +81,16 @@ const CSS = `
 `;
 let styled = 0;
 const css = () => { if (styled || typeof document === 'undefined') return; styled = 1; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
+// the perks (shared/rules-perks.js; server/systems/perks.js): at each tier, one of two
+function perkRows(t) {
+  if (!t.pk || !PERKS[t.k]) return '';
+  return '<h3>Perks</h3>' + PERKS[t.k].map((pair, i) => {
+    const [on, left] = t.pk[i], open = t.xp && t.tier >= i + 1, soon = !open && (t.xp ? t.tier : 0) === i;
+    const hint = open ? (on ? (left ? `can change in ${left}` : 'tap the other to change') : 'pick one') : 'not yet';
+    return `<p class="ph-hint">${TIERS[i + 1]} - ${esc(hint)}</p><div class="tl-pk${open && !on ? ' pick' : ''}">`
+      + pair.map(([id, n, what]) => `<button class="${on === id ? 'on' : !open || (on && left) ? 'off' : ''}" ${open && on !== id && !left ? `data-pk="${id}"` : 'disabled'}><b>${on === id ? '✓ ' : ''}${esc(n)}</b>${open || soon ? `<small>${esc(what)}</small>` : ''}</button>`).join('') + '</div>';
+  }).join('');
+}
 const pct = (n, need) => Math.max(0, Math.min(100, Math.round(100 * n / Math.max(1, need))));
 const bar = (n, need) => `<i class="pbar"><i style="width:${pct(n, need)}%"></i></i>`;
 const chips = (a) => `<span class="tl-chips">${a.filter(Boolean).map((c) => `<span>${esc(c)}</span>`).join('')}</span>`;
@@ -78,7 +100,7 @@ const symOf = (t, px) => symSvg(t.s, t.xp ? TIER_C[t.tier] : 'var(--dim)', px);
 // the overview: a tile a title - the ones you are climbing first - and the place kept for mastering them all
 function overview(D) {
   const L = D.list.slice().sort((a, b) => (b.xp > 0) - (a.xp > 0) || b.xp - a.xp);
-  const tile = (t) => `<button class="tl-tile${D.w === t.k ? ' on' : ''}${t.xp ? '' : ' off'}" data-open="${esc(t.k)}">${symOf(t, 30)}<span><b>${esc(t.n)}</b><br><small>${esc(rankOf(t))}</small></span>`
+  const tile = (t) => `<button class="tl-tile${D.w === t.k ? ' on' : ''}${t.xp ? '' : ' off'}" data-open="${esc(t.k)}">${symOf(t, 30)}<span><b>${esc(t.n)}</b><br><small>${t.pw ? '<span class="tl-new">Pick a perk</span>' : esc(rankOf(t))}</small></span>`
     + bar(t.xp - t.at, t.next ? t.next - t.at : 1)
     + `<span class="tl-m"><i class="${t.dj.day.done ? 'y' : ''}">${t.dj.day.done ? '●' : '○'} Day</i><i class="${t.dj.week.done ? 'y' : ''}">${t.dj.week.done ? '●' : '○'} Week</i><i class="${t.tr.done >= t.tr.of ? 'y' : ''}">◆ ${t.tr.done}/${t.tr.of}</i></span></button>`;
   let h = '<p class="ph-hint">Tap a title to see its track.</p><div class="tl-grid">' + L.map(tile).join('');
@@ -142,6 +164,7 @@ function detail(D, t) {
   if (q.pay) h += `<p class="ph-hint">Sponsor: $${q.pay} for every XP${q.paid ? ` - $${num(q.paid)} so far` : ''}.</p>`;
   if (t.ms && t.ms.length) h += `<h3>${t.mh ? esc(t.mh) : `Mission${t.ms.length > 1 ? 's' : ''}`}</h3>` + t.ms.map((m) => `<button class="ph-row tl-ms" data-ms="${esc(m.a)}" data-t="${esc(m.t || '')}"><b>${esc(m.n)}</b><small>${esc(m.line)}</small></button>`).join('');
   if (t.cl) h += `<h3>Club</h3><button class="ph-row tl-ms" data-cl="${esc(t.k)}"${t.cl.x === undefined ? ' disabled' : ''}><b>${esc(t.cl.n)}</b><small>${t.cl.in ? `You are in. ${esc(t.cl.at)}` : t.cl.open ? `Open to you - ask at ${esc(t.cl.at)}` : `Opens at ${esc(t.cl.need)}`}</small></button>`;
+  h += perkRows(t);
   h += '<h3>Track</h3><div class="tl-track">' + t.tk.map((x) => `<div class="tl-node${x.got ? ' got' : ''}${nextR && x.r === nextR.r ? ' next' : ''}${x.tier ? ' tier' : ''}"${nextR && x.r === nextR.r ? ' data-next="1"' : ''}><em>${x.got ? '✓ HAD' : nextR && x.r === nextR.r ? 'NEXT' : '&nbsp;'}</em><b>${esc(x.n)}</b>${chips([`$${num(x.cash)}`, ...x.more])}</div>`).join('') + '</div>';
   if (t.bd) h += badges(t);
   if (t.xp) h += `<button class="ph-row tl-wear${on ? ' on' : ''}" data-tl="${on ? '' : esc(t.k)}">${on ? `Wearing "${esc(t.pn)}" - take it off` : `Wear "${esc(t.pn)}" over your name`}</button>`;
@@ -159,6 +182,7 @@ export function render(el, D, ctx) {
   for (const b of el.querySelectorAll('[data-tp]')) b.onclick = () => ctx.send(b.dataset.tp ? { t: 'phone', a: 'titles', do: 'plate', id: b.dataset.tp } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-tl]')) b.onclick = () => ctx.send(b.dataset.tl ? { t: 'phone', a: 'titles', do: 'wear', k: b.dataset.tl } : { t: 'phone', a: 'titles', do: 'off' });
   for (const b of el.querySelectorAll('[data-paint]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'paint', id: b.dataset.paint });
+  for (const b of el.querySelectorAll('[data-pk]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'perk', id: b.dataset.pk });
   for (const b of el.querySelectorAll('[data-card]')) b.onclick = () => ctx.send({ t: 'phone', a: 'titles', do: 'card', id: b.dataset.card });
   // (a mission of the title's: its app, open at its tile)
   for (const b of el.querySelectorAll('[data-ms]')) b.onclick = () => { if (b.dataset.ms !== 'missions') ctx.openApp(b.dataset.ms); else import('./missions.js').then((m) => { m.openTile(b.dataset.t); ctx.openApp('missions'); }); };

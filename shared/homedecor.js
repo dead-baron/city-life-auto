@@ -79,6 +79,7 @@ export const PIECES = {
   case: { name: 'Trophy case', w: 2, h: 1, cat: 'Decor', ch: '"', gift: 1 },
   banner: { name: 'Arena banner', w: 1, h: 1, cat: 'On the wall', ch: '!', wall: 1, gift: 1 },   // (the Gladiator's: rules-arena.js bannerBits)
   medals: { name: 'Medal board', w: 2, h: 1, cat: 'On the wall', ch: '$', wall: 1, gift: 1 },   // (the achievements': rules-feats.js boardBits)
+  crests: { name: 'Title board', w: 2, h: 1, cat: 'On the wall', ch: '`', wall: 1, gift: 1 },   // (the titles' symbols, each in the metal of its tier: trophies.js crestsOf)
   photo: { name: 'The photograph', w: 1, h: 1, cat: 'On the wall', ch: '_', wall: 1, gift: 1 },   // (the story's last chapter: trophies.js photoOf)
 };
 export const KINDS = Object.keys(PIECES);

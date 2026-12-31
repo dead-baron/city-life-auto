@@ -27,7 +27,7 @@ export const loadArt = () => Promise.all([loadFleet(), horseP ||= LOAD ? LOAD.ho
 export function needsArt(kind, a) {
   // (a number this realm has no vehicle for: one of the second lot's - shared/vehicles2.js, which the fleet brings with it:
   // the page learns that lot from its server's welcome, a worker is a realm of its own and learns it here, 12-16; a wake too)
-  if (kind === 'vehicle' || kind === 'wake') { const d = a[0], D = vehDef(d); return !(d && d.tt) && (!VEHICLE_DIMS[D.id] || !VEHICLE_BY_INDEX[d && d.m]) && D.kind !== 'air' && !!LOAD; }
+  if (kind === 'vehicle' || kind === 'wake') { const d = a[0], D = vehDef(d); return !!LOAD && (d && d.tt ? !VEHICLE_DIMS.tankturret : (!VEHICLE_DIMS[D.id] || !VEHICLE_BY_INDEX[d && d.m]) && D.kind !== 'air'); }
   return kind === 'animal' && !ART.horseModel && !!LOAD && animalKind(a[0]).startsWith('horse');
 }
 
@@ -200,7 +200,7 @@ const CABS = ['#e6e2d8', '#e6e2d8', '#c0402c', '#2f5a9a', '#e0b030', '#3f7a46', 
 export const vehDef = (d) => VEHICLE_BY_INDEX[d && d.m] || VEHICLE_BY_INDEX[1];
 // the art2 model for a game model (every game model has its own art2 model of the same id)
 export const vehType = (d) => {
-  if (d && d.tt) return 'tankturret';
+  if (d && d.tt) { if (!VEHICLE_DIMS.tankturret) loadFleet(); return 'tankturret'; }
   const D = vehDef(d);
   if (VEHICLE_DIMS[D.id]) return D.id;
   if (D.look && VEHICLE_DIMS[D.look]) return D.look;   // (drawn as another model: the starter car as the Hatchback - shared/vehicles.js)

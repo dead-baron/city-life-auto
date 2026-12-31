@@ -1146,6 +1146,41 @@ export function medalBoard(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   void tier; void on;
   return m;
 }
+// the Title board (server/systems/trophies.js crestsOf; shared/homedecor.js `crests`): a crest for every title - its symbol at five dots
+// a side, the finest this art shows - on its own dark plaque in the metal of the tier it is held at: bronze, silver, a pale sheen at
+// Master; one not Skilled yet is only cut into the wood. In the order of rules-titles.js TITLES (test/homedecor.test.js)
+export const CREST = {
+  angler: '..... .##.# ##### .##.# .....',
+  hunter: '#...# ##.## .###. .###. ..#..',
+  driver: '.###. #.#.# ##### #.#.# .###.',
+  pilot: '..... #.#.# ##### .###. ..#..',
+  medic: '..#.. ..#.. ##### ..#.. ..#..',
+  farmer: '..#.. #.#.# .###. #.#.# ..#..',
+  treasure: '.###. ##### .###. ..#.. .....',
+  racer: '#.#.# ##.#. #.#.# #.... #....',
+  thief: '..... ##### #.#.# ##.## .....',
+  bounty: '.###. #...# #.#.# #...# .###.',
+  arena: '#...# .#.#. ..#.. .#.#. #...#',
+  explorer: '..#.. .##.. ##### ..##. ..#..',
+  contender: '##### ##### .###. ..#.. .###.',
+  performer: '.#### .#..# .#..# ##.## ##.##',
+};
+const CREST_C = ['#4a3020', '#b8641e', '#b4c4d8', '#f088ff'];
+export function titleBoard(w = 64, d = 32, tier = 1, on = 0, look = 0) {
+  const m = new Vox(w, d, 56), x0 = w / 2 - 32, x1 = w / 2 + 32, z0 = 8, z1 = 50;
+  const wood = m.mat({ ramp: R('#6a4630'), k: 4, shade: (x, y, z) => Math.sin(z * 0.8 + Math.sin(x * 0.17) * 1.6) * 0.5 }), rim = m.mat({ ramp: R('#c8a050'), k: 4 }), slab = m.mat({ ramp: R('#1c2438'), k: 3 });
+  const metal = CREST_C.map((c, i) => m.mat(i ? { ramp: R(c), k: 5, emi: [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)).concat(i === 3 ? 60 : 30), flag: F_NOCAST } : { ramp: R(c), k: 2 }));
+  m.box(x0, 0, z0, x1, 2, z1, wood);
+  for (const z of [z0, z1 - 2]) m.box(x0, 1, z, x1, 3, z + 2, rim);
+  for (const x of [x0, x1 - 2]) m.box(x, 1, z0, x + 2, 3, z1, rim);
+  Object.values(CREST).forEach((q, i) => {
+    const t = Math.floor(look / 4 ** i) & 3, row = Math.floor(i / 5), cx = x0 + 2 + (i % 5) * 12 + (row === 2 ? 6 : 0), top = z1 - 2 - row * 12;
+    if (t) m.box(cx, 1, top - 12, cx + 12, 2, top, slab);
+    q.split(' ').forEach((line, r) => { for (let c = 0; c < 5; c++) if (line[c] === '#') m.box(cx + 1 + c * 2, t ? 2 : 1, top - 3 - r * 2, cx + 3 + c * 2, t ? 3 : 2, top - 1 - r * 2, metal[t]); });
+  });
+  void tier; void on;
+  return m;
+}
 // the photograph (the story's last chapter; shared/homedecor.js `photo`): three young men and a truck, 1987. look: how it
 // ended - 1 a black ribbon over the corner (Deacon's), 2 the captain's red stamp, 3 a price tag from Rosa's
 export function photograph(w = 32, d = 32, tier = 1, on = 0, look = 1) {
@@ -1167,4 +1202,4 @@ export const GLOW = { ';': [34, 'lamp'], ',': [58, 'lamp'], '-': [40, 'lamp'], '
 
 export const MAKERS = { '^': homeStairs, p: fireplace, '%': hotTub, m: homeBar, e: exBike, z: shelves, '&': woodpile, M: mailboxes, d: turntable, q: recordCrates, Z: stairs, B: bed, W: wardrobe, S: safe, F: fridge, H: shower, A: hallTable, Y: keyBoard, K: counter, T: table, C: couch, V: tv, L: toilet, N: basin, O: armchair, Q: bookshelf, P: plant, b: bedside, l: lamp, v: walltv, a: art, w: washer, k: workbench, x: poolTable, j: arcade, G: prizeCounter, 7: skeeBall, 4: airHockey, 5: pinball, 6: clawMachine, i: cinemaSeats, n: island, s: sectional, h: bathtub,
   2: poster, 0: mirror, 1: wallClock, 3: wallShelf, 8: antlers, 9: mountedFish, '/': wallGuitar, '|': curtains, ';': sconce, '~': neon, ',': chandelier,
-  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase, '!': arenaBanner, '$': medalBoard, '_': photograph };
+  '*': vase, '?': statue, '(': globe, ')': grandfatherClock, '<': aquarium, '-': xmasTree, ']': coffeeTable, '>': desk, '[': dresser, '{': piano, '}': jukebox, '"': trophyCase, '!': arenaBanner, '$': medalBoard, '`': titleBoard, '_': photograph };

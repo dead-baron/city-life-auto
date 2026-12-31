@@ -13,11 +13,11 @@ const { R, deco, shell, glassy, wheels, crateOn, carBody, thirdBrake, cutBed, tr
 const DIMS = { convertible: [104, 50], lowrider: [112, 50], muscle: [104, 50], hothatch: [82, 46], jeep: [92, 50], movingvan: [132, 56], icecream: [114, 54], sailboat: [118, 40], pontoon: [112, 52], trawler: [150, 56], cabincruiser: [128, 50], rib: [88, 42], semi: [124, 58], trailer: [250, 60], boxtrailer: [250, 60], forklift: [96, 32],
   // the second lot (12-16, shared/vehicles2.js; suv, limo, foodtruck and tugboat are vehicles.js's own models)
   coupe: [96, 48], supercar: [100, 52], luxsedan: [112, 50], wagon: [106, 48], minivan: [102, 52], roadster: [84, 44], rally: [88, 48], monster: [112, 56], camper: [118, 54], buggy: [76, 48],
-  vaultvan: [118, 56], heron: [108, 42], dustdevil: [98, 54], blackout: [98, 50] };   // (the jobs' own: shared/vehicles2.js)
+  vaultvan: [118, 56], heron: [108, 42], dustdevil: [98, 54], blackout: [98, 50], tank: [150, 80], tankturret: [190, 64] };   // (the jobs' own: shared/vehicles2.js)
 const TALL = { convertible: 30, lowrider: 29, muscle: 30, hothatch: 31, jeep: 40, movingvan: 60, icecream: 64, sailboat: 96, pontoon: 34, trawler: 70, cabincruiser: 46, rib: 26, semi: 60, trailer: 30, boxtrailer: 66, forklift: 44,
-  coupe: 30, supercar: 27, luxsedan: 34, wagon: 35, minivan: 43, roadster: 26, rally: 37, monster: 60, camper: 62, buggy: 40, vaultvan: 58, heron: 30, dustdevil: 54, blackout: 30 };
+  coupe: 30, supercar: 27, luxsedan: 34, wagon: 35, minivan: 43, roadster: 26, rally: 37, monster: 60, camper: 62, buggy: 40, vaultvan: 58, heron: 30, dustdevil: 54, blackout: 30, tank: 24, tankturret: 40 };
 const PAINT = { convertible: '#5ab0a8', lowrider: '#7a2a8a', muscle: '#d88a2a', hothatch: '#c8302c', jeep: '#5e6e3e', movingvan: '#e8702a', icecream: '#f2a6c0', sailboat: '#22305a', pontoon: '#2f8a86', trawler: '#a8342a', cabincruiser: '#22305a', rib: '#4a4c52', semi: '#c8302c', trailer: '#5a5e66', boxtrailer: '#e8e6e0', forklift: '#e8b018',
-  coupe: '#3a6ab0', supercar: '#e8b018', luxsedan: '#1e2430', wagon: '#6a7a5a', minivan: '#8a94a0', roadster: '#c8302c', rally: '#e8e6e0', monster: '#c8401c', camper: '#3f8a86', buggy: '#e8702a', vaultvan: '#3a4658', heron: '#121826', dustdevil: '#d8a04a', blackout: '#101116' };
+  coupe: '#3a6ab0', supercar: '#e8b018', luxsedan: '#1e2430', wagon: '#6a7a5a', minivan: '#8a94a0', roadster: '#c8302c', rally: '#e8e6e0', monster: '#c8401c', camper: '#3f8a86', buggy: '#e8702a', vaultvan: '#3a4658', heron: '#121826', dustdevil: '#d8a04a', blackout: '#101116', tank: '#5a6440', tankturret: '#5a6440' };
 // the car bodies (vehicles.js carBody's spec: x along the length as a fraction of it)
 const BODY = {
   convertible: { belt: 17, nose: 13, tail: 15.5, hood: 0.64, boot: 0.24, roof: 17, wheels: [0.19, 0.8], wr: 7.5, seams: [0.52], lampW: 9, rf: 8, rr: 6, shoulder: 0.4, tailUp: 2 },
@@ -535,6 +535,48 @@ function boat(type, m, M, A, V, o) {
   if (!A.seat) A.seat = [L * 0.4, cy, 10];
 }
 
+// The tank (H58: server tank.js; here since 12-31, seldom seen and heavy): the hull on its tracks, and the turret drawn over it at its
+// own angle - a model of its own, its pivot in the middle (the barrel reaching forward, the bustle back), sat up at the hull's deck height
+// paint in patches: the body's own colour, a darker and a paler of it, in slow lobes (the tank's: whatever colour it is painted)
+function camo(m, hex) {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), to = (k, w) => '#' + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * k + w))).toString(16).padStart(2, '0')).join('');
+  const A = m.mat({ ramp: R(hex), k: 3 }), B = m.mat({ ramp: R(to(0.62, 4)), k: 3 }), P = m.mat({ ramp: R(to(1.02, 34)), k: 3 });
+  return (x, y) => { const u = Math.sin(x * 0.115 + Math.sin(y * 0.13) * 1.9) + Math.sin(y * 0.17 - x * 0.05 + 2) * 0.9; return u > 0.75 ? B : u < -0.95 ? P : A; };
+}
+function tankHull(m, M, L, W, hex) {
+  // (12-31: road wheels in the tracks, skirts in plates, stowage, a star - and paint in patches: camo below)
+  const tw = 18, C = camo(m, hex), crate = m.mat({ ramp: R('#6a5a3a'), k: 3 }), cy = W / 2;
+  const cb = (x0, y0, z0, x1, y1, z1) => m.fill(C, x0, y0, z0, x1, y1, z1), cc = (cx, cy, r, z0, z1) => m.fill((x, y) => (Math.hypot(x - cx, y - cy) < r ? C(x, y) : -1), cx - r, cy - r, z0, cx + r, cy + r, z1);
+  for (const y of [1, W - 1 - tw]) m.fill((x, yy, z) => (z < 15 - Math.max(0, Math.abs(x - L / 2) - (L / 2 - 14)) * 0.9 && x > 1 && x < L - 1 ? (Math.round(x) % 5 === 0 ? M.dark : M.tyre) : -1), 0, y, 0, L, y + tw, 15);
+  deco(m, (x, y, z) => { const i = Math.round((x - 19) / 18.6), d = Math.hypot(x - 19 - i * 18.6, z - 6.5); return d < 2 ? M.dark : M.steel; }, 8, 0, 0, L - 8, W, 13, (x, y, z, vv, side) => side === 'y' && Math.hypot(x - 19 - Math.round((x - 19) / 18.6) * 18.6, z - 6.5) < 5.6);
+  m.box(8, tw, 3, L - 8, W - tw, 14, M.dark);                                     // the belly between the tracks
+  cb(4, 0, 14, L - 3, W, 18);                                               // the deck over the tracks (the fenders)
+  for (const y of [0, W - 2]) for (let x = 6; x < L - 24; x += 24) cb(x, y, 11, x + 22, y + 2, 17);   // the skirts, a plate at a time
+  m.fill((x, y, z) => (z < 24 - Math.max(0, x - (L - 30)) * 0.45 ? C(x, y) : -1), 8, 6, 18, L - 4, W - 6, 24);   // the upper hull, the glacis sloping to the nose
+  m.box(8, 17, 24, 44, W - 17, 25, M.dark); { const g = m.mat({ ramp: R('#4a5048'), k: 2 }); for (let k = 0; k < 9; k++) m.box(10 + k * 4, 19, 25, 12 + k * 4, W - 19, 26, g); }   // the engine deck's grille
+  for (const y of [8, W - 14]) { m.box(L - 6, y, 17, L - 2, y + 6, 21, M.trim); m.box(L - 3, y + 1, 18, L - 1, y + 5, 20, M.head); }     // the headlamps
+  cb(L - 24, 14, 20, L - 22, W - 14, 24);                                  // the splash board across the glacis (spare links lay here: dark as the gun, they made it an L)
+  cc(L - 34, cy - 14, 5, 24, 26); m.cyl('z', L - 34, cy - 14, 0, 2, 26, 27, M.dark);        // the driver's hatch
+  for (const [x, y, w, h] of [[14, 1, 26, 9], [44, 1, 18, 8], [96, 1, 22, 9], [20, W - 10, 30, 9], [84, W - 9, 24, 8]]) cb(x, y, 18, x + w, y + h, 23);   // the boxes on the fenders
+  m.box(56, W - 9, 18, 78, W - 2, 22, crate); for (const x of [60, 72]) m.box(x, W - 9, 22, x + 2, W - 2, 23, M.dark);
+  m.box(2, cy - 16, 16, 6, cy - 4, 22, M.dark); m.box(2, cy + 4, 16, 6, cy + 16, 22, M.dark);   // the exhausts at the back
+}
+function tankTurret(m, M, L, W, hex) {
+  const cx = L / 2, cy = W / 2, z0 = 24, C = camo(m, hex), white = m.mat({ ramp: R('#e8e4d4'), k: 3 }), roll = m.mat({ ramp: R('#8a7a54'), k: 3 });
+  const cb = (x0, y0, z0, x1, y1, z1) => m.fill(C, x0, y0, z0, x1, y1, z1), cc = (cx, cy, r, z0, z1) => m.fill((x, y) => (Math.hypot(x - cx, y - cy) < r ? C(x, y) : -1), cx - r, cy - r, z0, cx + r, cy + r, z1);
+  shell(m, { x0: cx - 34, x1: cx + 30, y0: cy - 27, y1: cy + 27, z0, z1: z0 + 13, r: 10, rz: 4, mat: C });
+  m.box(cx - 46, cy - 19, z0 + 2, cx - 33, cy + 19, z0 + 9, M.dark); for (const y of [-19, 17]) m.box(cx - 47, cy + y, z0 + 2, cx - 33, cy + y + 2, z0 + 11, M.steel); m.box(cx - 47, cy - 19, z0 + 9, cx - 45, cy + 19, z0 + 11, M.steel);   // the bustle rack
+  m.cyl('y', cx - 40, 0, z0 + 10, 3.5, cy - 16, cy - 1, roll); cb(cx - 44, cy + 1, z0 + 8, cx - 36, cy + 15, z0 + 13);                    // a bedroll and a box in it
+  cc(cx - 12, cy - 12, 8, z0 + 13, z0 + 17); m.cyl('z', cx - 12, cy - 12, 0, 5.5, z0 + 17, z0 + 18, M.dark);                       // the commander's cupola
+  m.box(cx - 8, cy - 13, z0 + 18, cx + 8, cy - 11, z0 + 20, M.dark); m.box(cx - 12, cy - 15, z0 + 17, cx - 4, cy - 9, z0 + 20, M.trim);           // ...and the machine gun on it
+  cc(cx - 10, cy + 12, 6, z0 + 13, z0 + 15); m.cyl('z', cx - 10, cy + 12, 0, 1.6, z0 + 15, z0 + 16, M.dark);                       // the loader's hatch
+  m.fill((x, y, z) => { const a = Math.atan2(y - cy, x - (cx + 12)), r = Math.hypot(x - (cx + 12), y - cy), k = ((a / (Math.PI * 2 / 5)) % 1 + 1) % 1, e = Math.abs(k - 0.5) * 2; return r < 3.4 + e * e * 5.6 ? white : -1; }, cx + 2, cy - 10, z0 + 12, cx + 22, cy + 10, z0 + 13.6);   // a star
+  for (const y of [cy - 29, cy + 26]) for (let k = 0; k < 3; k++) m.box(cx + 10 + k * 5, y, z0 + 4, cx + 13 + k * 5, y + 3, z0 + 9, M.dark);        // the smoke dischargers
+  cb(cx + 26, cy - 9, z0 + 2, cx + 34, cy + 9, z0 + 12); m.box(cx + 33, cy - 5, z0 + 3, cx + 38, cy + 5, z0 + 12, M.dark);                     // the mantlet
+  m.box(cx + 38, cy - 2.5, z0 + 5.5, cx + 82, cy + 2.5, z0 + 9.5, M.trim); cb(cx + 58, cy - 4, z0 + 4, cx + 68, cy + 4, z0 + 11);            // the barrel and its fume extractor
+  m.box(cx + 82, cy - 4, z0 + 4, cx + 90, cy + 4, z0 + 11, M.dark); m.box(cx + 85, cy - 4, z0 + 6, cx + 87, cy + 4, z0 + 9, M.steel);                // the muzzle brake
+  m.box(cx - 30, cy + 20, z0 + 11, cx - 28, cy + 22, z0 + 16, M.trim);                                                                             // the radio's mount
+}
 addModels({
   dims: DIMS, tall: TALL, paint: PAINT, civil: ['convertible', 'lowrider', 'muscle', 'hothatch', 'jeep', 'movingvan', 'sailboat', 'pontoon', 'cabincruiser', 'rib', 'trawler', 'semi',
     'coupe', 'supercar', 'luxsedan', 'wagon', 'minivan', 'roadster', 'monster', 'camper', 'buggy'],   // (the rally car keeps its white: the colours are its livery)
@@ -542,6 +584,7 @@ addModels({
     if (BODY[type]) car(type, m, M, A, V, o);
     else if (type === 'movingvan') movingVan(m, M, A, o);
     else if (type === 'semi') semi(m, M, A);
+    else if (type === 'tank' || type === 'tankturret') (type === 'tank' ? tankHull : tankTurret)(m, M, m.w, m.d, o.paint || PAINT[type]);
     else if (type === 'trailer' || type === 'boxtrailer') trailer(type, m, M, A, V);
     else if (type === 'forklift') forklift(m, M, A, o);
     else if (DIMS[type]) boat(type, m, M, A, V, o);
@@ -549,4 +592,4 @@ addModels({
     return true;
   },
 });
-export const FLEET = Object.keys(DIMS);
+export const FLEET = Object.keys(DIMS).filter((k) => k !== 'tank' && k !== 'tankturret');

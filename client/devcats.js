@@ -32,6 +32,7 @@ const titleItems = () => [
   ...TIERS.slice(1).map((n, i) => [`🏠 Give me its ${n} home`, 'titlehome', { tier: i + 1 }]),
   ...TIERS.slice(1).map((n, i) => [`📍 Go to its ${n} home`, 'titlehomego', { tier: i + 1 }]),
   ['↺ Reset my titles (what was handed out stays)', 'ttl', { op: 'reset' }],
+  ['🎁 Perks: every pick can be changed now', 'ttl', { op: 'perks' }],
 ];
 const POLICE_RANKS = CAREERS.police.ranks;
 

@@ -103,6 +103,7 @@ export function render(el, msg, ctx) {
   wire(el, msg, ctx, B);
 }
 function wire(el, msg, ctx, B) {
+  const A = msg.air || { mine: [] };   // (12-31: it had been render's own, and a tap on an aircraft did nothing)
   for (const b of el.querySelectorAll('[data-awp]')) b.onclick = () => {
     const k = b.dataset.awp, r = k === 'at' ? A.at : A.mine[+k];
     if (!r || r.x === undefined) return;

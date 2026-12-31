@@ -30,9 +30,6 @@ export const VEHICLE_DIMS = {
   rescueboat: [96, 48],
   // the rescue boat, the off-road ambulance (RS1)
   rescue4x4: [104, 50],
-  // the tank (H58: server tank.js): the hull on its tracks, and the turret drawn over it at its own angle - a model of its
-  // own, its pivot in the middle (the barrel reaching forward, the bustle back), sat up at the hull's deck height
-  tank: [150, 80], tankturret: [190, 64],
 };
 // height of the body (roof) in world px
 export const VEHICLE_TALL = {
@@ -44,7 +41,6 @@ export const VEHICLE_TALL = {
   fbi: 42, army: 52,
   vtwin: 25, tourer: 31, chopper: 35, bobber: 24, caferacer: 25, dirtbike: 28, scooter: 25, trike: 28, ratbike: 26, bagger: 29,
   rescueboat: 30, rescue4x4: 46,
-  tank: 24, tankturret: 40,
 };
 const DEFAULT_PAINT = {
   rescueboat: '#e8601e', rescue4x4: '#ecebe4', surfboard: '#f4efe2',
@@ -55,7 +51,6 @@ const DEFAULT_PAINT = {
   cruiser: '#5ab0a8', mtb: '#d8682a', roadbike: '#c8302c', bmx: '#3a7ad0', cargobike: '#2f5a7a', cart: '#c8302c',
   vtwin: '#26282e', tourer: '#b8302a', chopper: '#2a2a2e', bobber: '#26282e', caferacer: '#e6e2d8', dirtbike: '#2f56b0', scooter: '#7ac0a0', trike: '#22357a', ratbike: '#4e5a34', bagger: '#22357a',
   jetski: '#c8302c', policeboat: '#22305a', suv: '#2c3a5e', fbi: '#17181d', army: '#4f5a36', limo: '#1c1e24', foodtruck: '#2f6ab0', tram: '#ecebe4', tugboat: '#2a2c36', ferry: '#f0eee6', waterbus: '#f0eee6', tractor: '#b83a2e', combine: '#3f9a2c', plane: '#ecebe4', excavator: '#e0b030',
-  tank: '#5a6440', tankturret: '#5a6440',
 };
 const DEFAULT_CAB = { flatbed: '#e6e2d8', boxtruck: '#e6e2d8', dumptruck: '#c0402c', mixer: '#e6e2d8', tanker: '#c0402c', garbage: '#e6e2d8', towtruck: '#e6e2d8' };
 
@@ -1096,13 +1091,19 @@ export function vehicleModel(type, o = {}) {
         for (let x = back0 + 14; x < back1 - 10; x += 28) { m.cyl('z', x, cy, 0, 4, 52, 55, M.steel); m.cyl('z', x, cy, 0, 2, 55, 56, M.trim); }
         m.box(back0 + 6, cy - 1, 52, back1 - 6, cy + 1, 54, M.steel);                                                                       // catwalk
       } else {                                                                                                                              // tow truck
-        const boom = m.mat({ ramp: R('#2f4a8a'), k: 3 });
-        m.box(back0, 4, 11, back1, W - 4, 22, boom);
-        deco(m, M.stripeYellow, back0, 0, 15, back1, W, 18, (x, y, z, vv, side) => side === 'y' && (((x | 0) >> 2) % 2 === 0));
-        for (let s = 0; s < 46; s++) m.box(back1 - 16 - s * 0.9, cy - 3, 22 + s * 0.55, back1 - 10 - s * 0.9, cy + 3, 26 + s * 0.55, boom);
-        m.box(2, cy - 1, 30, 4, cy + 1, 47, M.trim);                                                                                         // cable
-        m.box(1, cy - 2, 26, 5, cy + 2, 30, M.chrome);                                                                                       // hook
-        m.box(0, 5, 6, 8, W - 5, 9, M.trim);                                                                                                 // wheel lift
+        // lockers either side of a treadplate well, the winch, the boom on its legs, the hook, the wheel lift
+        const boom = m.mat({ ramp: R('#2f4a8a'), k: 3 }), arm = m.mat({ ramp: R('#e8a820'), k: 3 }), tread = m.mat({ ramp: R('#5a606c'), k: 2, shade: (x, y) => (((Math.round(x) + Math.round(y) * 2) % 6) < 1 ? 1.2 : 0) });
+        m.box(back0, 4, 11, back1, W - 4, 19, tread);
+        for (const y of [3, W - 16]) { m.box(back0 + 2, y, 11, back1 - 2, y + 13, 30, boom); m.box(back0 + 3, y + 1, 30, back1 - 3, y + 12, 31, tread); }
+        deco(m, M.seam, back0 + 2, 0, 12, back1 - 2, W, 29, (x, y, z, vv, side) => side === 'y' && Math.abs(((x - back0) % 22) - 21) < 0.7);
+        deco(m, M.chrome, back0 + 2, 0, 20, back1 - 2, W, 23, (x, y, z, vv, side) => side === 'y' && Math.abs(((x - back0) % 22) - 11) < 2.5);
+        deco(m, M.stripeYellow, back0, 0, 12, back1, W, 15, (x, y, z, vv, side) => side === 'y' && (((x | 0) >> 2) % 2 === 0));
+        m.cyl('y', back1 - 10, 0, 24, 6, cy - 8, cy + 8, M.steel); m.cyl('y', back1 - 10, 0, 24, 6.8, cy - 9, cy - 7, M.dark); m.cyl('y', back1 - 10, 0, 24, 6.8, cy + 7, cy + 9, M.dark);
+        for (const dy of [-9, 6]) for (let q = 0; q < 24; q++) m.box(back1 - 34 + q * 0.35, cy + dy, 19 + q, back1 - 30 + q * 0.35, cy + dy + 3, 20 + q, arm);
+        for (let q = 0; q < 58; q++) for (const dy of [-7, 4]) m.box(back1 - 18 - q * 0.95, cy + dy, 28 + q * 0.33, back1 - 13 - q * 0.95, cy + dy + 3, 32 + q * 0.33, arm);
+        for (let q = 6; q < 56; q += 10) m.box(back1 - 17 - q * 0.95, cy - 5, 29 + q * 0.33, back1 - 14 - q * 0.95, cy + 5, 31 + q * 0.33, arm);
+        m.cyl('y', 6, 0, 48, 4, cy - 5, cy + 5, M.dark); m.box(3, cy - 1, 20, 5, cy + 1, 46, M.trim); m.box(1, cy - 3, 15, 7, cy + 3, 21, M.chrome);
+        m.box(0, 8, 8, 6, W - 8, 12, arm); for (const y of [6, W - 12]) m.box(0, y, 6, 5, y + 6, 22, M.dark);
         lightbar(m, M, cx0 + 5, cx0 + 11, cabH, { amber: true, wide: true });
       }
       wheels(m, [L * 0.13, L * 0.27, L * 0.84], 9.5, M, { width: 8, inset: 2 });
@@ -1111,7 +1112,7 @@ export function vehicleModel(type, o = {}) {
       break;
     }
     case 'firetruck': {
-      // cab-forward fire engine: red body, white band, chrome pump panel, roller doors, a ladder on top
+      // cab-forward fire engine: red body, white band, chrome pump panel, roller doors
       const cy = W / 2, cabX = L - 34;
       shell(m, { x0: 1, x1: L - 1, y0: 1.5, y1: W - 1.5, z0: 7, z1: 50, r: 3, rz: 3, mat: (x, y, z, s) => {
         if (z > 25 && z < 28 && s.side < 1.6) return M.white;
@@ -1124,11 +1125,17 @@ export function vehicleModel(type, o = {}) {
       deco(m, M.seam, 4, 0, 10, cabX - 4, W, 46, (x, y, z, vv, side) => side === 'y' && (Math.abs(((x - 4) % 20) - 19.5) < 0.6 || Math.abs(z - 46) < 0.6));   // roller doors
       deco(m, M.chrome, cabX - 22, 0, 12, cabX - 4, W, 44, (x, y, z, vv, side) => side === 'y');                                            // pump panel
       deco(m, M.dark, cabX - 20, 0, 18, cabX - 6, W, 40, (x, y, z, vv, side) => side === 'y' && (Math.hypot(((x - cabX + 20) % 6) - 3, ((z - 18) % 6) - 3) < 1.8));
-      const lad = m.mat({ ramp: MAT.chrome, k: 3 });
-      for (const y of [7, W - 9]) m.box(8, y, 52, L - 40, y + 2, 55, lad);
-      for (let x = 10; x < L - 40; x += 5) m.box(x, 7, 52, x + 1, W - 7, 54, lad);
-      for (const x of [8, L - 44]) m.box(x, 6, 50, x + 4, W - 6, 52, M.trim);
-      m.cyl('y', 16, 0, 46, 5, 10, W - 10, M.trim);                                                                                          // hose reel
+      // the top: treadplate in a rail, the hose bed, lockers, the ladder and its fly section, the deck gun
+      const lad = m.mat({ ramp: MAT.chrome, k: 3 }), tread = m.mat({ ramp: R('#6a707a'), k: 2, shade: (x, y) => (((Math.round(x) + Math.round(y) * 2) % 6) < 1 ? 1.2 : 0) }), hose = m.mat({ ramp: R('#d8c078'), k: 3, shade: (x, y) => (Math.round(y) % 4 < 1 ? -1.6 : Math.round(x) % 23 < 1 ? -1 : 0) }), bed = m.mat({ ramp: R('#2a2c34'), k: 1.4 }), locker = m.mat({ ramp: R('#a82820'), k: 3 }), D1 = cabX - 5;
+      m.box(4, 4, 49, D1, W - 4, 51, tread);
+      for (const y of [3, W - 5]) m.box(4, y, 50, D1, y + 2, 53, lad); for (const x of [3, D1]) m.box(x, 3, 50, x + 2, W - 3, 53, lad);
+      m.box(8, 25, 50, 66, 43, 52, bed); m.box(10, 27, 51, 64, 41, 55, hose);
+      for (let k = 0; k < 4; k++) { m.box(10 + k * 27, 46, 50, 34 + k * 27, 58, 55, locker); m.box(20 + k * 27, 51, 55, 25 + k * 27, 53, 56, lad); }
+      for (const y of [8, 20]) m.box(6, y, 52, D1 - 4, y + 2, 56, lad); for (let x = 9; x < D1 - 6; x += 6) m.box(x, 10, 53, x + 2, 20, 55, lad);
+      for (const y of [11, 17]) m.box(24, y, 55, D1 - 2, y + 2, 58, lad); for (let x = 28; x < D1 - 4; x += 8) m.box(x, 13, 55, x + 2, 17, 57, lad);
+      m.cyl('z', D1 - 16, 34, 0, 5, 50, 54, M.trim); m.box(D1 - 18, 32, 54, D1 - 2, 36, 58, lad); m.box(D1 - 4, 31, 53, D1, 37, 59, M.dark);
+      deco(m, (x, y, z) => (((Math.abs(y - cy) + z) % 12) < 6 ? M.stripeYellow : M.body), 0, 0, 12, 4, W, 48, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) > 15);
+      deco(m, (x, y, z) => (Math.round(z) % 4 === 0 ? M.dark : M.steel), 0, 0, 14, 4, W, 44, (x, y, z, vv, side) => side === 'x' && Math.abs(y - cy) < 13);
       lightbar(m, M, L - 29, L - 23, 54, { wide: true });
       wheels(m, [L * 0.14, L * 0.26, L * 0.82], 9.5, M, { width: 8, inset: 2 });
       deco(m, M.head, L - 3, 0, 13, L, W, 18, (x, y, z, vv, side) => Math.abs(y - cy) > cy - 9);
@@ -1376,28 +1383,6 @@ export function vehicleModel(type, o = {}) {
       m.box(2, cy - 22, 18, 14, cy + 22, 20, M.body); m.box(2, cy - 1, 18, 14, cy + 1, 36, M.body); m.box(2, cy - 1, 30, 10, cy + 1, 36, M.stripeRed);
       m.box(L - 2, cy - 12, 12, L, cy + 12, 24, M.trim);
       for (const [x, y] of [[L * 0.62, cy - 14], [L * 0.62, cy + 12], [L * 0.86, cy - 1]]) { m.box(x, y, 3, x + 2, y + 2, 10, M.trim); m.cyl('y', x + 1, 0, 3, 3, y - 1, y + 3, M.tyre); }
-      break;
-    }
-    case 'tank': {   // (H58) the hull: two tracks (treads, the drive sprockets at the ends), the hull between and over them
-      const tw = 18;
-      for (const y of [1, W - 1 - tw]) m.fill((x, yy, z) => (z < 15 - Math.max(0, Math.abs(x - L / 2) - (L / 2 - 14)) * 0.9 && x > 1 && x < L - 1 ? (Math.round(x) % 5 === 0 ? M.dark : M.tyre) : -1), 0, y, 0, L, y + tw, 15);
-      m.box(8, tw, 3, L - 8, W - tw, 14, M.dark);                                     // the belly between the tracks
-      m.box(4, 0, 14, L - 3, W, 18, M.body);                                          // the deck over the tracks (the fenders)
-      m.fill((x, y, z) => (z < 24 - Math.max(0, x - (L - 30)) * 0.45 ? M.body : -1), 8, 6, 18, L - 4, W - 6, 24);   // the upper hull, the glacis sloping to the nose
-      for (let k = 0; k < 5; k++) m.box(10 + k * 6, 20, 24, 13 + k * 6, W - 20, 25, M.dark);   // the engine deck's grille
-      for (const y of [8, W - 14]) m.box(L - 6, y, 17, L - 2, y + 6, 21, M.trim);     // the headlamps
-      m.box(2, W / 2 - 16, 16, 6, W / 2 - 4, 22, M.dark); m.box(2, W / 2 + 4, 16, 6, W / 2 + 16, 22, M.dark);   // the exhausts at the back
-      break;
-    }
-    case 'tankturret': {   // (H58) the turret about its pivot (the model's middle): the cast body, the bustle, the hatch, the gun
-      const cx = L / 2, cy = W / 2, z0 = 24;
-      shell(m, { x0: cx - 34, x1: cx + 30, y0: cy - 27, y1: cy + 27, z0, z1: z0 + 13, r: 10, rz: 4, mat: M.body });
-      m.box(cx - 44, cy - 18, z0 + 2, cx - 33, cy + 18, z0 + 11, M.body);                    // the bustle
-      m.box(cx - 16, cy - 16, z0 + 13, cx - 4, cy - 4, z0 + 16, M.dark);                    // the commander's hatch
-      m.box(cx + 26, cy - 5, z0 + 4, cx + 34, cy + 5, z0 + 11, M.dark);                     // the mantlet
-      m.box(cx + 34, cy - 2.5, z0 + 5.5, cx + 82, cy + 2.5, z0 + 9.5, M.trim);              // the barrel
-      m.box(cx + 82, cy - 4, z0 + 4, cx + 90, cy + 4, z0 + 11, M.dark);                     // the muzzle brake
-      m.box(cx - 30, cy + 12, z0 + 13, cx - 26, cy + 14, z0 + 22, M.trim);                  // the radio aerial
       break;
     }
     case 'excavator': {
