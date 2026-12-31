@@ -1089,7 +1089,8 @@ const CASE_THINGS = [
   ['..k..', '..ww.', '..www', 'kkkkk', '.kkk.'], ['.kkk.', 'wwrww', 'wrrrw', 'wwrww', 'wwwww'], ['bbbbb', 'bbgbb', 'bgggb', '.bgb.', '..b..'], ['nn..n', '.nnnn', '..s..', 'nnnn.', 'n..nn'],
   ['tttt.', '.tntt', '.ttrt', '.nttt', '.tttt'], ['n...n', 'nn.nn', '.n.n.', '.nnn.', '..n..'], ['.bbb.', 'bwwwb', 'bwwwb', '.bbb.', '.B.B.'], ['nwkwk', 'nkwkw', 'nwkwk', 'n....', 'n....'],
   ['.....', 'c.cc.', 'ccckc', 'c.BB.', '..G..'], ['.o...', '.oS..', '.sss.', '.sSs.', '.sss.'], ['bbbbb', 'bwwwb', 'bbbbb', '..S..', '..S..'],
-  ['wwwww', 'wcrcw', 'wcwcw', 'wbwbw', 'wwwww'],   // (the shelves are full: this one stands on top)
+  ['wwwww', 'wcrcw', 'wcwcw', 'wbwbw', 'wwwww'],   // (the shelves are full: these stand on top)
+  ['..r..', '.ror.', '.ogo.', 'nnnnn', '.n.n.'], ['ggggg', 'ggwgg', '.ggg.', '..G..', '.nnn.'], ['.sSs.', '.SsS.', '.sSs.', '..k..', '..k..'],
 ];
 export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   const P = L4(tier), m = new Vox(w, d, 68), f = d - 5, x0 = w / 2 - 31;
@@ -1102,7 +1103,7 @@ export function trophyCase(w = 64, d = 32, tier = 1, on = 0, look = 0) {
   for (const z of [23, 36]) m.box(x0 + 2, f - 6, z, x0 + 60, f - 1, z + 1, shelf);
   CASE_THINGS.forEach((rows, i) => {
     if (!((look >> i) & 1)) return;
-    const sx = x0 + 3 + (i % 5) * 11.4 + (i > 14 ? 23 : 0), sz = [37, 24, 11, 55][Math.floor(i / 5)];
+    const sx = x0 + 3 + (i % 5) * 11.4 + (i > 14 ? 6 : 0), sz = [37, 24, 11, 55][Math.floor(i / 5)];
     rows.forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] !== '.') m.box(Math.round(sx) + c * 2, f - 4, sz + (4 - r) * 2, Math.round(sx) + c * 2 + 2, f - 1, sz + (4 - r) * 2 + 2, of(row[c])); });
   });
   return m;

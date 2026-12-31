@@ -113,7 +113,7 @@ export const symOf = (k) => TITLES[k].sym.join('');   // (121 characters: the na
 //             its tier (ordinary, dangerous, legendary - rules.js FUGITIVE: none over a shift's `most`)
 export const TITLE_XP = { fish: { base: 2, most: 60 }, hunt: { grade: [0, 6, 10, 16], legend: 60 }, shift: { per: 25, most: 120 },
   treasure: [0, 20, 35, 55, 90], race: { run: 8, win: 20 }, soccer: { played: 6, win: 14 },
-  rob: { base: 8, per: 50, most: 40, clean: 6 }, pick: 2, burgle: { clean: 45, woke: 20 }, heist: 80, smuggle: { thief: 40, road: 25, air: 40 }, incident: 90, secure: 90, vip: 90, tornmap: 90, legend: 60, fair: 90, circuit: 90, waters: 90, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100],
+  rob: { base: 8, per: 50, most: 40, clean: 6 }, pick: 2, burgle: { clean: 45, woke: 20 }, heist: 80, smuggle: { thief: 40, road: 25, air: 40 }, incident: 90, secure: 90, vip: 90, tornmap: 90, legend: 60, fair: 90, circuit: 90, waters: 90, beacons: 90, allround: 90, onenight: 90, fence: { per: 100, most: 30 }, bounty: 45, fugitive: [45, 65, 100],
   // match     a quick play match played to its end: 1 XP for every `per` of the experience the season ladder COUNTED for it
   //           (server/systems/qprank.js award - after its rules: more for a win, bots less, nothing for a match left or
   //           stood through, the day's ceiling) - so the title is never climbed where the ladder is not

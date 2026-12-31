@@ -612,6 +612,9 @@ add('hat', "The marshal's hat", 'mf', 'western retro', 0, 'gift', { k: 'cowboy',
 add('jacket', "Birdie's windbreaker", 'mf', 'athletic streetwear', 0, 'gift', { k: 'jacket', zipped: 1, gift: 1 }, 'orange', 'white');
 add('hat', "Margot's beret", 'mf', 'hifashion retro', 0, 'gift', { k: 'beret', gift: 1 }, 'burgundy');
 add('jewel', "The Colonel's watch", 'mf', 'retro smart', 0, 'gift', { watch: 1, gift: 1 }, 'silver');
+add('jacket', "Firekeeper's coat", 'mf', 'outdoors work', 0, 'gift', { k: 'coat', gift: 1 }, 'rust');   // (the last three titles' missions: beacons.js, allround.js, onenight.js)
+add('hat', "Champion's headband", 'mf', 'athletic retro', 0, 'gift', { k: 'headband', gift: 1 }, 'gold');
+add('hat', "Headliner's top hat", 'mf', 'nightclub retro', 0, 'gift', { k: 'tophat', gift: 1 }, 'burgundy');
 export const PIECE_IDS = {}; for (const p of PIECES) if (p) PIECE_IDS[p.name] = p.i;
 export const byName = (n) => PIECE_IDS[n] || 0;
 export const fits = (p, base) => !!p && p.b.includes(base);

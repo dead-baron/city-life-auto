@@ -517,14 +517,76 @@ export const MISSION_KINDS = {
     },
     hud: { ready: 'The others are setting up', travel: 'Get to the water', fish: 'Land your best fish' },
   },
+  // THE SIGNAL FIRES (the Explorer's: every title a mission of its own - the owner, 12-27; server/systems/beacons.js): old
+  // fires out in the wild country, the map's own campfires, to be burning all at once.
+  //   whole    what lighting them pays by crew size, split; dark: ...and this much more when the last is lit by night
+  //   fires    how many, by crew size; legPx: how far the next one is from one of them, straight; reach: how far the first may
+  //            be; roadPx, offPx: a road this near, straight, and the way to it on foot; apartPx: none nearer another; farPx: another line of them is offered this far from the last one
+  //   a fire's burning: the time the whole round takes (ridePx, walkPx: px/s on the roads and off them; roadK: how much
+  //            longer the roads are than the straight way; stopS at each) times `burn`, within `burnS`; rain: how much
+  //            faster they burn down in it; lowS: said this long before one goes out
+  //   allK     how many times that round until it is given up
+  beacons: {
+    id: 'beacons', tile: 'expeditions', name: 'The Signal Fires', line: 'Old fires in the wild. All of them burning at once.', icon: 'burn', word: 'job',
+    players: [1, 3], crime: null, note: 'beacons', first: 1000, keepsake: "Firekeeper's coat", setups: [],
+    whole: [2000, 3600, 5000], dark: 1.2, fires: [5, 6, 7], legPx: [3000, 16000], reach: 48000, roadPx: 5200, offPx: 3600, apartPx: 1500, farPx: 14000,
+    ridePx: 300, walkPx: 150, roadK: 1.4, stopS: 12, burn: 1.5, burnS: [300, 1500], rain: 1.6, lowS: 60, allK: 3,
+    finale: { name: 'The last fire', line: 'They only count while they burn.' },
+    steps: {
+      ready: 'Somebody is stacking dry wood by them. It starts soon.',
+      light: 'Light the fires, in any order. Each burns down again.',
+      last: 'One left to light - before the others go out.',
+    },
+    hud: { ready: 'Dry wood is going out', light: 'Light the signal fires', last: 'One fire left to light' },
+  },
+  // THE ALL-ROUNDER (the Contender's own; server/systems/allround.js): three games out of a hat, one go at each, against
+  // three rivals with names, one table.
+  //   whole, placeK, points   as Three Waters' ones; games: how many; skill: how likely each rival is to win a game
+  //   kinds    the games in the hat, and what winning one is: the games' own word for it (careers.js note 'game')
+  //   playS    a game's clock, from when the first of the crew is within nearPx of the place; reachS, gapS: to get to the
+  //            first, and to the next ones; reach: how far a game is looked for, px; apart: none nearer another one
+  allround: {
+    id: 'allround', tile: 'circuits', name: 'The All-Rounder', line: 'Three games out of a hat. One go at each.', icon: 'medal', word: 'job',
+    players: [1, 3], crime: null, note: 'allround', first: 1000, keepsake: 'Champion\'s headband', setups: [],
+    whole: [2800, 4600, 6000], placeK: [1, 0.7, 0.5, 0.35], points: [10, 7, 5, 3], skill: [0.55, 0.45, 0.35], games: 3,
+    kinds: { bowl: ['Bowling', 'bowl 130 or better, or beat the lane'], tennis: ['Tennis', 'win a game on the court'], hoops: ['Hoops', 'sink five in a row'], golf: ['Golf', 'play a hole in par or better'], pool: ['Pool', 'win a frame'] },
+    playS: 420, nearPx: 700, reachS: 600, gapS: 540, reach: 42000, apart: 900, farPx: 9000,
+    finale: { name: 'The last game', line: 'Points for every game. The table decides.' },
+    steps: {
+      ready: 'The names are going in the hat. It starts soon.',
+      travel: 'Get to the game. The clock starts when you are there.',
+      play: 'Play it once, to the end. The first result counts.',
+    },
+    hud: { ready: 'Names are in the hat', travel: 'Get to the game', play: 'Play it once, to the end' },
+  },
+  // ONE NIGHT ONLY (the Performer's own; server/systems/onenight.js): three stages in an evening, a set played through at
+  // each, and what the papers make of it.
+  //   whole    what a perfect evening pays by crew size, split; least: this much of it for any evening played through
+  //   marks    a set's, out of a hundred: how close to the beat, and the crowd (all of them at `crowd` people); last: how many
+  //            times the last stage counts; band: added for everyone else of the crew who played a set there too, up to a hundred
+  //   setS     a stage's clock, from when the first of the crew is within nearPx of it; graceS: a set still going then may end
+  //   at       where a stage may be (places on the map), and how far one is looked for, px; apart, reachS, gapS, farPx
+  onenight: {
+    id: 'onenight', tile: 'circuits', name: 'One Night Only', line: 'Three stages, one evening, your name on the bill.', icon: 'star', word: 'job',
+    players: [1, 3], crime: null, note: 'onenight', first: 1000, keepsake: 'Headliner\'s top hat', setups: [],
+    whole: [3000, 5000, 6600], least: 0.35, marks: { beat: 65, crowd: 35 }, crowd: 9, last: 2, band: 12,
+    setS: 300, graceS: 75, nearPx: 520, reachS: 600, gapS: 480, at: ['station', 'club', 'market', 'cinema', 'marina', 'ride', 'coffee', 'clothing'], reach: 34000, apart: 2600, farPx: 9000,
+    finale: { name: 'The headline', line: 'The last stage counts double.' },
+    steps: {
+      ready: 'The posters are going up. It starts soon.',
+      travel: 'Get to the stage. The clock starts when you are there.',
+      play: 'Play a set through: the closer to the beat, the bigger the crowd.',
+    },
+    hud: { ready: 'Posters are going up', travel: 'Get to the stage', play: 'Play a set through' },
+  },
 };
 // which jobs feed which title (server/systems/titles.js pays the XP; a title's page in the Titles app lists its own; '#bounties':
 // not a kind of this frame but a board of its own - the Bounties app)
-export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'tower', 'run'], bounty: ['#bounties'], medic: ['incident'], driver: ['secure', 'run'], pilot: ['vip', 'run'], treasure: ['tornmap'], hunter: ['legend'], farmer: ['fair'], racer: ['circuit'], angler: ['waters'] };
+export const TITLE_MISSIONS = { thief: ['gow', 'bank', 'cage', 'tower', 'run'], bounty: ['#bounties'], medic: ['incident'], driver: ['secure', 'run'], pilot: ['vip', 'run'], treasure: ['tornmap'], hunter: ['legend'], farmer: ['fair'], racer: ['circuit'], angler: ['waters'], explorer: ['beacons'], contender: ['allround'], performer: ['onenight'] };
 // what stands in the trophy case for each kind of job, once you have its keepsake (server/systems/trophies.js; drawn by client/art2/
 // props-home.js trophyCase). The place in the list is the bit it is sent as: a new one goes at the end
 export const TROPHIES = [['gow', 'a gold bar'], ['bank', 'a vault door'], ['cage', 'casino chips'], ['tower', 'a glass tower'], ['run', 'a boat'], ['incident', 'a first aid case'], ['secure', 'a shield'],
-  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter'], ['story2', 'a street sign'], ['story3', 'a postcard']];
+  ['vip', 'a propeller'], ['tornmap', 'a treasure map'], ['legend', 'antlers'], ['fair', 'a blue ribbon'], ['circuit', 'a checkered flag'], ['waters', 'a silver fish'], ['story', 'a lighter'], ['story2', 'a street sign'], ['story3', 'a postcard'], ['beacons', 'a signal fire'], ['allround', 'a winner\'s cup'], ['onenight', 'a microphone']];
 // a vehicle of its own for whoever has been paid for a job this many times (shared/vehicles2.js: never for sale; into your garage for
 // good, `keep`, as a title's are): missions.js finish
 export const JOB_VEHICLE_AT = 5;
@@ -539,6 +601,9 @@ export const LEGEND = MISSION_KINDS.legend;
 export const FAIR = MISSION_KINDS.fair;
 export const CIRCUIT = MISSION_KINDS.circuit;
 export const WATERS3 = MISSION_KINDS.waters;
+export const BEACONS = MISSION_KINDS.beacons;
+export const ALLROUND = MISSION_KINDS.allround;
+export const ONENIGHT = MISSION_KINDS.onenight;
 export const incidentPay = (n) => { const [a, b] = INCIDENT.hurt[Math.max(1, Math.min(INCIDENT.players[1], n)) - 1]; return a * INCIDENT.pay.minor + b * INCIDENT.pay.bad; };
 // what the buyer pays a crew of n for all of it (no bonus): each has a vehicle and its load
 export const runPay = (ap, n) => { const A = RUN.approaches[ap], k = Math.max(1, Math.min(A.players[1], n)); return Math.round(A.crates * A.price * k * RUN.crewK[k - 1]); };
