@@ -249,7 +249,7 @@ export function createPhone(ctx) {
     const j = board && board.job, live = board && board.act ? null : ctx.job && ctx.job();   // (an activity's in the tracker: the job's own line)
     if (!j) return '';
     return `<div class="ph-cur"><div class="ph-cur-top"><span>ON A JOB · ${esc(JOB_NAME[j.type] || String(j.type || '').toUpperCase())}</span>${j.pay ? `<span>$${Math.round(j.pay).toLocaleString('en-US')}</span>` : ''}</div>`
-      + `<b>${esc((live && live.text) || j.text)}</b><div class="ph-cur-acts">${live && (live.x || live.y) ? '<button class="btn btn-1" data-act="showjob">Show on map</button>' : ''}<button class="btn btn-x" data-act="cancel">Quit job</button></div></div>`;
+      + `<b>${esc((live && live.text) || j.text)}</b><div class="ph-cur-acts">${live && (live.x || live.y) ? '<button class="btn btn-1" data-act="showjob">' + (j.again ? 'Map' : 'Show on map') + '</button>' : ''}${j.again ? '<button class="btn" data-act="again">Start over</button>' : ''}<button class="btn btn-x" data-act="cancel">Quit job</button></div></div>`;
   }
   function wire(el) {
     for (const b of el.querySelectorAll('[data-go="camera"]')) b.onclick = () => ctx.cine();   // (the Camera: the cinematic mode - client/director.js)
@@ -356,6 +356,7 @@ export function createPhone(ctx) {
     for (const b of el.querySelectorAll('[data-act="clearlog"]')) b.onclick = () => { clearLog(); render(); };
     for (const b of el.querySelectorAll('[data-report]')) b.onclick = () => { b.disabled = true; ctx.send({ t: 'phone', a: 'report', id: b.dataset.report }); };
     for (const b of el.querySelectorAll('[data-act="quitact"]')) b.onclick = () => { if (b.dataset.sure) { b.disabled = true; ctx.send({ t: 'phone', a: 'quit', k: b.dataset.k }); ctx.close(); } else { b.dataset.sure = '1'; b.textContent = 'Press again to quit'; } };
+    for (const b of el.querySelectorAll('[data-act="again"]')) b.onclick = () => { if (b.dataset.sure) ctx.send({ t: 'phone', a: 'again' }); else { b.dataset.sure = '1'; b.textContent = 'Press again'; } };
     for (const b of el.querySelectorAll('[data-act="cancel"]')) b.onclick = () => { if (b.dataset.sure) ctx.send({ t: 'phone', a: 'cancel' }); else { b.dataset.sure = '1'; b.textContent = 'Press again to quit'; } };
     wireCrew(el, () => crew, ctx);   // (the Crew app: server crews.js)
     for (const b of el.querySelectorAll('[data-act="clearwp"]')) b.onclick = () => { ctx.setWaypoint(null); render(); };

@@ -81,14 +81,14 @@ const CSS = `
 `;
 let styled = 0;
 const css = () => { if (styled || typeof document === 'undefined') return; styled = 1; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
-// the perks (shared/rules-perks.js; server/systems/perks.js): at each tier, one of two
+// the perks (shared/rules-perks.js; server/systems/perks.js): at Skilled and Expert one of two, at Master all six
 function perkRows(t) {
   if (!t.pk || !PERKS[t.k]) return '';
-  return '<h3>Perks</h3>' + PERKS[t.k].map((pair, i) => {
-    const [on, left] = t.pk[i], open = t.xp && t.tier >= i + 1, soon = !open && (t.xp ? t.tier : 0) === i;
-    const hint = open ? (on ? (left ? `can change in ${left}` : 'tap the other to change') : 'pick one') : 'not yet';
+  return `<h3>Perks</h3><p class="ph-hint">${t.pk[0][0] === '*' ? 'A Master has all six.' : 'Pick one of each pair. A Master gets all six.'}</p>` + PERKS[t.k].map((pair, i) => {
+    const [on, left] = t.pk[i], all = on === '*', open = t.xp && t.tier >= i + 1, soon = !open && (t.xp ? t.tier : 0) === i;
+    const hint = all ? 'both yours' : open ? (on ? (left ? `can change in ${left}` : 'tap the other to change') : 'pick one') : 'not yet';
     return `<p class="ph-hint">${TIERS[i + 1]} - ${esc(hint)}</p><div class="tl-pk${open && !on ? ' pick' : ''}">`
-      + pair.map(([id, n, what]) => `<button class="${on === id ? 'on' : !open || (on && left) ? 'off' : ''}" ${open && on !== id && !left ? `data-pk="${id}"` : 'disabled'}><b>${on === id ? '✓ ' : ''}${esc(n)}</b>${open || soon ? `<small>${esc(what)}</small>` : ''}</button>`).join('') + '</div>';
+      + pair.map(([id, n, what]) => `<button class="${all || on === id ? 'on' : !open || (on && left) ? 'off' : ''}" ${open && !all && on !== id && !left ? `data-pk="${id}"` : 'disabled'}><b>${all || on === id ? '✓ ' : ''}${esc(n)}</b>${open || soon ? `<small>${esc(what)}</small>` : ''}</button>`).join('') + '</div>';
   }).join('');
 }
 const pct = (n, need) => Math.max(0, Math.min(100, Math.round(100 * n / Math.max(1, need))));

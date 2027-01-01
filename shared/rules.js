@@ -441,7 +441,7 @@ export const BAIL_HURT_PER_PX = 0.2;          // above it, landing damage per px
 export const JOB_TIERS = [
   { name: '$', minDist: 0, maxDist: 3000, base: 120, perPx: 0.03, limit: 360 },
   { name: '$$', minDist: 3000, maxDist: 6500, base: 250, perPx: 0.05, limit: 540 },
-  { name: '$$$', minDist: 6500, maxDist: 30000, base: 450, perPx: 0.07, limit: 780 },
+  { name: '$$$', minDist: 6500, maxDist: 30000, base: 450, perPx: 0.025, limit: 780 },   // (0.07 before 12-31: a trip across World v3 paid $2,500 for three minutes)
 ];
 export const PATROL_PAY = [250, 450];        // police patrol call reward range (paid to the bank)
 export const PATROL_SEARCH_S = [6, 14];      // how long you look around before the crime kicks off
@@ -1231,11 +1231,12 @@ export const BOOM_TEST_KINDS = ['small', 'medium', 'big', 'ultra', 'car', 'launc
 // takes hardLife s off it); lost or found dead the call pays nothing. Paid at a hospital's pad (the roof's or the
 // yard's): base + perKm a km (1000 px) of the call's distance from the hospital, up to +fast (a fraction) for a quick
 // rescue (the time against parS + a second per perKmS px), less hardCut a hard landing with someone aboard (down to
-// minPay of it); samaritan points a rescue.
+// minPay of it); samaritan points a rescue. (perKm 90 -> 18, 12-31: set for the small city; on World v3's distances a rescue paid
+// $2,600 where its card said $990 at most, and an hour of them five times what any other honest work brings)
 export const SAR = {
   firstS: 8, gapS: [25, 50], callS: 720, shiftS: 3600, dist: [1400, 24000], draws: 4, circleR: 900, seeR: 560, landR: 320, boardS: 3,
   hoist: { reach: 80, maxLen: 300, payout: 85, winch: 110, drift: 120 },
-  life: [260, 380], hardLife: 40, base: 260, perKm: 90, fast: 0.6, parS: 120, perKmS: 70, hardCut: 0.25, minPay: 0.4, samaritan: 6,
+  life: [260, 380], hardLife: 40, base: 260, perKm: 18, fast: 0.6, parS: 120, perKmS: 70, hardCut: 0.25, minPay: 0.4, samaritan: 6,
 };
 // ---- charter pilot (H59; the owner: "Private helicopter pilot for rich billionaire customers flying around the world from
 // location to location") - server/systems/charter.js. Bookings one after another (firstS after signing on, gapS after
@@ -1243,7 +1244,9 @@ export const SAR = {
 // within landR px and they board (boardS); landed within destR px of the destination they step out. The fare: base +
 // perKm a km (1000 px); the tip up to tip of the fare: none after a hard landing, less the more health the helicopter
 // loses on the way (none at hurtHp), and the quicker the better (par: parS + a second per perKmS px).
-export const CHARTER = { firstS: 8, gapS: 20, shiftS: 3600, waitS: 600, pickupMax: 6000, minTrip: 3000, landR: 320, boardS: 3, destR: 240, base: 180, perKm: 70, tip: 0.5, hurtHp: 60, parS: 60, perKmS: 300 };
+// (perKm 70 -> 7 and nobody going further than maxTrip, 12-31: World v3 is ten times the small city these were set for - a flight
+// across it paid $8,700 for three minutes where its card said $1,110 at most, twelve times any other honest work)
+export const CHARTER = { firstS: 8, gapS: 20, shiftS: 3600, waitS: 600, pickupMax: 6000, minTrip: 3000, maxTrip: 60000, landR: 320, boardS: 3, destR: 240, base: 180, perKm: 7, tip: 0.5, hurtHp: 60, parS: 60, perKmS: 300 };
 // ---- crop dusting (the owner, 2026-10-14: "the farm should have a small farm runway or two for crop dusters for the crop
 // duster missions") - server/systems/dusting.js. The co-op's crop duster issued at the nearest farm strip; a contract is
 // fields of the crop patches within range px of the strip (a patch: a cell of cell x cell tiles at least minCrop crops,
@@ -1264,7 +1267,7 @@ export const DUST = { fields: 3, range: 38000, cell: 24, subs: 4, minCrop: 0.45,
 // a call.
 export const COAST = {
   firstS: 8, gapS: [20, 40], shiftS: 3600, dist: [1200, 4000], smuggle: 0.65,
-  run: [2500, 5000], top: 470, stopR: 240, stopHeliR: 320, stopAlt: 320, stopS: 4, boardR: 180, boardAlt: 220, loseR: 5000, loseS: 25, bust: 300, cut: 0.5,
+  run: [2500, 5000], top: 470, stopR: 240, stopHeliR: 320, stopAlt: 320, stopS: 4, boardR: 180, boardAlt: 220, loseR: 5000, loseS: 25, bust: 300, cut: 0.07,
   circleR: 500, seeR: 600, callS: 600, reachBoat: 120, ashoreR: 110, rescue: 280, fast: 0.5, parS: 150, samaritan: 10,
 };
 // ---- gardening (H61; the owner, 2026-10-11: "Have we added farm jobs and gardening mechanics yet?") - server/systems/
@@ -1445,8 +1448,8 @@ export const FIRE = {
 // the hospital; samaritan points a call.
 export const MEDIC = {
   firstS: 12, gapS: 25, shiftS: 1800, minD: 600, maxD: 4500, callS: 240,
-  treatS: 3, treatR: 60, lifeS: { minor: 240, serious: 150 }, rideS: 180, hospitalR: 460,
-  pay: { minor: 140, serious: 220, player: 200, perKm: 60, fast: 0.5, parS: 60, kmS: 600, samaritan: 2 },
+  treatS: 3, treatR: 60, sideR: 260, lifeS: { minor: 240, serious: 150 }, rideS: 180, hospitalR: 460,
+  pay: { minor: 140, serious: 220, player: 200, perKm: 8, fast: 0.5, parS: 60, kmS: 600, samaritan: 2 },
 };
 
 
@@ -1464,7 +1467,10 @@ export const MAIL = { util: 45, week: 7, late: 15, odds: 0.35, off: 20, keep: 12
 // ---- driving for a living (H72): taxijob.js (fares: flag + perKm a 1000 px, tip for quick and smooth; bail after bail
 // scares), busjob.js (perStop on time - late s grace - and perPax), towjob.js (pay + perKm to the yard)
 export const CAB = { firstS: 5, gapS: 12, shiftS: 1800, waitS: 300, flag: 25, perKm: 50, tip: 0.4, parS: 30, kmS: 450, boardR: 150, dropR: 240, trip: [1500, 6000], hail: [350, 1500], bump: 140, bail: 3 };
-export const BUSJOB = { perStop: 40, perPax: 12, late: 25, haltR: 170, dwellS: 4, wait: [1, 4], speed: 140 };
+// (towjob and paramedic: perKm 60 -> 25 and 60 -> 8, 12-31: from the live city's country a hospital or an impound is ten or twenty km off)
+// (perKm: ...and by how far it was from the stop before - 12-31: World v3's lines are ten times the small city's, and a round of
+// one paid $1,600 an hour)
+export const BUSJOB = { perStop: 40, perKm: 8, perPax: 12, late: 25, haltR: 170, dwellS: 4, wait: [1, 4], speed: 140 };
 // (b8a) a player hailing a cab: offered to the on-duty cab drivers within hailR px for hailS s (the city's taxi races
 // them there); the rider pays the meter (flag + perKm) to the driver
 export const CABHAIL = { hailR: 9000, hailS: 240, moveR: 320, boardR: 170 };
@@ -1486,8 +1492,10 @@ export const RIG = { crates: 8, haul: [25000, 140000], base: 250, perKm: 14, hit
 // (b8a) the mail carrier (mailjob.js): a van route of van stops (parcels of them parcels in the van) in a neighbourhood
 // hood px from the post office within routeR, or a walking round of walk stops within walkR of it; letter / parcel pay
 // a stop, bonus for the whole round in its time (limitS a stop + 120); post within postR on foot or vanR stopped in the van
-export const MAILJOB = { van: 8, walk: 5, parcels: 2, letter: 22, parcel: 48, bonus: 120, limitS: 70, hood: [1800, 7000], routeR: 900, walkR: 1300, postR: 70, vanR: 120, doorR: 80 };
-export const TOWJOB = { firstS: 8, gapS: 20, shiftS: 1800, pay: 150, perKm: 60, touch: 16, hookS: 3, yardR: 340 };
+// (12-31: no home of World v3's middle has a mailbox by it, and the van could only post into one: at a door it is doorVanR from
+// the van's middle, and a van's round goes to homes with a road within kerbR of the door)
+export const MAILJOB = { van: 8, walk: 5, parcels: 2, letter: 22, parcel: 48, bonus: 120, limitS: 70, hood: [1800, 7000], routeR: 900, walkR: 1300, postR: 70, vanR: 120, doorR: 80, kerbR: 190, doorVanR: 270 };
+export const TOWJOB = { firstS: 8, gapS: 20, shiftS: 1800, pay: 150, perKm: 25, touch: 16, hookS: 3, yardR: 340 };
 // the Employment Center (the owner, 11-16: "office work or employment center options in the city so we can send beta
 // players that way" - server/systems/jobcenter.js): office work at its front desk, a round of `items` tasks (sorting
 // the mail, typing up invoices, putting calls through) in at most roundS s; pay a task right, bonus for a clean round;

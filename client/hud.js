@@ -4,7 +4,7 @@ import { logNote, noteLine, promptWords, promptFades, fitPrompt } from './notelo
 import { loadout } from '../shared/loadout.js';
 import { WEAPONS, ITEMS, PACK_TIERS } from '../shared/items.js';
 import { T, TILE, gameClock, WEATHER } from '../shared/constants.js';
-import { glyph, formatPrompt, localizeText, keyName } from './glyphs.js';
+import { glyph, formatPrompt, localizeText, keyName, keysHtml } from './glyphs.js';
 import { input } from './input.js';
 import { EVENT_KINDS } from '../shared/worldevents.js';
 import { DISTRICTS } from '../shared/mapcore.js';
@@ -108,6 +108,16 @@ export class HUD {
     document.querySelector('#tbtns [data-b="action"]')?.addEventListener('touchstart', pressed, { passive: true });
     // the screen turned: the touch prompt's card fitted to its new room (after client/touchslots.js has placed the slots)
     addEventListener('resize', () => setTimeout(() => { if (input.device === 'touch') fitPrompt($('helpbox')); }, 160));
+  }
+  // what else could be done here (server players.js interactions: me.pmo, their words in turn): the next of them on a line of
+  // its own under the prompt - the key, the pad's button or a tap goes on to it, and it changes places with the prompt
+  others(me) {
+    const b = $('helpmore'), L = me.prompt && !me.dead ? me.pmo : null, sig = L ? L.join('|') + input.device : '';
+    if (b.dataset.sig === sig) return;
+    b.dataset.sig = sig; b.classList.toggle('off', !L);
+    if (!L) return;
+    b.innerHTML = `${input.device === 'touch' ? '<b>OR</b>' : glyph('choose')}<span>${input.device === 'touch' ? '' : 'or: '}${keysHtml(L[0])}</span>${L.length > 1 ? `<small>+${L.length - 1}</small>` : ''}`;
+    b.setAttribute('aria-label', `Or: ${L[0]}`);
   }
   // the prompt's tick: what Act offered is done (it went, or changed, within a moment of the press)
   promptDone(pr) {
@@ -222,7 +232,7 @@ export class HUD {
         // A new target, or this one again after leaving it, brings it back; one that counts down or asks stays
         pr.classList.remove('faded'); clearTimeout(this.fadeT);
         const words = me.prompt;
-        this.fadeT = setTimeout(() => { if (pr.dataset.sig === sig && promptFades(words, pr.classList.contains('armed'))) pr.classList.add('faded'); }, PROMPT_FADE_S * 1000);
+        this.fadeT = setTimeout(() => { if (pr.dataset.sig === sig && !(this.me && this.me.pmo) && promptFades(words, pr.classList.contains('armed'))) pr.classList.add('faded'); }, PROMPT_FADE_S * 1000);
       }
       pr.classList.remove('off');
       // what it would do is a crime (server players.js: me.pcr 1, a felony 2): no warning plate, only the key - the
@@ -235,6 +245,7 @@ export class HUD {
       this.actBtn = null; document.body.classList.remove('p-act');
       setActKind('interact'); setActWord('ACT'); actFace();
     }
+    this.others(me);
     document.body.classList.toggle('carrying', !!me.carrying);
     this.info?.me(me, prev);   // (the vitals' numbers, the status line, the stars, the weapon plate, the job card: hudinfo.js)
     const rb = $('rob');

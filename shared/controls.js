@@ -1,6 +1,6 @@
 // Logical actions and how each device triggers them. The HUD prompts, the first goal's lines and the Guide all read
 // these tables, so a rebind here updates every hint in the game.
-export const KEY_ACTION = { E: 'action', F: 'vehicle', Q: 'throw', R: 'reload', X: 'use', H: 'horn', SPACE: 'dive', TAB: 'nextw', M: 'map', CLICK: 'fire', SHIFT: 'sprint', V: 'cruiser', P: 'phone', I: 'bag', L: 'light', G: 'dance', T: 'chat', B: 'emote' };
+export const KEY_ACTION = { E: 'action', F: 'vehicle', Q: 'throw', R: 'reload', X: 'use', H: 'horn', SPACE: 'dive', TAB: 'nextw', M: 'map', CLICK: 'fire', SHIFT: 'sprint', V: 'cruiser', P: 'phone', I: 'bag', L: 'light', G: 'dance', T: 'chat', B: 'emote', Z: 'choose' };
 // (on a skateboard the fire button is the trick button: shared/skate.js)
 // (light shares D-pad up with the horn: the horn is only in a vehicle, the flashlight only on foot)
 // On a pad (tasks #301, #411): RT fires and the right stick only aims (Settings: "right stick full push fires" puts the
@@ -15,6 +15,7 @@ export const PAD = {
   move: ['L-STICK', 'stick'], aim: ['R-STICK', 'stick'], gas: ['RT', 'bumper'], brake: ['LT', 'bumper'], pause: ['MENU', 'sys'], back: ['B', 'b'],
   steer: ['L-STICK', 'stick'], block: ['LT', 'bumper'],
   dance: ['L3', 'stick'],
+  choose: ['D↓', 'sys'],   // (more than one thing to do here: on to the next - players.js choose; before the police car, which shares it)
   chat: ['HOLD LB', 'bumper'],   // (chat on a pad: the quick radial's lines, or its Type - an on-screen keyboard; the phone's Messages app for texts)
   emote: ['HOLD LB', 'bumper'],   // (the emotes on a pad: the quick radial; its More, the phone's Emote screen - every emote, dance and pose)
   trick: ['RT', 'bumper'],   // (on a skateboard: shared/skate.js)
@@ -28,6 +29,7 @@ export const TOUCH = {
   move: 'LEFT THUMB', aim: 'DRAG FIRE', gas: 'LEFT THUMB', brake: 'BRAKE', pause: '⚙', back: '▾ HIDE',
   steer: 'LEFT THUMB', block: 'HOLD BLOCK',
   dance: '📱 DANCE',
+  choose: 'TAP IT',
   chat: 'CHAT',   // (the chat button by the left thumb: client/chat.js, client/main.js)
   emote: 'EMOTE',   // (the emote button beside it: client/emotes.js)
   trick: 'TRICK',
@@ -46,6 +48,7 @@ export const KB = {
   move: 'WASD', aim: 'RMB', gas: 'W', brake: 'S', pause: 'ESC', back: 'ESC',
   steer: 'A/D', block: 'RMB',
   dance: 'G',
+  choose: 'Z',
   chat: 'T',
   emote: 'B',
   trick: 'CLICK',

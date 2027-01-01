@@ -1,7 +1,7 @@
 // Perks: a title's choices (docs/ENDGAME-PLAN-2026-12-26.md part 1, "Trees, not lists: at ranks 5, 10 and 15 a discipline
 // offers a choice of two perks that change how it plays, not how hard you hit"; the owner, 12-27 01:00: "some really good
-// calls on the progression systems and rewards"). At Skilled, Expert and Master a title asks you to pick one of two. Free;
-// changed as often as once a day (PERK_SWAP_H). None of them touches a fight between players or a match in Quick Play - the
+// calls on the progression systems and rewards"). At Skilled and Expert a title asks you to pick one of two; a
+// Master has all six (12-31: server/systems/perks.js). Free; changed as often as once a day (PERK_SWAP_H). None of them touches a fight between players or a match in Quick Play - the
 // Gladiator has none - and none can be bought.
 // PERK: every number, in one place, his to tune. PERKS: the pairs, by title: [id, name, what it does - said in one line,
 // from the numbers]. Kept on the profile (profile.titles.pk = { <title>: [id | 0, id | 0, id | 0] }); asked for with

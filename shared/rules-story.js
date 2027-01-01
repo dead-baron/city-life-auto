@@ -28,7 +28,7 @@
 export const STORY = {
   id: 'favour', name: 'The Favor', chapter: 'Chapter one', line: 'Rosa did you a favor. Now she would like one back.',
   nudge: 'I hear you work now. Good. You owe me a favor, by the way. Missions, on your phone. Under Story.',
-  hudMax: 27, reachPx: 90, nearPx: 240, boardPx: 150, restS: 20, chaseN: 2, bankS: 6, robS: 45, comeS: 5, lateS: 16,
+  hudMax: 27, reachPx: 90, nearPx: 340, boardPx: 150, restS: 20, chaseN: 2, bankS: 6, robS: 45, comeS: 5, lateS: 16,
   steps: [
     { id: 'parcel', t: 'Arrival debt', who: 'rosa', cash: 400,
       say: 'You got off a train and nobody asked your name. That was me. So you owe me one. A small one. Probably.',

@@ -763,7 +763,7 @@ function fixedStep() {
   if (spec) { /* the free camera has the pad */ } else if (!inOverlay && input.padStart && S.playing) openHub('pause');
   if (!inOverlay && !S.playing) titlePad();
   const ch = !!(DIR && DIR.holds()), padUI = !spec && !ch && !inOverlay && S.playing && !S.hud.menuOpen && !S.bigmap, up = padUI && !(S.me && S.me.dead);   // (down, the D-pad picks where to wake up)
-  if (up && input.padCall && S.me && S.me.cruiser) callCruiser();   // (D-pad down: the cop car)
+  if (up && input.padCall && !chooseAct() && S.me && S.me.cruiser) callCruiser();   // (D-pad down: the next thing to do here, else the cop car)
   if (up && input.padPhone) openHub('phone');
   // the bag (D-pad →) and the quick wheel (hold View, point with the right stick, let go)
   if (padUI && input.padRight) toggleBag();
@@ -1872,6 +1872,7 @@ initInput(canvas, {
     if (k === 'Escape') { if (topOverlay()) { if (topOverlay() !== 'gate') closeOverlay(); } else if (S.hud?.menuOpen) S.hud.closeMenu(); else if (S.bigmap) toggleMap(false); else if (S.playing) openHub('pause'); }
     if (k === 'KeyM' && S.playing && (!topOverlay() || HUB_IDS.includes(topOverlay()))) hubToggle('map');
     if (k === 'KeyV' && S.playing && !topOverlay()) callCruiser();
+    if (k === 'KeyZ' && S.playing && !topOverlay() && !S.hud.menuOpen) chooseAct();
     if (k === 'Backquote' && S.playing) { if (topOverlay() === 'dev') closeOverlay('dev'); else openDebug(); }
     if (k === 'Enter' && !S.playing && S.welcomed) $('play').click();
   },
@@ -3122,6 +3123,13 @@ function baseZoom() {
   return long / (viewH * 16 / 9) * (S.camScale || 1); // (S.camScale: a closer camera, for trying framings)
 }
 
+// ---- more than one thing the action button could do here: on to the next (client/hud.js others; server players.js choose) ----
+function chooseAct() {
+  if (!S.me || S.me.dead || !S.me.pmo) return false;
+  send({ t: 'act', n: 1 }); sfx('click', 0.5);
+  return true;
+}
+$('helpmore').addEventListener('click', (e) => { e.preventDefault(); chooseAct(); });
 // ---- personal police cruiser: radio dispatch, then an arrow leads you to it ------------------
 function callCruiser() {
   const c = S.me && S.me.cruiser;
