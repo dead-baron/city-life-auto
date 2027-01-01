@@ -163,6 +163,8 @@ function scratch() {
   return B;
 }
 let SG = null;
+// (39 MB of it: let go once nothing has been baked for a while - worker.js; the next bake makes it afresh. 12-30)
+export function letGo() { B = SG = null; }
 function scratchG() {
   if (!SG) SG = new GBuf(CHUNK, CHUNK);
   else { SG.col.fill(0); SG.nrm.fill(0); SG.z.fill(0); SG.emi.fill(0); SG.flag.fill(0); }

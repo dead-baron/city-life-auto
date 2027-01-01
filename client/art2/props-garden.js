@@ -285,13 +285,22 @@ export function fishingPier(len = 120, w = 30, h = 10, on = 0.6) {
   m.lamp = { x: lx - 10.5 - len / 2, y: 4 - w / 2, z: h + 28 };
   return m;
 }
-// a raised plank boardwalk (len along x) on short posts, rails on the north (rails 'n'), south ('s') or both
-export function boardwalk(len = 160, w = 30, h = 8, rails = 'ns') {
+// a raised plank boardwalk (len along x) on short posts, rails on the north (rails 'n'), south ('s') or both.
+// cut [s0, k0, s1, k1]: its ends cut on a slant where it meets another run at a bend - s in from each end at the middle,
+// k more a px toward +y (the tangent of half the bend) - a post at each corner, so two runs meet on one line (12-30: laid
+// over each other they clipped). gaps [[side, x0, x1], ..]: a way through a rail (-1 north, 1 south)
+export function boardwalk(len = 160, w = 30, h = 8, rails = 'ns', cut = null, gaps = null) {
   const m = new Vox(len, w, h + 24);
   const plank = m.mat({ ramp: R('#8a6646', 6, 3), k: 3, shade: (x, y) => (Math.round(x) % 5 === 0 ? -1.1 : 0) + (hash(Math.floor(x / 5), 1, 9) - 0.5) * 0.6 });
   const post = m.mat({ ramp: R('#5e4434', 6, 3), k: 3 }), rail = m.mat({ ramp: R('#7a5a40', 6, 3), k: 3 });
   m.box(0, 3, h - 3, len, w - 3, h, plank); m.box(0, 4, 0, len, 6, h - 3, post); m.box(0, w - 6, 0, len, w - 4, h - 3, post);
   for (const side of rails) { const y = side === 'n' ? 1 : w - 4; for (let x = 2; x < len; x += 20) m.box(x, y, 0, x + 3, y + 3, h + 18, post); m.box(0, y, h + 15, len, y + 3, h + 18, rail); m.box(0, y + 0.5, h + 7, len, y + 2.5, h + 9, rail); }
+  for (const [side, x0, x1] of gaps || []) { const y = side < 0 ? 1 : w - 4; m.box(x0, y, h, x1, y + 3, h + 18, 0); for (const x of [x0 - 3, x1]) m.box(x, y, 0, x + 3, y + 3, h + 18, post); }
+  if (cut) {
+    const [s0, k0, s1, k1] = cut, at0 = (y) => s0 + k0 * (y - w / 2), at1 = (y) => len - s1 - k1 * (y - w / 2);
+    for (const y of [1, w - 4]) for (const x of [s0 && at0(y + 1.5), k1 && at1(y + 1.5)]) if (x) m.box(Math.round(x) - 2, y, 0, Math.round(x) + 2, y + 3, h + 18, post);
+    m.fill((x, y) => (x < at0(y) - 1.2 || x > at1(y) + 1.2 ? 0 : -1));
+  }
   return m;
 }
 // a marsh's bird hide (Nature-C3: shared/world3-marsh.js): a plank hut on piles over the water, its door on the walk's
@@ -1092,7 +1101,14 @@ export function mxTrailer(c = 0) {
   const body = m.mat({ ramp: R(['#e8e6e0', '#2a4a8a', '#c8342e'][c % 3], 6, 3), k: 3, shade: (x, y, z) => (Math.round(z) % 12 === 0 ? -0.5 : 0) });
   const stripe = m.mat({ ramp: R(['#c8342e', '#e8c030', '#202024'][c % 3], 5, 2), k: 3 }), dark = m.mat({ ramp: R('#202024', 4, 2), k: 1 });
   const tyre = m.mat({ ramp: R('#1a1a1c', 4, 1), k: 1 }), ramp = m.mat({ ramp: MAT.metal, k: 3, shade: (x) => (Math.round(x) % 4 === 0 ? -0.8 : 0) });
-  m.box(RL, 2, 8, RL + L, W - 2, H, body);
+  // (12-30: a roof of ribbed sheet with two vents and a rail round it, a side door and its window, a number - it was a plain box)
+  const roof = m.mat({ ramp: R(['#e8e6e0', '#2a4a8a', '#c8342e'][c % 3], 6, 3), k: 3, shade: (x) => (Math.floor((x - RL) / 2) % 6 === 0 ? -1.1 : 0) }), trim = m.mat({ ramp: MAT.metal, k: 3 }), glass = m.mat({ ramp: MAT.glassDark, k: 3, flag: F_GLASS });
+  m.box(RL, 2, 8, RL + L, W - 2, H, body); m.box(RL + 2, 4, H - 1, RL + L - 2, W - 4, H, roof);
+  for (const y of [2, W - 4]) m.box(RL, y, H - 1, RL + L, y + 2, H + 1, trim);
+  for (const x of [RL, RL + L - 2]) m.box(x, 2, H - 1, x + 2, W - 2, H + 1, trim);
+  for (const x of [RL + 26, RL + 82]) { m.box(x, W / 2 - 6, H, x + 12, W / 2 + 6, H + 3, trim); m.box(x + 2, W / 2 - 4, H + 3, x + 10, W / 2 + 4, H + 4, dark); }
+  m.box(RL + 34, W - 2, 10, RL + 36, W - 1, 44, dark); m.box(RL + 52, W - 2, 10, RL + 54, W - 1, 44, dark); m.box(RL + 34, W - 2, 42, RL + 54, W - 1, 44, dark); m.box(RL + 38, W - 2, 32, RL + 50, W - 1, 40, glass); m.box(RL + 48, W - 2, 18, RL + 51, W - 1, 21, trim);
+  for (const y of [1, W - 2]) { m.box(RL + 8, y, 32, RL + 10, y + 1, 42, stripe); m.box(RL + 14, y, 32, RL + 22, y + 1, 34, stripe); m.box(RL + 20, y, 34, RL + 22, y + 1, 37, stripe); m.box(RL + 14, y, 36, RL + 22, y + 1, 38, stripe); m.box(RL + 14, y, 38, RL + 16, y + 1, 41, stripe); m.box(RL + 14, y, 40, RL + 22, y + 1, 42, stripe); }
   m.box(RL, W - 2.5, 22, RL + L, W - 1.5, 28, stripe); m.box(RL, 1.5, 22, RL + L, 2.5, 28, stripe);
   m.box(RL, 6, 10, RL + 1, W - 6, H - 2, dark);   // (the open tail)
   m.fill((x, y, z) => (x < RL && y > 6 && y < W - 6 && z < 8 * (x / RL) + 1 && z > 8 * (x / RL) - 2 ? ramp : -1), 0, 0, 0, RL, W, 10);

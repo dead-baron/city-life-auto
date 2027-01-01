@@ -143,7 +143,7 @@ async function bakeOf(it, id) {
     let step = it.next();
     while (!step.done) { await pause(); offCheck(id); step = it.next(); }
     return step.value;
-  } finally { baking--; }
+  } finally { baking--; clearTimeout(restT); restT = setTimeout(rest, 20000); }
 }
 // ---- the art from the server (server/artcdn.js) ---------------------------------------------------------------------
 // The server bakes the world's chunks with this same code and keeps them: one it has is downloaded (about 250 KB, a
@@ -265,8 +265,15 @@ function barrierPos(k) {
 // A window left behind is emptied once nothing is being baked against it (12-30): one thing that remembers it - statics.js
 // keeps the last city it looked a sign up in - kept all 117 MB of it here until a bake against the new one, which with the
 // server's art may never come.
+let baking = 0, restT = 0, SHORT = false;
+// Nothing baked here for a while (the server's art: weeks may go by): the working room of a bake, and on a phone the statics it
+// kept, are let go (12-30: 39 MB and up to 40, in each worker, for good after one broken lamp post)
+function rest() {
+  if (baking) return;
+  for (const m of [chunkProviders.ground, chunkProviders.statics]) if (m && m.letGo) m.letGo();
+  if (PHONE && statCache) statCache.clear();
+}
 // (a device short of memory: at once, not 5 s on - the window coming in and the one left were both here for that long, 12-31)
-let baking = 0, SHORT = false;
 function emptied(old) { setTimeout(() => { if (baking) emptied(old); else for (const k of Object.keys(old)) try { old[k] = undefined; } catch { /* a constant */ } }, SHORT ? 50 : 5000); }
 // (what came with a window - its message, the one before it - is collected when something here next asks for memory, which with
 // the server's art may be minutes: asked for now, as client/worldgen.js tidyUp does and for its reasons)

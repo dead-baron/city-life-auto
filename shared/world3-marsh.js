@@ -15,7 +15,7 @@ import { T, TILE } from './constants.js';
 import { MARSH_BOX } from './world3-waterbodies.js';
 
 export const MARSH = {
-  name: 'Egret Marsh Boardwalk', district: 53, seg: [6, 14], segs: 6, turn: [0.75, -0.95, 0.85, -0.7, 0.9], plat: [7, 5],
+  name: 'Egret Marsh Boardwalk', district: 53, seg: [6, 14], segs: 6, turn: [4, -5, 4, -4, 5], plat: [7, 5],
   // the canoe dock's hire (2026-10-21; the research's 4.5 "a canoe launch and canoe trail"): kayaks to paddle the
   // channels, handed back at the dock (server/systems/rentals.js)
   hire: 'Egret Marsh Canoe Rental', models: ['kayak'], note: 'Paddle the channels between the reed islands - the herons, the beavers\' lodge and their dam, the lilies. Hand it back at the dock.',
@@ -25,6 +25,7 @@ export const MARSH = {
 };
 const RES = 32;
 const ih = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const STEP = Math.PI / 16;   // (a run of boardwalk is drawn at 32 headings: the walk's own are among them, so the planks lie on the line walked - MARSH.turn is in these)
 const COS = (a) => Math.cos(a), SIN = (a) => Math.sin(a);   // (called inside generateCity, under withDeterministicMath: shared/dmath.js)
 
 // removeProps(m, (x, y) => drop?) from the build (world3-world.js done's H3); addProp pushes a prop
@@ -66,7 +67,7 @@ export function buildMarshBoardwalk3(m, removeProps) {
   }
   if (!best || best.score < 60) return out;
   const { sx, sy } = best;
-  let hd = Math.atan2(best.ny, best.nx);
+  let hd = Math.round(Math.atan2(best.ny, best.nx) / STEP) * STEP;
   // 2. the boardwalk's line: out from the trailhead to the water and on, zig-zagging - each leg 6-14 tiles over open
   // marsh water or open ground (the reed islands), turning one way and then the other
   const legOk = (x0, y0, x1, y1) => {
@@ -84,7 +85,7 @@ export function buildMarshBoardwalk3(m, removeProps) {
     const p = pts[pts.length - 1], L = MARSH.seg[0] + Math.round(ih(k, Math.round(p[0]), 7) * (MARSH.seg[1] - MARSH.seg[0]));
     let ok = false;
     for (const sgn of [1, -1]) {
-      const h2 = hd + MARSH.turn[k % MARSH.turn.length] * sgn, x1 = p[0] + COS(h2) * L, y1 = p[1] + SIN(h2) * L;
+      const h2 = hd + MARSH.turn[k % MARSH.turn.length] * STEP * sgn, x1 = p[0] + COS(h2) * L, y1 = p[1] + SIN(h2) * L;
       if (legOk(p[0], p[1], x1, y1)) { hd = h2; pts.push([x1, y1]); ok = true; break; }
     }
     if (!ok) break;
@@ -93,6 +94,27 @@ export function buildMarshBoardwalk3(m, removeProps) {
   const wetAt = (q) => { const x = Math.floor(q[0]), y = Math.floor(q[1]); return marshWater(idx(x, y), x, y); };
   while (pts.length > 4 && !wetAt(pts[pts.length - 1])) pts.pop();
   if (pts.length < 4 || !wetAt(pts[pts.length - 1])) return out;
+  // a short last run square to the compass, as the platform is: the walk comes to its open side straight (12-30)
+  const headOf = (k) => Math.atan2(pts[k][1] - pts[k - 1][1], pts[k][0] - pts[k - 1][0]);
+  // - and leaves the platform its room: square on, then to either side, a shorter run before none (the walk's end as it was)
+  const platCells = (q, ux, uy, n) => { const cells = []; for (let a2 = 0; a2 < n; a2++) for (let b2 = 0; b2 < n; b2++) { const u = a2 + 0.5, v = b2 - (n - 1) / 2; cells.push([Math.floor(q[0] + ux * u - uy * v), Math.floor(q[1] + uy * u + ux * v)]); } return cells; };
+  // (no such place at the walk's end: the platform straight off its last run, as it was - or the walk a bend shorter, and again)
+  for (let back = 0; back < 3; back++) {
+    const p = pts[pts.length - 1], hl = headOf(pts.length - 1), q0 = Math.round(hl / (Math.PI / 2));
+    let q = null;
+    for (const n of [5, 4]) for (const turn of [0, 1, -1]) for (const L of [3, 2]) {
+      if (q) continue;
+      const h = (q0 + turn) * Math.PI / 2, ux = Math.round(COS(h)), uy = Math.round(SIN(h)), e = [p[0] + ux * L, p[1] + uy * L];
+      if (COS(h - hl) < 0.27) continue;   // (no sharper a bend than the rails can be cut for: 74 degrees)
+      if (legOk(p[0], p[1], e[0], e[1]) && wetAt(e) && platCells(e, ux, uy, n).every(([x, y]) => marshWater(idx(x, y), x, y))) q = e;
+    }
+    if (q) { pts.push(q); break; }
+    const h = q0 * Math.PI / 2, own = ([x, y]) => { const dx = x + 0.5 - p[0], dy = y + 0.5 - p[1], u = -(dx * COS(hl) + dy * SIN(hl)), v = dx * SIN(hl) - dy * COS(hl); return u > -0.8 && u < 4 && v * v < 1.7; };   // (a tile of the last run's own planks)
+    if (platCells(p, Math.round(COS(h)), Math.round(SIN(h)), 4).every((c) => own(c) || marshWater(idx(c[0], c[1]), c[0], c[1]))) break;
+    if (pts.length <= 4) break;
+    pts.pop();
+    while (pts.length > 4 && !wetAt(pts[pts.length - 1])) pts.pop();
+  }
   // 3. the planks: two wide along each leg (walkable over the water), the boardwalk's rails drawn over them
   const deck = new Set();
   const walk = new Set();   // (the legs' planks: the boardwalk's model stands over them, the bake draws the marsh under - m.walkways)
@@ -110,25 +132,41 @@ export function buildMarshBoardwalk3(m, removeProps) {
   const props = [];
   const P = (t, x, y, ex) => { const p = { t, x: Math.round(x), y: Math.round(y), ...ex }; props.push(p); return p; };   // (laid at the end, once the planks are cleared)
   const solids = [], solid = (x, y, r) => solids.push([x, y, r]);
+  // (each run cut where it meets the next, on the line that halves the bend, their rails joined at its two corners: laid
+  // 20 px over each other, as they were, the runs clipped - his note of 12-26)
+  const bend = (k) => { if (k < 1 || k >= pts.length - 1) return 0; const t = headOf(k + 1) - headOf(k); return Math.round((1 - COS(t)) / SIN(t) * 1000) / 1000; };
+  const runs = [];
   for (let k = 1; k < pts.length; k++) {
     const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], dx = x1 - x0, dy = y1 - y0, L = Math.sqrt(dx * dx + dy * dy), ux = dx / L, uy = dy / L;
     for (let s = -0.6; s <= L + 0.6; s += 0.4) for (const o of [-0.4, 0.4]) plank(Math.floor(x0 + ux * s - uy * o), Math.floor(y0 + uy * s + ux * o), true);
-    P('boardwalk', (x0 + x1) / 2 * TILE, (y0 + y1) / 2 * TILE, { len: Math.round(L * TILE + 40), w: 48, a: Math.atan2(uy, ux) });
+    runs.push(P('boardwalk', (x0 + x1) / 2 * TILE, (y0 + y1) / 2 * TILE, { len: Math.round(L * TILE + 40), w: 48, a: Math.atan2(uy, ux), cut: [k > 1 ? 20 : 0, bend(k - 1), k < pts.length - 1 ? 20 : 4, bend(k)] }));
   }
+  // a way through a run's rail (k: its end's point), s tiles along it, on its left (-1) or right (1)
+  const gate = (k, side, s, hw) => { (runs[k - 1].gaps ||= []).push([side, Math.round(20 + s * TILE - hw), Math.round(20 + s * TILE + hw)]); };
   const last = pts[pts.length - 1], prev = pts[pts.length - 2], la = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
-  // 4. the bird hide: on piles beside the boardwalk at its third bend, its viewing slot to the open water
-  const hb = pts[Math.min(3, pts.length - 2)], hp = pts[Math.min(2, pts.length - 3)], ha = Math.atan2(hb[1] - hp[1], hb[0] - hp[0]);
-  const hx = hb[0] - SIN(ha) * 2.2, hy = hb[1] + COS(ha) * 2.2;
-  for (let y = Math.floor(hy - 1.5); y <= hy + 1.5; y++) for (let x = Math.floor(hx - 1.5); x <= hx + 1.5; x++) plank(x, y);
-  P('birdhide', hx * TILE, hy * TILE, { a: ha });
-  solid(hx * TILE, hy * TILE - 4, 26);
+  // 4. the bird hide: on piles beside the middle of a run, its door on the walk through a gap in the rail, its viewing
+  // slot to the open water (it stood on the third bend, over both runs)
+  let hide = null;
+  for (const k of [3, 4, 2, 5]) for (const side of [1, -1]) {
+    if (hide || k >= pts.length) continue;
+    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], a = headOf(k), nx = -SIN(a) * side, ny = COS(a) * side, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    let ok = true;
+    for (let u = -1.2; u <= 1.2 && ok; u += 0.4) for (let v = 1; v <= 5 && ok; v += 0.5) { const x = Math.floor(mx + COS(a) * u + nx * v), y = Math.floor(my + SIN(a) * u + ny * v), i = idx(x, y); if (!(marshWater(i, x, y) || (v <= 1.5 && deck.has(i)))) ok = false; }
+    if (ok) { hide = { k, side, x: mx + nx * 1.6, y: my + ny * 1.6, a: side > 0 ? a : a + Math.PI, nx, ny }; gate(k, side, Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) / 2, 9); }
+  }
+  const hideAt = new Set();   // (its tiles: water still, nothing else to stand in it, no kayak through it)
+  if (hide) {
+    for (let v = -0.8; v <= 0.8; v += 0.4) for (let u = -1; u <= 1; u += 0.4) { const i = idx(Math.floor(hide.x + COS(hide.a) * u + hide.nx * v), Math.floor(hide.y + SIN(hide.a) * u + hide.ny * v)); if (i >= 0 && !deck.has(i)) hideAt.add(i); }
+    for (const i of hideAt) { m.reserve[i] |= RES; deck.add(i); }
+    P('birdhide', hide.x * TILE, hide.y * TILE, { a: hide.a });
+    solid(hide.x * TILE, hide.y * TILE - 4, 26);
+  }
   // 5. the viewing platform at the far end: a square deck square to the compass, out from the walk's end over the water
   // (5 x 5 tiles, or 4 x 4 where that's all the water there is), a bench and the coin telescope on it looking out
   const qd = Math.round(la / (Math.PI / 2)), qa = qd * Math.PI / 2, ux = Math.round(COS(qa)), uy = Math.round(SIN(qa));
   let plat = null;
   for (const n of [5, 4]) {
-    const cells = [];
-    for (let a2 = 0; a2 < n; a2++) for (let b2 = 0; b2 < n; b2++) { const u = a2 + 0.5, v = b2 - (n - 1) / 2; cells.push([Math.floor(last[0] + ux * u - uy * v), Math.floor(last[1] + uy * u + ux * v)]); }
+    const cells = platCells(last, ux, uy, n);
     if (cells.every(([x, y]) => { const i = idx(x, y); return marshWater(i, x, y) || deck.has(i); })) { plat = { n, cells }; break; }
   }
   let pcx = last[0], pcy = last[1];
@@ -141,14 +179,16 @@ export function buildMarshBoardwalk3(m, removeProps) {
   }
   // 6. the canoe dock: off the first leg where it reaches the water, a short pier out to the side, two canoes by it
   let hireSpots = null, hirePoi = -1, hireStart = null;
-  const c0 = pts[1], c1 = pts[0], ca = Math.atan2(c0[1] - c1[1], c0[0] - c1[0]);
+  // (short of the first bend, on its outer side first: through a gap in the rail)
+  const ca = headOf(1), cL = Math.sqrt((pts[1][0] - pts[0][0]) * (pts[1][0] - pts[0][0]) + (pts[1][1] - pts[0][1]) * (pts[1][1] - pts[0][1])) - 1.4, c0 = [pts[0][0] + COS(ca) * cL, pts[0][1] + SIN(ca) * cL];
   let canoes = 0;
-  for (const side of [1, -1]) {
+  for (const side of bend(1) > 0 ? [-1, 1] : [1, -1]) {
     const bx = c0[0] - SIN(ca) * side * 1.2, by = c0[1] + COS(ca) * side * 1.2, ux = -SIN(ca) * side, uy = COS(ca) * side;
     let ok = true;
     for (let s = 0; s <= 4 && ok; s++) { const x = Math.floor(bx + ux * s), y = Math.floor(by + uy * s), i = idx(x, y); if (!(marshWater(i, x, y) || deck.has(i))) ok = false; }
     if (!ok) continue;
     for (let s = 0; s <= 4; s++) plank(Math.floor(bx + ux * s), Math.floor(by + uy * s));
+    gate(1, side, cL, 15);
     P('pier', (bx + ux * 2.2) * TILE, (by + uy * 2.2) * TILE, { len: 5 * TILE, w: 30, a: Math.atan2(uy, ux) });
     for (const o of [-1.4, 1.4]) { const x = bx + ux * 2.6 + COS(ca) * o, y = by + uy * 2.6 + SIN(ca) * o, i = idx(Math.floor(x), Math.floor(y)); if (marshWater(i, Math.floor(x), Math.floor(y))) { P('canoe', x * TILE, y * TILE, { a: Math.atan2(uy, ux), c: canoes % 3 }); canoes++; } }
     // the hire: its desk where the pier leaves the boardwalk, the kayaks waiting in the water beyond the canoes
@@ -223,12 +263,12 @@ export function buildMarshBoardwalk3(m, removeProps) {
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const box = [Math.min(...xs) - 12, Math.min(...ys) - 12, Math.max(...xs) + 12, Math.max(...ys) + 12];
   (m.landmarks ||= []).push({ name: MARSH.name, type: 'marsh', x: box[0] * TILE, y: box[1] * TILE, w: (box[2] - box[0]) * TILE, h: (box[3] - box[1]) * TILE });
-  (m.natureSites ||= []).push({ kind: 'marsh', name: MARSH.name, x: Math.round(last[0] * TILE), y: Math.round(last[1] * TILE), boardwalk: pts.map((p) => [Math.round(p[0] * TILE), Math.round(p[1] * TILE)]), hide: { x: Math.round(hx * TILE), y: Math.round(hy * TILE) }, ...(lodge ? { lodge: { x: (lodge[0] + 0.5) * TILE, y: (lodge[1] + 0.5) * TILE } } : {}), ...(dam ? { dam: { x: (dam[0] + dam[1] + 1) / 2 * TILE, y: (dam[2] + 0.5) * TILE } } : {}) });
+  (m.natureSites ||= []).push({ kind: 'marsh', name: MARSH.name, x: Math.round(last[0] * TILE), y: Math.round(last[1] * TILE), boardwalk: pts.map((p) => [Math.round(p[0] * TILE), Math.round(p[1] * TILE)]), ...(hide ? { hide: { x: Math.round(hide.x * TILE), y: Math.round(hide.y * TILE) } } : {}), ...(lodge ? { lodge: { x: (lodge[0] + 0.5) * TILE, y: (lodge[1] + 0.5) * TILE } } : {}), ...(dam ? { dam: { x: (dam[0] + dam[1] + 1) / 2 * TILE, y: (dam[2] + 0.5) * TILE } } : {}) });
   // 10. the Egret Marsh Paddle (MARSH.race): from the hire's kayaks out through the channels to the far side and back
   // by another channel where there is one (the way out barred but near its ends; else back the same way), a gate on
   // the water every so far, moved to the channel's middle; the finish back at the dock - kayaks only
   if (hireSpots && m.pois) {
-    const R = MARSH.race, bar0 = new Set();
+    const R = MARSH.race, bar0 = new Set(hideAt);
     if (dam) for (let x = dam[0] - 1; x <= dam[1] + 1; x++) bar0.add(idx(x, dam[2]));
     const xy = (i) => [i % W, (i - (i % W)) / W];
     const paddle = (i) => { if (i < 0 || bar0.has(i)) return false; const [x, y] = xy(i); return marshWater(i, x, y) || (m.tiles[i] === T.BRIDGE && !m.land[i] && inBox(x, y)); };

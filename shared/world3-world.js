@@ -45,6 +45,7 @@ import { buildTrails3 } from './world3-trails.js';
 import { buildDirt3 } from './world3-dirt.js';
 import { buildCaves3 } from './world3-caves.js';
 import { buildSewers3 } from './world3-sewers.js';
+import { bankCameras3 } from './world3-bankcams.js';
 import { buildClearings3, forageInSight3 } from './world3-clearings.js';
 import { buildWayside3 } from './world3-wayside.js';
 import { footbridges3 } from './world3-footbridges.js';
@@ -62,7 +63,7 @@ import { beachCamps3 } from './world3-camps.js';
 import { driveTree3 } from './world3-drivetree.js';
 import { desertRoadside3 } from './world3-roadside.js';
 import { stockTanks3 } from './world3-stocktanks.js';
-import { tidyProps3, clearHomePaths3, strayBags3, binBags3, northDoorBoards3, lowBeforeCasinos3, wireEnds3, phoneBoxes3 } from './world3-tidy.js';
+import { tidyProps3, clearHomePaths3, strayBags3, binBags3, northDoorBoards3, lowBeforeCasinos3, wireEnds3, phoneBoxes3, clearRooms3 } from './world3-tidy.js';
 import { boatsAfloat3 } from './world3-boats.js';
 import { railTrim3 } from './world3-railtrim.js';
 import { badBays3 } from './parkcheck.js';
@@ -85,6 +86,8 @@ import { moreMansions3 } from './world3-mansions.js';
 import { desertCompound3 } from './world3-compound.js';
 import { matchSites3 } from './world3-arenas.js';   // (quick play's arenas, out on the empty plain - the owner, 12-24)
 import { titleHomes3 } from './world3-titlehomes.js';   // (the title homes - the owner, 12-27: earned, each where its title is played)
+import { homePads3 } from './world3-homepads.js';
+import { strangers3 } from './world3-strangers.js';
 import { clinics3, precincts3, southOnly3, DROP_SPECIALS3 } from './world3-medics.js';
 import { fenceGaps3 } from './world3-fencegaps.js';
 import { fenceExits3 } from './world3-fenceexits.js';
@@ -320,6 +323,10 @@ export function worldOpts(asked) {
       m.world3.ferries = buildFerries3(m, H3);   // (H42, 8.17: the ferries' piers, terminals, ramps and pontoons where each route calls: world3-ferries.js)
       waterDone(m, H3);   // (H46, 8.21: the boat rental at Kestrel Lake, the quays at the River Water Bus's stops, the prison's harbour: world3-water.js)
       m.world3.marsh = buildMarshBoardwalk3(m, H3 && H3.removeProps);   // (Nature-C3, 2026-10-20: the Egret Marsh Boardwalk - world3-marsh.js)
+      // (a place held in the list: the mitred walk is a thing shorter than the one before it, and a thing's number is in the drawn
+      // world - one place here, one after the knees below, and every later thing keeps the number it had: 12-30, 18,000 of them)
+      const hold = (tx, ty) => m.props.push({ t: 'painted', x: tx * TILE, y: ty * TILE });
+      if (city) hold(1000, 2513);
       m.world3.banks = riverBanks3(m);   // (the nature program, 2026-10-20: the rivers' gravel bars, cut banks and green banks - world3-banks.js)
       m.world3.waterBodies = waterBodies3(m);   // (2026-10-18, the water upgrade: which water is a creek, a river, a lake, a pond or the marsh, which way each channel runs - m.waters, m.lake: world3-waterbodies.js)
       m.world3.kestrel = kestrelByHand3(m, H3);   // (Kestrel Lake by hand: the south shore's bays and points, Kestrel Beach - world3-kestrel.js)
@@ -338,6 +345,7 @@ export function worldOpts(asked) {
       m.world3.coast = coastByHand3(m, H3);   // (the coasts by hand, part 1: North Cape's tidepool shelf, its blowhole and seal rock; Redwood Cove dug back into the woods, its horn's tidepools - world3-coast.js)
       m.world3.stacks = stacksApart3(m, H3);   // (no three sea stacks in a line, each its own size: world3-coast.js, 11-25)
       m.world3.knees = marshKnees3(m, H3);   // (knees along the marsh's water's edge: world3-coast.js, 11-25)
+      if (city) hold(996, 2504);   // (one knee stood where the walk is now)
       m.world3.tropic = tropic3(m, H3);   // (the nature showcase, 2026-10-31: Coral Cay's wild east lobe after the owner's NA1-E and SC3-H - its black-rock spine and falls, the inner lagoon, the mangrove inlet, the beach bar, Macaw Cove, the islet - and the kit on Wreck Beach and Tiki Point: world3-tropic.js)
       m.world3.beachCamps = beachCamps3(m, H3);   // (secluded camps on the wild coasts' beaches, the few most out of the way - world3-camps.js)
       m.world3.mirage = mirageByHand3(m, H3);   // (the desert by hand, part 1: Mirage Lake's rim, its green belt and palms, its white beach and jetty - world3-mirage.js)
@@ -422,6 +430,10 @@ export function worldOpts(asked) {
       m.world3.pumps = pumpProps3(m);   // (last: every filling station's pump a prop - its solid its own - at the end of the list: they go up, server props.js)   // (then: the buildings just south of a platform drawn low, its roof off the platform - the owner, 11-06: world3-rail.js)
       if (city) m.world3.arenas = matchSites3(m, H3);   // (quick play's arenas - the owner, 12-24: "custom made areas with level design specific to the quick games" - out on the Sandpiper Coast's empty plain, each copy a place of its own: world3-arenas.js; the last of all, after the pumps - what grew there cleared where it stands, its own props at the end of the list, so no other prop's number moves)
       if (city) m.world3.titleHomes = titleHomes3(m, H3);   // (last of all: the homes the titles' tiers give - the owner, 12-27: "put them in logical areas that support the play style of the different titles" - their buildings, homes, places and props at the very ends of their lists: world3-titlehomes.js)
+      m.world3.clearRooms = clearRooms3(m);   // (no street lamp, bench or pool left standing in a room built over them: world3-tidy.js)
+      if (city) m.world3.homePads = homePads3(m, H3);   // (a helipad on each mansion's lawn - the owner, 12-26: world3-homepads.js)
+      if (city) m.world3.strangers = strangers3(m, H3);   // (a stone, an easel, a chair on the pier: world3-strangers.js)
+      if (city) m.world3.bankCams = bankCameras3(m);   // (two street cameras to a bank, at the end of their list: world3-bankcams.js)
     },
     // (v3b: shops, the stores and ATMs where you need them - world3-shops.js; map.js calls it after the street ATMs)
     pavement: city ? PAVEMENT3 : null,   // (v3b: the pavements' inner ring, street furniture only - map.js buildStreetProps)

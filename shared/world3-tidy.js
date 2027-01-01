@@ -295,6 +295,32 @@ export function lowBeforeCasinos3(m) {
   }
   return n;
 }
+// What the street left in a room (12-30, found looking into every kind of room there is): the old casinos of Lucky Mesa and
+// Bluffs Market were put where a street's lamps, planters, benches, an umbrella, a villa's loungers and its pool had been
+// laid - under a roof nobody saw them, but step in and a street lamp stood between the slot machines, and Bluffs Market's
+// floor was somebody's swimming pool to the game. A walk-in's footprint is swept of them, and a pool with no water in it
+// taken off the list. What belongs to a wall or a corner stays: a cash machine, a sign on its pole.
+const ROOM_KEEPS = new Set(['atmw', 'motelsign', 'sigpole', 'stopsign', 'textsign', 'festoon', 'cctv']);
+export function clearRooms3(m) {
+  const at = new Set(), out = { props: 0, pools: 0 };
+  for (const id of m.walkIns || []) { const b = m.buildings[id]; if (b && b.walkIn && !b.gone) for (let y = b.ty; y < b.ty + b.th; y++) for (let x = b.tx; x < b.tx + b.tw; x++) if (m.inside(x, y)) at.add(m.idx(x, y)); }
+  const gone = new Set((m.props || []).filter((p) => { if (!p || p.t === 'painted' || ROOM_KEEPS.has(p.t)) return false; const x = Math.floor(p.x / TILE), y = Math.floor((p.y - 1) / TILE); return m.inside(x, y) && at.has(m.idx(x, y)); }));
+  // (taken away in place, their numbers kept: a thing's number is in the art's chunks, and dropped from the list every later one
+  // would have a new one - no page could keep a single chunk it has)
+  (m.props || []).forEach((p, i) => {
+    if (!gone.has(p)) return;
+    const e = m.propSolid && m.propSolid.get(i);
+    if (e) { const own = m.solidProps.get(m.idx(Math.floor(e.x / TILE), Math.floor(e.y / TILE))), k = own ? own.indexOf(e) : -1; if (k >= 0) own.splice(k, 1); m.propSolid.delete(i); }
+    m.props[i] = { t: 'painted', x: p.x, y: p.y };
+  });
+  if (gone.size && Array.isArray(m.lamps)) m.lamps = m.lamps.filter((l) => !gone.has(l));
+  out.props = gone.size;
+  if (Array.isArray(m.pools)) {
+    const wet = (r) => { if (r.ring) return true; for (let y = Math.floor(r.y / TILE); y < (r.y + r.h) / TILE; y++) for (let x = Math.floor(r.x / TILE); x < (r.x + r.w) / TILE; x++) if (m.inside(x, y) && !at.has(m.idx(x, y))) return true; return false; };
+    const keep = m.pools.filter(wet); out.pools = m.pools.length - keep.length; m.pools = keep;
+  }
+  return out;
+}
 export function strayBags3(m) {
   if (!Array.isArray(m.props)) return 0;
   const gone = new Set(strayBags(m));

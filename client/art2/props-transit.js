@@ -19,15 +19,39 @@ export function catenaryPole(arm = 40) {
   return m;
 }
 export const CONTAINER_COLS = ['#a8402e', '#2f5a8a', '#3e6a4a', '#c88a30', '#7a7e84', '#6a3a5a', '#2f7a7a'];
-// a 20 ft (len 130) or 40 ft (len 260) shipping container, corrugated, doors at the rear (x = 0)
+// what every shipping container is made of (12-30: it read as a plain coloured box): pressed ribs across its roof and down its sides, a frame
+// round every edge with a steel casting at each corner, weather - and doors: two leaves, their locking bars and handles, a plate, the
+// line's mark. Every detail is two world px and more: the game draws one art pixel for two (the ribs were one, and vanished)
+const RIB = 4;   // (a rib and the hollow after it, px each)
+const rib = (u) => ((Math.floor(u / RIB) & 1) ? -1.1 : 0.15);
+const worn = (a, b, k) => { const h = hash(Math.floor(a / 6), Math.floor(b / 6), k); return h > 0.93 ? -1.1 : h > 0.86 ? -0.5 : 0; };
+const boxMats = (m, col, k = 0) => ({
+  side: m.mat({ ramp: R(col), k: 3, shade: (x, y, z) => rib(x + y) + worn(x + y * 3, z, 5 + k) }),
+  roof: (along) => m.mat({ ramp: R(col), k: 3, shade: (x, y) => rib(along === 'x' ? x : y) * 0.7 + worn(x, y, 11 + k) }),
+  frame: m.mat({ ramp: R(col), k: 2 }), door: m.mat({ ramp: R(col), k: 3, shade: (x, y, z) => worn(x * 2 + y * 2, z, 17 + k) * 0.8 }),
+  steel: m.mat({ ramp: MAT.metal, k: 3 }), dark: m.mat({ ramp: R('#1c1f26'), k: 2 }), rust: m.mat({ ramp: R('#7a4a2c'), k: 2 }), mark: m.mat({ ramp: R('#ece8dc'), k: 3 }),
+});
+// the doors on the face at `at`, `out` of it (-1 or 1), across `w` px from `y0`, `z0` up: put(u, v, u1, v1, material, how far it stands out)
+function doors(put, w, h, M, mark) {
+  put(3, 4, w - 3, h - 4, M.door, 0); put(w / 2 - 1, 4, w / 2 + 1, h - 4, M.dark, 0);
+  for (const u of [9, 18, w - 20, w - 11]) put(u, 5, u + 2, h - 5, M.steel, 1);
+  for (const u of [11, w - 18]) put(u, 20, u + 7, 22, M.steel, 1);
+  for (const u of [3, w - 5]) for (const v of [9, h / 2, h - 13]) put(u, v, u + 2, v + 4, M.dark, 1);
+  if (mark) { put(w / 2 + 3, h - 20, w / 2 + 7, h - 10, M.mark, 0); put(5, h - 16, 9, h - 12, M.mark, 0); }
+}
+// a 20 ft (len 130) or 40 ft (len 260) shipping container along x, doors at both ends (one of the two is always the end you see)
 export function container(color = '#a8402e', len = 130) {
-  const m = new Vox(len, 54, 58);
-  const b = m.mat({ ramp: R(color), k: 3, shade: (x, y, z) => ((Math.round(x) % 4 === 0 || Math.round(z) % 4 === 0) ? -0.7 : 0) + (hash(Math.round(x / 6), Math.round(z / 6), 5) > 0.85 ? -0.8 : 0) });
-  const f = m.mat({ ramp: R(color), k: 2 }), bar = m.mat({ ramp: MAT.metal, k: 2 });
-  m.box(0, 0, 0, len, 54, 58, b);
-  for (const x of [0, len - 3]) { m.box(x, 0, 0, x + 3, 54, 58, f); }
-  m.box(0, 0, 55, len, 54, 58, f); m.box(0, 0, 0, len, 54, 3, f);
-  for (const y of [12, 22, 32, 42]) m.box(0, y, 4, 1, y + 1, 54, bar);
+  const W = 54, H = 58, m = new Vox(len, W, H), M = boxMats(m, color), L = len - 1, roof = M.roof('x'), key = parseInt(color.slice(1), 16) % 97;
+  m.box(1, 0, 0, L, W, H - 2, M.side); m.box(1, 0, H - 4, L, W, H - 2, M.frame); m.box(1, 2, H - 2, L, W - 2, H - 1, roof);
+  for (const y of [0, W - 3]) { m.box(1, y, H - 3, L, y + 3, H, M.frame); m.box(1, y, 0, L, y + 3, 4, M.frame); }
+  for (const x of [1, L - 3]) { m.box(x, 0, H - 3, x + 3, W, H, M.frame); for (const y of [0, W - 3]) m.box(x, y, 0, x + 3, y + 3, H, M.frame); }
+  for (const x of [1, L - 5]) for (const y of [0, W - 5]) for (const z of [0, H - 5]) m.box(x, y, z, x + 5, y + 5, z + 5, M.steel);
+  for (const [x0, d] of [[0, 1], [L, -1]]) doors((u, v, u1, v1, mat, out) => m.box(d > 0 ? x0 + 1 - out : x0 - 1, u, v, d > 0 ? x0 + 2 : x0 + out, u1, v1, mat), W, H, M, true);
+  // the line's name on its long sides, in its own shorthand: a pale block and a bar under it, further along on some
+  const n = 12 + (key % 3) * 6;
+  for (const y of [0, W - 1]) { m.box(n, y, 34, n + 14, y + 1, 46, M.mark); m.box(n + 18, y, 40, n + 40, y + 1, 46, M.mark); m.box(n + 18, y, 34, n + 32, y + 1, 37, M.mark); }
+  // what the weather has got to: rust along a rib of the roof, and at a corner
+  for (let i = 0; i < 3; i++) { const x = 8 + Math.floor(hash(key, i, 3) * (len - 24)), y = 5 + Math.floor(hash(key, i, 4) * (W - 18)); m.box(x, y, H - 2, x + 4 + (i & 1) * 4, y + 4 + Math.floor(hash(key, i, 6) * 8), H - 1, M.rust); }
   return m;
 }
 // a freight boxcar on two bogies
@@ -35,8 +59,21 @@ export function boxcar(color = '#7a3a2e', len = 230) {
   const m = new Vox(len, 58, 74);
   const b = m.mat({ ramp: R(color), k: 3, shade: (x, y, z) => (Math.round(x) % 14 === 0 ? -0.8 : 0) + (hash(Math.round(x / 5), Math.round(z / 5), 9) > 0.86 ? -0.7 : 0) });
   const d = m.mat({ ramp: R(color), k: 2 }), w = m.mat({ ramp: MAT.tyre, k: 2 }), rail = m.mat({ ramp: MAT.metalDark, k: 2 });
-  m.box(4, 2, 16, len - 4, 56, 72, b); m.box(4, 2, 70, len - 4, 56, 74, d);
+  // (12-30: a roof of ribbed sheets with a walkway down the middle, a door you can see is one, a ladder, the line's mark and number)
+  const roof = m.mat({ ramp: R(color), k: 3, shade: (x, y) => (Math.floor(x / 2) % 8 === 0 ? -1 : 0) + worn(x, y, 23) }), plank = m.mat({ ramp: R('#8a8478'), k: 3, shade: (x) => (Math.floor(x / 2) % 5 === 0 ? -1 : 0) }), mark = m.mat({ ramp: R('#ece8dc'), k: 3 }), steel = m.mat({ ramp: MAT.metal, k: 3 });
+  m.box(4, 2, 16, len - 4, 56, 72, b); m.box(4, 2, 70, len - 4, 56, 73, roof);
+  for (const y of [2, 53]) m.box(4, y, 70, len - 4, y + 3, 74, d);
+  m.box(8, 25, 73, len - 8, 33, 74, plank);
   m.box(len / 2 - 26, 0, 20, len / 2 + 26, 2, 66, d); m.box(len / 2 - 26, 56, 20, len / 2 + 26, 58, 66, d);   // sliding doors
+  for (const y of [0, 57]) {
+    const q = y ? 56 : 1;   // (the door's frame and its brace, the rail it runs on; a ladder up at one end; a mark and a number by it)
+    for (const z of [20, 42, 64]) m.box(len / 2 - 26, y, z, len / 2 + 26, y + 1, z + 2, b);
+    for (const x of [len / 2 - 26, len / 2 - 1, len / 2 + 24]) m.box(x, y, 20, x + 2, y + 1, 66, b);
+    m.box(len / 2 + 14, y, 36, len / 2 + 16, y + 1, 44, steel);
+    m.box(len / 2 - 28, q, 66, len - 30, q + 1, 68, rail); m.box(len / 2 - 28, q, 18, len - 30, q + 1, 20, rail);
+    for (let z = 20; z < 70; z += 6) m.box(len - 20, q, z, len - 8, q + 1, z + 2, steel);
+    m.box(24, q, 44, 40, q + 1, 58, mark); m.box(24, q, 34, 52, q + 1, 38, mark); m.box(44, q, 52, 60, q + 1, 56, mark);
+  }
   m.box(0, 20, 14, 4, 38, 20, rail); m.box(len - 4, 20, 14, len, 38, 20, rail);                                 // couplers
   for (const x of [30, len - 30]) { m.box(x - 22, 6, 4, x + 22, 52, 16, rail); for (const dx of [-12, 12]) for (const y of [6, 48]) m.cyl('y', x + dx, 0, 7, 7, y, y + 4, w); }
   return m;
@@ -55,7 +92,9 @@ export function gantryCrane(span = 170, h = 200, hook = 1) {
   const m = new Vox(70, span, h + 6);
   const red = m.mat({ ramp: R('#b8442e'), k: 3 }), dk = m.mat({ ramp: R('#8a3424'), k: 3 }), cab = m.mat({ ramp: R('#e8e4d8'), k: 3 }), cable = m.mat({ ramp: MAT.metalDark, k: 2, flag: F_NOCAST });
   for (const y of [0, span - 10]) { m.box(4, y, 0, 14, y + 10, h, red); m.box(56, y, 0, 66, y + 10, h, red); m.box(4, y, 0, 66, y + 10, 10, dk); for (let k = 0; k < 6; k++) m.box(14 + k * 7, y + 3, 20 + k * 22, 21 + k * 7, y + 7, 26 + k * 22, dk); }
-  m.box(0, 0, h - 14, 70, span, h, red); m.box(8, 0, h - 26, 62, span, h - 14, dk);
+  const top = m.mat({ ramp: R('#b8442e'), k: 3, shade: (x, y) => (Math.floor(y / 2) % 12 === 0 ? -1 : 0) + (x > 26 && x < 44 ? -0.9 : 0) }), walk = m.mat({ ramp: R('#8a8478'), k: 3, shade: (x, y) => (Math.floor(y / 2) % 3 === 0 ? -0.8 : 0) }), trim = m.mat({ ramp: R('#e8c040'), k: 3 });
+  m.box(0, 0, h - 14, 70, span, h, top); m.box(8, 0, h - 26, 62, span, h - 14, dk);
+  m.box(4, 6, h, 12, span - 6, h + 1, walk); m.box(66, 0, h - 14, 70, span, h - 10, trim);   // (12-30: plates across it, a gap between its two beams, a walkway)
   const ty = span * 0.55; m.box(20, ty - 14, h - 34, 50, ty + 14, h - 14, cab);
   if (hook) { for (const dx of [26, 44]) m.box(dx, ty - 1, h - 110, dx + 1, ty + 1, h - 34, cable); m.box(16, ty - 10, h - 116, 54, ty + 10, h - 108, m.mat({ ramp: R('#e8c040'), k: 3 })); }
   return m;
@@ -180,7 +219,7 @@ export function stsCrane(hook = 0) {
   const sz = hook ? 100 : 160;
   for (const dy of [-14, 14]) m.box(tx - 1, cy + dy, sz + 6, tx + 1, cy + dy + 1, BZ - 34, cable);
   m.box(tx - 28, cy - 20, sz, tx + 28, cy + 20, sz + 6, yel);
-  if (hook) { const col = CONTAINER_COLS[(hook * 3) % CONTAINER_COLS.length], c = m.mat({ ramp: R(col), k: 3, shade: (x, y) => (Math.round(y) % 4 === 0 ? -0.7 : 0) }); m.box(tx - 26, cy - 64, sz - 56, tx + 26, cy + 64, sz, c); }
+  if (hook) { const col = CONTAINER_COLS[(hook * 3) % CONTAINER_COLS.length], c = m.mat({ ramp: R(col), k: 3, shade: (x, y) => rib(y) * 0.8 }); m.box(tx - 26, cy - 64, sz - 56, tx + 26, cy + 64, sz, c); }
   return m;
 }
 // a block of container stacks in the yard: three rows of 40 ft boxes along y (doors to the south, +y), two to four
@@ -188,16 +227,14 @@ export function stsCrane(hook = 0) {
 export function containerStack(v = 0) {
   const CW = 53, CL = 254, CH = 58, hs = [[3, 4, 2], [2, 3, 3], [4, 4, 3], [2, 2, 3], [3, 2, 4], [2, 4, 2]][v % 6];
   const m = new Vox(CW * 3 + 1, CL + 2, Math.max(...hs) * CH + 2);
-  const bar = m.mat({ ramp: MAT.metal, k: 2 }), mk = m.mat({ ramp: R('#ece8dc'), k: 3 });
   for (let c = 0; c < 3; c++) for (let k = 0; k < hs[c]; k++) {
-    const col = CONTAINER_COLS[(v * 5 + c * 3 + k * 2) % CONTAINER_COLS.length];
-    const b = m.mat({ ramp: R(col), k: 3, shade: (x, y) => (Math.round(y) % 4 === 0 ? -0.7 : 0) + (hash(Math.round(x / 6), Math.round(y / 9), 5 + k) > 0.86 ? -0.8 : 0) }), f = m.mat({ ramp: R(col), k: 2 });
-    const x0 = c * CW + 1, z0 = k * CH;
-    m.box(x0, 1, z0, x0 + CW - 2, CL + 1, z0 + CH - 1, b);
-    m.box(x0, 1, z0 + CH - 4, x0 + CW - 2, CL + 1, z0 + CH - 1, f);
-    for (const y of [1, CL - 2]) m.box(x0, y, z0, x0 + CW - 2, y + 3, z0 + CH - 1, f);
-    for (const x of [x0 + 12, x0 + 20, x0 + 32, x0 + 40]) m.box(x, CL, z0 + 4, x + 1, CL + 2, z0 + CH - 5, bar);
-    if ((v + c + k) % 3 === 0) m.box(x0 + 8, CL, z0 + 30, x0 + 22, CL + 2, z0 + 44, mk);
+    const M = boxMats(m, CONTAINER_COLS[(v * 5 + c * 3 + k * 2) % CONTAINER_COLS.length], c * 3 + k), x0 = c * CW + 1, x1 = x0 + CW - 2, z0 = k * CH, z1 = z0 + CH - 1, top = k === hs[c] - 1;
+    m.box(x0, 1, z0, x1, CL + 1, z1 - 1, M.side); m.box(x0 + 2, 2, z1 - 2, x1 - 2, CL, z1 - 1, M.roof('y'));
+    for (const x of [x0, x1 - 3]) m.box(x, 1, z1 - 3, x + 3, CL + 1, z1, M.frame);
+    for (const y of [1, CL - 2]) m.box(x0, y, z1 - 3, x1, y + 3, z1, M.frame);
+    for (const x of [x0, x1 - 5]) for (const y of [1, CL - 4]) for (const z of top ? [z0, z1 - 5] : [z0]) m.box(x, y, z, x + 5, y + 5, z + 5, M.steel);
+    doors((u, w, u1, w1, mat, out) => m.box(x0 + u, CL, z0 + w, x0 + u1, CL + 1 + out, z0 + w1, mat), CW - 2, CH - 1, M, (v + c + k) % 3 === 0);
+    if (top) for (let i = 0; i < 3; i++) { const x = x0 + 6 + Math.floor(hash(v, c, i) * 30), y = 10 + Math.floor(hash(c, v, i + 7) * (CL - 30)); m.box(x, y, z1 - 2, x + 6, y + 4 + (i & 1) * 4, z1 - 1, M.rust); }
   }
   return m;
 }
@@ -231,7 +268,7 @@ export function shipSection(part = 1, c = 0) {
   const boxes = (xa, xb, tiers) => {
     const n = Math.floor((xb - xa) / 127);
     for (let j = 0; j < 4; j++) for (let s = 0; s < n; s++) for (let k = 0; k < tiers[j % tiers.length]; k++) {
-      const col = CONTAINER_COLS[(c * 3 + j * 5 + s * 2 + k) % CONTAINER_COLS.length], b = m.mat({ ramp: R(col), k: 3, shade: (x) => (Math.round(x) % 4 === 0 ? -0.7 : 0) });
+      const col = CONTAINER_COLS[(c * 3 + j * 5 + s * 2 + k) % CONTAINER_COLS.length], b = m.mat({ ramp: R(col), k: 3, shade: (x, y, z) => rib(x) * 0.8 + worn(x, y + z, c + j) });
       m.box(xa + s * 127 + 1, 6 + j * 52, FB + k * 58, xa + s * 127 + 126, 6 + j * 52 + 51, FB + k * 58 + 57, b);
     }
   };

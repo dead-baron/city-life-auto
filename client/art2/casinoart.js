@@ -52,6 +52,38 @@ export function kit(px0) {
   const disc = (cx, cY, rad, z, f) => { for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const d = Math.hypot(dx, dy); if (d <= rad + 0.2) { const c = f(dx, dy, d); if (c) px(cx + dx, cY + dy, z, c, UP, c.length > 3 ? c : undefined); } } };
   return { px, slab, dot, disc };
 }
+// The Counting Room (12-30: the syndicate's back room beside the Copper Room was a bare floor): what a casino town's money looks like
+// before anybody has counted it - the safe standing open, shelves of it in bricks, the long table under its lamps with the two machines,
+// the ledgers, bags by the door. (x0, x1: the room across; Y0 its back wall, Y1 its front)
+export function countingFloorPx(x, y) { const d = (x + y) % 24, e = (x - y + 4800) % 24; return d === 0 || e === 0 ? [44, 66, 54] : (d > 9 && d < 14 && e > 9 && e < 14) ? [150, 118, 60] : hash(x >> 1, y >> 1, 1811) > 0.85 ? [30, 50, 42] : [34, 56, 46]; }
+export function drawCounting(px0, x0, x1, Y0, Y1) {
+  const q = kit(px0), W = x1 - x0, CASH = [118, 164, 104], BAND = [226, 216, 180], brick = (x, Y, z, n = 1) => { for (let k = 0; k < n; k++) q.slab(x, x + 10, Y, Y + 6, z + (k + 1) * 4, (a) => (a > 3 && a < 6 ? BAND : [132, 178, 116]), (a, v) => ((v & 3) === 3 ? [70, 100, 66] : a > 3 && a < 6 ? BAND : CASH), z + k * 4); };
+  const onWall = (a, b, v0, v1, f) => { for (let x = a; x < b; x++) for (let v = v0; v < v1; v++) { const c = f(x - a, v - v0, b - a, v1 - v0); if (c) q.px(x, Y0, v, c, S, c.length > 3 ? c : undefined); } };
+  // the back wall: panelled, the city's map with its pins, a clock
+  onWall(x0, x1, 0, 62, (x, v) => (v < 3 ? [40, 26, 20] : v === 26 || v === 27 ? [168, 128, 62] : v < 26 ? (x % 18 < 2 ? [58, 36, 26] : [82, 52, 36]) : [62, 70, 62]));
+  onWall(x0 + W * 0.5, x0 + W * 0.5 + 54, 30, 58, (x, v, w, h) => (x < 2 || x >= w - 2 || v < 2 || v >= h - 2 ? [70, 48, 32] : hash(x, v, 1812) > 0.985 ? [220, 60, 50] : x % 13 === 0 || v % 9 === 0 || (x + v * 2) % 37 === 0 ? [236, 226, 190] : x > 34 ? [150, 184, 196] : [196, 186, 146]));
+  onWall(x0 + W * 0.36, x0 + W * 0.36 + 14, 40, 54, (x, v) => { const d = Math.hypot(x - 6.5, v - 6.5); return d > 7 ? null : d > 5.6 ? [40, 40, 44] : (Math.abs(x - 6.5) < 1 && v >= 6 && v < 11) || (Math.abs(v - 6.5) < 1 && x >= 6 && x < 11) ? [30, 30, 34] : [240, 238, 226]; });
+  // the safe, its door standing open, the shelves in it full; the shelves beside it; ledgers in their cabinets
+  const sx = x0 + 14, sy = Y0 + 4;
+  q.slab(sx, sx + 46, sy, sy + 22, 54, '#4a525e', (x, v) => (x < 4 || x > 41 || v < 4 || v > 49 ? [84, 92, 104] : v % 15 < 2 ? [120, 128, 140] : (x - 4) % 11 > 9 ? [28, 32, 38] : v % 15 < 12 ? ((v & 3) === 3 ? [70, 100, 66] : (x - 4) % 11 > 3 && (x - 4) % 11 < 6 ? BAND : CASH) : [28, 32, 38]));
+  q.slab(sx + 46, sx + 50, sy + 22, sy + 58, 54, '#5a6270', (x, v) => [96, 104, 116]);
+  for (let k = 0; k < 3; k++) q.slab(sx + 50, sx + 53, sy + 30 + k * 8, sy + 34 + k * 8, 30, '#c8a050');
+  const hx = x0 + W * 0.5;
+  q.slab(hx, x1 - 12, Y0 + 2, Y0 + 14, 26, '#6a4a32', (x, v) => (v % 13 < 2 ? [92, 64, 42] : (x % 14 < 11 && hash(x / 14 | 0, v / 13 | 0, 1813) > 0.18) ? ((v % 13 - 2) % 4 === 3 ? [70, 100, 66] : x % 14 > 3 && x % 14 < 7 ? BAND : CASH) : [34, 24, 18]));
+  for (let x = hx + 6; x < x1 - 26; x += 22) brick(x, Y0 + 4, 26, 1 + ((x >> 2) & 1));
+  // the long table under two lamps: felt, bricks of it, the machines, a mug, an ashtray
+  const tx0 = x0 + 44, tx1 = x1 - 40, ty = Y0 + 74, th = 19;
+  for (const cx of [tx0 + (tx1 - tx0) * 0.27, tx0 + (tx1 - tx0) * 0.73]) q.disc(cx, ty + 16, 40, 0, (dx, dy, d) => { const c = countingFloorPx(Math.round(cx + dx), Math.round(ty + 16 + dy)), k = 1 - d / 41; return [c[0] + 60 * k, c[1] + 50 * k, c[2] + 26 * k, Math.round(70 * k)]; });
+  for (const c of [0.18, 0.5, 0.82]) for (const s of [-1, 1]) { const x = tx0 + (tx1 - tx0) * c - 6, Y = s < 0 ? ty - 14 : ty + 32; q.slab(x, x + 12, Y, Y + 9, 11, '#5a2a26', '#3a1c1a'); q.slab(x, x + 12, s < 0 ? Y - 2 : Y + 8, s < 0 ? Y + 1 : Y + 11, 23, '#6a322c', '#4a2220', 9); }
+  q.slab(tx0, tx1, ty, ty + 30, th, (x, Y) => (x < 3 || x > tx1 - tx0 - 4 || Y < 3 || Y > 26 ? [104, 68, 42] : [44, 104, 72]), (x, v) => (v > th - 5 ? [92, 60, 38] : x % 60 < 5 || x > tx1 - tx0 - 6 ? [70, 44, 28] : null));
+  for (const [x, Y, n] of [[8, 6, 3], [20, 5, 2], [9, 16, 2], [58, 6, 1], [70, 5, 3], [100, 16, 2], [112, 7, 3]]) if (tx0 + x + 12 < tx1) brick(tx0 + x, ty + Y, th, n);
+  for (const x of [34, 86]) if (tx0 + x + 18 < tx1) { q.slab(tx0 + x, tx0 + x + 16, ty + 9, ty + 19, th + 10, '#c8ccd2', (a, v) => (v < 3 ? [60, 64, 72] : a > 3 && a < 12 && v > 3 && v < 7 ? CASH : [150, 156, 164]), th); q.dot(tx0 + x + 3, ty + 11, th + 11, [255, 90, 70, 200], 3, [255, 90, 70, 200]); }
+  q.slab(tx1 - 14, tx1 - 9, ty + 20, ty + 24, th + 6, '#e8e4d8', '#c8c2b0', th);
+  // bags by the front, one of them not shut; a crate; a sofa nobody has slept well on
+  for (const [x, w] of [[16, 26], [46, 22]]) { q.slab(x0 + x, x0 + x + w, Y1 - 30, Y1 - 18, 11, '#2e3648', '#242a38'); q.slab(x0 + x + w / 2 - 5, x0 + x + w / 2 + 5, Y1 - 27, Y1 - 24, 14, '#1c202a', '#1c202a', 11); }
+  brick(x0 + 22, Y1 - 27, 11, 1); brick(x0 + 32, Y1 - 24, 11, 1);
+  q.slab(x1 - 72, x1 - 16, Y1 - 42, Y1 - 36, 22, '#4a3024', '#3a261c'); q.slab(x1 - 72, x1 - 16, Y1 - 36, Y1 - 22, 12, (x) => (x % 19 === 0 ? [60, 38, 28] : [92, 60, 44]), '#3a261c'); for (const x of [x1 - 74, x1 - 18]) q.slab(x, x + 5, Y1 - 42, Y1 - 22, 17, '#4a3024', '#3a261c');
+}
 const POCKET = (k) => (k === 0 ? GRN : k & 1 ? RED : BLK);
 export function stool(q, x, Y, c) { for (let v = 0; v < 11; v++) q.px(x, Y + 2, v, [180, 184, 190], [1, 0, 0]); q.disc(x, Y, 3, 12, (dx, dy) => (dx + dy < -2 ? mix(rp(c)[2], WHITE, 0.3) : rp(c)[2])); }
 export function drawGameTable(q, T, X, Y, tier, seatsToo = true) {

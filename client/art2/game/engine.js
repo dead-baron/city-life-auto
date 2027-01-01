@@ -5,7 +5,7 @@
 //
 // ---- Engine implementation notes ---------------------------------------------------------------------
 // API (as specified, plus a few extras marked +):
-//   Art2Engine.create(canvas, {quality 0..3, lowMem, profile+, moreChunks+ (slots past the tier's: 8 GB devices), halfLight+}) -> engine | null (no WebGL2 / MRT / limits)
+//   Art2Engine.create(canvas, {quality 0..3, lowMem, profile+, moreChunks+ (slots past the tier's; < 0: fewer), halfLight+}) -> engine | null (no WebGL2 / MRT / limits)
 //   setQuality(q)  resize(cssW, cssH, dpr)  onContextLost(cb)  stats()  dispose()
 //   hasChunk(cx, cy) (true only for baked chunks)  uploadChunk(cx, cy, g)  setChunkFallback(cx, cy, src)
 //   dropChunk(cx, cy)  chunkKeys() ('cx,cy' of every resident chunk, baked or fallback)
@@ -601,7 +601,7 @@ export class Art2Engine {
   // (the view's own chunks, each frame: host.js - the city's and the tunnel's each under its own name, added up)
   reserveChunks(n, who = 'tun') { const R = this.reserves || (this.reserves = {}); R[who] = Math.max(0, n | 0); let t = 0; for (const k in R) t += R[k]; this.chunkMin = Math.min(CHUNK_HARD, t); }
   chunkCap() { return this._chunksCap(); }
-  _pagesCap() { return this.lowMem ? Math.min(4, QUALITY[this.q].pages) : QUALITY[this.q].pages; }
+  _pagesCap() { return this.lowMem || this.more < 0 ? Math.min(4, QUALITY[this.q].pages) : QUALITY[this.q].pages; }
   _allocAtlas() {
     const gl = this.gl, n = this._pagesCap();
     if (this.atlas) for (const t of this.atlas) gl.deleteTexture(t);

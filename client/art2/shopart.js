@@ -178,6 +178,12 @@ export function drawShop(R, u, r, px0, ox, oy) {
       px(x, cy + 26, v, c, S, c.length > 3 ? c : undefined);
     }
   }
+  if (C.k === 'bench') {   // the judge's bench: the middle of it stands higher, panelled, a gold line under its top, a nameplate, a lamp at either end
+    const b0 = Math.max(ca, X(R.tillX) - 58), b1 = Math.min(cb, X(R.tillX) + 58), n = b1 - b0;
+    slab(b0, b1, cy + 5, cy + 27, 31, C.top, (x, v) => (v < 3 ? [40, 26, 18] : v === 27 || v === 26 ? GOLD : x % 29 < 2 || x > n - 3 ? front[1] : v > 6 && v < 22 && x % 29 > 5 && x % 29 < 25 ? (v === 7 || x % 29 === 24 ? front[3] : front[1]) : front[2]));
+    slab(X(R.tillX) - 15, X(R.tillX) + 15, cy + 22, cy + 25, 37, '#c8a050', (x, v) => (v > 33 && v < 36 && x > 3 && x < 26 && x % 5 < 4 ? [60, 40, 20] : [220, 180, 90]), 31);
+    for (const x of [b0 + 8, b1 - 14]) { slab(x, x + 6, cy + 11, cy + 14, 44, '#2f7a48', (xx, v) => (v > 38 ? [60, 140, 84] : xx > 1 && xx < 4 ? BRASS : null), 31); dot(x + 1, cy + 15, 38, lit([255, 232, 170], 200), 4, lit([255, 220, 150], 180)); }
+  }
   if (C.k === 'teller') {   // IN3: the glass screen along the tellers' counter - brass posts, a brass rail on top, the panes with a sheen and a speaking grille, a lamp at each window
     for (let x = ca; x < cb; x++) {
       const k = (x - ca) % 48, post = k < 3;
@@ -285,6 +291,9 @@ const WALLF = {
     if (x > w - 5 && Math.abs(v - cv) < 6) return [60, 62, 68];
     return [140 + (hash(x >> 2, v >> 2, 1650) * 14 | 0), 146, 154];
   },
+  // the courtroom's: the judge's chair (buttoned leather, a carved crest), the law's books in their case
+  jchair: (x, v, w, h) => { const e = Math.abs(x - w / 2 + 0.5), crest = h - 7; if (v > crest) return e < 8 - (v - crest) ? BRASS : null; if (e > w / 2 - 1) return null; return e > w / 2 - 4 || v > crest - 3 ? [74, 44, 28] : ((x >> 2) + (v >> 2)) & 1 ? [120, 34, 44] : [96, 24, 36]; },
+  lawbooks: (x, v, w, h) => { if (frame(x, v, w, h) || v % 12 < 2 || x % 48 < 2) return [74, 46, 30]; const k = (x >> 1) * 7 + (v / 12 | 0) * 131, t = hash(x >> 2, v / 12 | 0, 1661), lv = v % 12 - 2; if (lv > 7 + (t * 3 | 0)) return [38, 24, 18]; return lv === 6 || lv === 2 ? [206, 170, 84] : rgb(['#6a2420', '#24402e', '#28345a', '#7a5a34', '#4a2a4a'][Math.floor(t * 4.99)]); },
   clock: (x, v, w, h) => { const d = Math.hypot(x - w / 2, v - h / 2); return d > w / 2 ? null : d > w / 2 - 1.5 ? [40, 40, 44] : (Math.abs(x - w / 2) < 1 && v >= h / 2) || (Math.abs(v - h / 2) < 1 && x >= w / 2 && x < w / 2 + 4) ? [30, 30, 34] : [240, 240, 232]; },
   seal: (x, v, w, h) => { const d = Math.hypot(x - w / 2, v - h / 2); return d > w / 2 ? null : d > w / 2 - 2 ? BRASS : d < w / 4 ? [200, 170, 90] : [40, 60, 120]; },
   flag: (x, v, w, h, g, c) => (x < 2 ? BRASS : v > h - 14 ? (x < 8 && v > h - 8 ? ((x + v) % 3 ? [40, 60, 140] : WHITE) : (v >> 1) & 1 ? (c || [200, 40, 44]) : WHITE) : null),
@@ -352,6 +361,7 @@ const ON = {
   keys: (s, d, p, x, cy) => { s(x, x + 12, cy + 10, cy + 18, 30, '#8a8e96', '#5a5e68', 22); d(x + 3, cy + 12, 31, BRASS, 3); },
   ammo: (s, d, p, x, cy) => { for (let k = 0; k < 3; k++) s(x + k * 4, x + k * 4 + 4, cy + 10, cy + 16, 26 + k * 2, '#5a6a34', '#4a5a2a', 22); },
   pens: (s, d, p, x, cy) => { d(x + 2, cy + 12, 23, [40, 60, 140], 2); d(x + 6, cy + 13, 23, WHITE, 3); },
+  gavel: (s, d, p, x, cy) => { s(x, x + 10, cy + 12, cy + 18, 32, '#5a3420', '#4a2a18', 30); s(x + 2, x + 6, cy + 13, cy + 17, 37, '#8a5a36', '#6a4226', 32); s(x + 6, x + 14, cy + 14, cy + 16, 35, '#a87446', '#7a5030', 33); },
   bell: (s, d, p, x, cy) => { s(x + 3, x + 9, cy + 12, cy + 16, 26, '#e8c060', '#c8a040', 22); },
   taps: (s, d, p, x, cy) => { for (let k = 0; k < 4; k++) { const tx = x - 6 + k * 6; s(tx, tx + 2, cy + 8, cy + 10, 38, ['#c83a2a', '#e8c040', '#3a6ab0', '#2a2a2e'][k], CHROME, 22); } },
 };
@@ -466,6 +476,26 @@ const PIECE = {
   },
   desk: (q, p, x0, y0, x1, y1, w, d, h, g, c) => { q.slab(x0, x1, y0, y1 - 8, h, c); q.slab(x0 + 10, x0 + 22, y0 + 2, y0 + 5, h + 12, '#22262e', '#3a4a66', h); q.dot(x0 + 28, y0 + 4, h + 1, WHITE, 4); if (p.lampOn) { q.slab(x1 - 8, x1 - 4, y0 + 2, y0 + 5, h + 8, '#2a6a3a', '#c8a050', h); q.dot(x1 - 8, y0 + 2, h + 9, lit([255, 230, 160], 200), 3, lit([255, 220, 150], 200)); } q.slab(x0 + 14, x0 + 26, y1 - 6, y1, 10, '#2a2a30', '#3a3a44'); q.slab(x0 + 14, x0 + 26, y1 - 2, y1, 20, '#2a2a30', '#3a3a44', 10); },
   bench: (q, p, x0, y0, x1, y1, w, d, h, g, c) => q.slab(x0, x1, y0, y1, h, c, (x, v) => (v < h - 4 && (x - 2) % 30 > 3 ? null : rp(c)[2])),
+  // the courtroom's: the jury's box (a panelled wall round two rows of leather chairs facing east), the witness's stand (its
+  // chair, the microphone), counsel's table (papers, a pitcher, a case, two chairs behind it), the bar's rail on its turned posts
+  jury: (q, p, x0, y0, x1, y1, w, d, h, g, c) => {
+    const pan = (x, v) => (v > h - 3 ? rp(c)[3] : x % 16 < 2 ? rp(c)[1] : v > 3 && v < h - 5 && x % 16 > 4 && x % 16 < 14 ? rp(c)[1] : rp(c)[2]);
+    q.slab(x0, x1, y0, y0 + 4, h, c, pan); q.slab(x0, x1 - 4, y0 + 4, y1 - 4, 3, '#7a5236', '#54341f');
+    for (let y = y0 + 6; y + 13 < y1 - 3; y += 16) for (const x of [x0 + 6, x0 + 6 + Math.max(20, Math.round((w - 12) / 2))]) { if (x + 15 > x1 - 5) continue; q.slab(x, x + 4, y, y + 13, 20, p.c2, p.c2); q.slab(x + 4, x + 15, y + 1, y + 12, 9, p.c2, p.c2); }
+    q.slab(x1 - 4, x1, y0 + 4, y1 - 4, h, c, pan); q.slab(x0, x1, y1 - 4, y1, h, c, pan);
+  },
+  stand: (q, p, x0, y0, x1, y1, w, d, h, g, c) => {
+    q.slab(x0, x1, y0, y1, 4, '#8a6242', c); q.slab(x0 + 10, x1 - 10, y0 + 2, y0 + 5, 26, '#2a2a34', '#2a2a34', 4); q.slab(x0 + 10, x1 - 10, y0 + 5, y0 + 14, 13, '#34343e', '#2a2a34', 4);
+    q.slab(x0, x0 + 4, y0, y1, h, c); q.slab(x1 - 4, x1, y0, y1, h, c); q.slab(x0, x1, y1 - 4, y1, h + 3, c, (x, v) => (v > h ? rp(c)[3] : x % 17 < 2 ? rp(c)[1] : v > 3 && v < h - 2 && x % 17 > 4 && x % 17 < 15 ? rp(c)[1] : rp(c)[2]));
+    q.slab(x0 + w / 2 + 4, x0 + w / 2 + 6, y1 - 4, y1 - 2, h + 12, '#22242a', '#5a5e68', h + 3);
+  },
+  counsel: (q, p, x0, y0, x1, y1, w, d, h, g, c) => {
+    q.slab(x0, x1, y0, y0 + 20, h, c, (x, v) => (x < 5 || x > w - 6 || v > h - 4 ? rp(c)[2] : rp(c)[1]));
+    for (const [x, y, n] of [[10, 5, 6], [18, 8, 6], [w - 30, 6, 7]]) q.slab(x0 + x, x0 + x + n, y0 + y, y0 + y + 7, h + 1, '#f2f0e6', '#d8d4c4', h);
+    if (p.k) q.slab(x0 + 36, x0 + 48, y0 + 6, y0 + 14, h + 5, '#6a4024', '#4a2c18', h); else { q.slab(x0 + 36, x0 + 41, y0 + 6, y0 + 10, h + 8, '#b8dce8', '#8ab4c8', h); q.dot(x0 + 44, y0 + 8, h + 3, [190, 224, 236], 3); }
+    for (const x of [x0 + 10, x1 - 24]) { q.slab(x, x + 14, y0 + 22, y1 - 4, 11, p.c2, '#22242a'); q.slab(x, x + 14, y1 - 4, y1, 23, p.c2, (xx, v) => (v < 9 ? (xx > 5 && xx < 8 ? [90, 92, 100] : null) : ((xx >> 2) + (v >> 2)) & 1 ? rp(p.c2)[3] : rp(p.c2)[2])); }
+  },
+  courtbar: (q, p, x0, y0, x1, y1, w, d, h, g, c) => q.slab(x0, x1, y0, y1, h, c, (x, v) => (v > h - 4 || v < 2 || x < 5 || x > w - 6 ? rp(c)[v > h - 2 ? 3 : 2] : x % 10 >= 3 && x % 10 < 7 ? rp(c)[(v > 6 && v < 10) ? 3 : 2] : x % 10 === 7 ? rp(c)[1] : null)),
   chairs: (q, p, x0, y0, x1, y1, w, d, h) => { for (let x = x0; x + 11 <= x1; x += 13) { q.slab(x, x + 11, y0, y0 + 9, 9, p.c, '#7a7e86'); q.slab(x, x + 11, y0 + 9, y1, h, p.c, p.c, 9); } },
   chair: (q, p, x0, y0, x1, y1, w, d, h) => {
     if (p.long) { q.slab(x0, x1, y0, y1, 12, p.c, '#5a5e68'); q.slab(x0, x0 + 8, y0, y1, 18, p.c, p.c, 12); return; }
@@ -557,7 +587,17 @@ const PIECE = {
     }
   },
   mirror: (q, p, x0, y0, x1, y1, w, d, h, g, c) => q.slab(x0, x1, y0, y1, h, c, (x, v) => (v < 12 ? rp(c)[1] : x < 2 || x > w - 3 || v > h - 3 ? rp(c)[3] : (x + v) % 13 < 2 ? [214, 230, 240] : [160, 188, 204])),
-  ice: (q, p, x0, y0, x1, y1, w, d, h) => q.slab(x0, x1, y0, y1, h, (x, Y) => { const fx = (x % 20) - 10, fy = (Y % 10) - 5; return Y > 2 && Y < d - 2 && fx * fx / 50 + fy * fy / 6 < 1 ? (fx > 6 ? [120, 130, 140] : [168, 180, 190]) : hash(x, Y, 1632) > 0.6 ? WHITE : [210, 226, 232]; }, '#7a8a96'),
+  // the catch laid out on the ice, a kind to each stretch of it: silver bass, red snapper, salmon in fillets, mackerel, crabs (12-30: it was grey ovals)
+  ice: (q, p, x0, y0, x1, y1, w, d, h) => q.slab(x0, x1, y0, y1, h, (x, Y) => {
+    const fx = (x % 20) - 10, fy = (Y % 10) - 5, kind = Math.floor(hash(x / 40 | 0, p.x0 + p.y0, 1633) * 5), ice = hash(x, Y, 1632) > 0.6 ? WHITE : [210, 226, 232];
+    if (Y <= 2 || Y >= d - 2) return ice;
+    if (kind === 2) return Math.abs(fx) < 8 && Math.abs(fy) < 3 ? ((fx + fy) % 4 === 0 ? [250, 206, 178] : fy < -1 ? [246, 158, 118] : [232, 122, 88]) : ice;
+    if (kind === 4) { const e = fx * fx / 26 + fy * fy / 7; return e < 1 ? (e < 0.35 ? [232, 104, 66] : [196, 62, 40]) : Math.abs(fy) === 3 && Math.abs(fx) < 8 && (fx & 1) ? [196, 62, 40] : ice; }
+    const [back, belly, tail] = [[[126, 146, 162], [214, 224, 230], [96, 112, 128]], [[206, 78, 70], [240, 168, 150], [170, 52, 50]], null, [[52, 92, 118], [190, 206, 214], [44, 74, 98]]][kind];
+    if (fx > 5) return fx < 9 && Math.abs(fy) <= (fx - 4) * 0.8 ? tail : ice;
+    if ((fx + 2) * (fx + 2) / 44 + fy * fy / 7 >= 1) return ice;
+    return fx === -6 && fy === -1 ? DARK : fy > 0 ? belly : kind === 3 && x % 3 === 0 ? [34, 62, 84] : back;
+  }, '#7a8a96'),
   stool: (q, p, x0, y0, x1, y1, w, d, h) => { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; for (let v = 0; v < h; v++) q.px(mx, my + 2, v, CHROME, [1, 0, 0]); q.disc(mx, my, 3, h + 1, (dx, dy) => (dx + dy < -2 ? mix(rgb(p.c), WHITE, 0.3) : rgb(p.c))); },
   // the dance floor: lit squares in the club's colours between dark grout, (NE9) a neon strip round its edge
   dance: (q, p, x0, y0, x1, y1, w, d, h, g) => {
@@ -594,3 +634,37 @@ const PIECE = {
     }
   },
 };
+
+// The part of a building's room no shop has taken (12-30: Northshore Plaza's hardware store opened onto thirty-five tiles of bare dark
+// floor, and ten more like it): the shops' stock - racks of boxes along the back, wrapped pallets in rows, a ladder, a hand truck, a
+// lamp here and there. (x0..x1 across, Y0 the back wall, Y1 the front; ox, oy: the section's corner in the world, so that a room
+// drawn in two sections is one room)
+export function stockFloorPx(x, y, seed) { const h = hash(x >> 1, y >> 1, 1901), b = hash(x >> 6, y >> 6, seed & 1023); return (x & 63) === 0 || (y & 63) === 0 ? [96, 94, 92] : h > 0.96 ? [104, 102, 98] : [122 + b * 8, 119 + b * 8, 114 + b * 8]; }
+export function drawStock(px0, x0, x1, Y0, Y1, ox, oy, seed) {
+  const px = (x, Y, z, c, n = UP, e) => px0(Math.round(x), Math.round(Y), Math.round(z), c, n, 0, e), r = (k, s) => hash(k, s, (seed & 0xffff) + 7);
+  const slab = (a, b, A, B, z, top, side = top, z0 = 0) => {   // (cut at the room's own sides)
+    a = Math.max(x0, Math.round(a)); b = Math.min(x1, Math.round(b)); A = Math.round(A); B = Math.round(B);
+    const T = typeof top === 'function' ? top : null, Sd = typeof side === 'function' ? side : null, tr = T ? null : rp(top), sr = Sd ? null : rp(side);
+    for (let Y = A; Y < B; Y++) for (let x = a; x < b; x++) { const c = T ? T(x + ox, Y - A) : tr[Y === A || x === a || x === b - 1 ? 3 : 2]; if (c) px(x, Y, z, c); }
+    for (let x = a; x < b; x++) for (let v = z0; v < z; v++) { const c = Sd ? Sd(x + ox, v) : sr[v > z - 2 ? 3 : 1 + ((x + ox) % 8 ? 1 : 0)]; if (c) px(x, B, v, c, S); }
+  };
+  const BOX = [[178, 136, 88], [196, 154, 104], [160, 118, 74], [206, 196, 170], [120, 146, 160]], tape = [222, 202, 158];
+  // the racks: bays 48 across, three shelves, most of them full
+  const rack = (x, v) => { const k = x / 48 | 0, lx = x % 48, lv = v % 18, bay = (v / 18 | 0) * 97 + k * 13; if (lx < 3) return [52, 92, 128]; if (lv < 3) return [214, 120, 44]; const bx = (lx - 3) / 15 | 0, c = r(bay + bx, 3), h = 9 + (r(bay + bx, 4) * 6 | 0); if (c < 0.16 || lv - 3 > h) return [40, 40, 44]; const q = BOX[(c * 31 | 0) % 5], e = (lx - 3) % 15; return e === 14 || lv - 3 === h ? [q[0] * 0.7, q[1] * 0.7, q[2] * 0.7] : e > 5 && e < 9 ? tape : q; };
+  slab(x0, x1, Y0 + 2, Y0 + 16, 54, (x) => (x % 48 < 3 ? [70, 112, 150] : [150, 118, 82]), rack);
+  for (let x = Math.ceil((x0 + ox) / 96) * 96; x < x1 + ox; x += 96) { const cx = x - ox + 30; if (r(x, 5) < 0.6 && cx + 20 < x1) slab(cx, cx + 20, Y0 + 3, Y0 + 14, 66, BOX_HEX[(r(x, 6) * 4) | 0], BOX_HEX[(r(x, 6) * 4) | 0], 54); }
+  // pallets in rows, wrapped or not; between them a hand truck, a ladder, a drum
+  const X0 = Math.ceil((x0 + ox + 8) / 60) * 60;
+  for (let row = 0, Y = Y0 + 62; Y + 34 < Y1 - 4; Y += 62, row++) for (let x = X0; x < x1 + ox; x += 60) {
+    const a = x - ox, k = x * 7 + row * 131, t = r(k, 8);
+    if (a + 40 > x1 - 4) continue;
+    if (t < 0.74) {
+      const c = BOX_HEX[(r(k, 9) * 4) | 0], n = 1 + ((r(k, 10) * 2.6) | 0), wrap = r(k, 11) < 0.4;
+      slab(a, a + 38, Y, Y + 26, 5, '#a8804e', (xx, v) => (v > 3 || (xx - x) % 17 < 4 ? [150, 112, 68] : [44, 36, 30]));
+      for (let q = 0; q < n; q++) slab(a + 1 + q, a + 37 - q, Y + 1, Y + 25, 5 + (q + 1) * 12, wrap ? (xx, yy) => ((xx + yy) % 11 < 2 ? [226, 234, 238] : [176, 188, 196]) : c, wrap ? (xx, v) => ((xx + v * 2) % 13 < 2 ? [230, 238, 242] : [156, 170, 180]) : (xx, v) => { const e = (xx - x) % 13, w = BOX[(r(k + ((xx - x) / 13 | 0), 12 + q) * 4) | 0]; return e === 12 || (v - 5) % 12 === 11 ? [w[0] * 0.66, w[1] * 0.66, w[2] * 0.66] : e > 4 && e < 8 ? tape : w; }, 5 + q * 12);
+    } else if (t < 0.78) { slab(a + 10, a + 24, Y + 10, Y + 20, 4, '#5a6270'); for (const e of [10, 22]) slab(a + e, a + e + 2, Y + 9, Y + 11, 34, '#c8302a', '#c8302a', 4); slab(a + 10, a + 24, Y + 9, Y + 11, 34, '#c8302a', '#c8302a', 32); }   // the hand truck
+    else if (t < 0.81) { for (const e of [8, 24]) slab(a + e, a + e + 3, Y + 8, Y + 11, 46, '#d8a83a', '#d8a83a'); for (let v = 8; v < 44; v += 9) slab(a + 11, a + 24, Y + 8, Y + 10, v + 2, '#d8a83a', '#d8a83a', v); }   // the ladder
+    else if (t < 0.88) for (const [e, f, c] of [[4, 6, '#2f6a9a'], [20, 10, '#7a7e86']]) for (let v = 0; v < 24; v++) for (let q = -7; q <= 7; q++) { const y = Math.sqrt(49 - q * q) * 0.7, C = rp(c); if (v < 23) px(a + e + 7 + q, Y + f + 6 + y, v, v % 8 === 7 ? C[1] : q < -2 ? C[3] : C[2], S); else for (let yy = -y; yy <= y; yy++) px(a + e + 7 + q, Y + f + 6 + yy, 24, Math.abs(q) + Math.abs(yy) > 8 ? C[1] : C[3]); }
+  }
+}
+const BOX_HEX = ['#b88a58', '#c89a68', '#a0764a', '#ccc2a8'];

@@ -384,7 +384,10 @@ export function skyTower(h = 144) {
   for (let z = 30; z < h - 14; z += 28) { m.box(4, 4, z, W - 4, 5, z + 2, steel); m.box(4, W - 5, z, W - 4, W - 4, z + 2, steel); m.box(4, 4, z, 5, W - 4, z + 2, steel); m.box(W - 5, 4, z, W - 4, W - 4, z + 2, steel); }
   m.box(W / 2 - 10, W - 5, 12, W / 2 + 10, W - 3, 42, door);
   m.box(4, 4, h - 12, W - 4, W - 4, h - 8, gold);
-  m.box(0, 0, h - 8, W, W, h, cap);
+  // (12-30: the cap a parapet round a roof of slabs, the lift's housing and a vent on it - it was one plain square)
+  const slabs = m.mat({ ramp: RS('#a8a498'), k: 3, shade: (x, y) => (Math.floor(x / 2) % 6 === 0 || Math.floor(y / 2) % 6 === 0 ? -0.9 : (hash(Math.floor(x / 12), Math.floor(y / 12), 7) - 0.5) * 0.8) });
+  m.box(0, 0, h - 8, W, W, h, cap); m.box(5, 5, h - 2, W - 5, W - 5, h, 0); m.box(5, 5, h - 3, W - 5, W - 5, h - 2, slabs);
+  m.box(12, 12, h - 2, 34, 30, h + 4, cap); m.box(14, 14, h + 3, 32, 28, h + 4, slabs); m.box(20, 30, h - 2, 26, 31, h + 2, door); m.cyl('z', 44, 42, 0, 5, h - 2, h + 2, steel); m.cyl('z', 44, 42, 0, 3, h + 1, h + 3, gold);
   return m;
 }
 
@@ -397,6 +400,10 @@ export function porte(w = 300, d = 96, h = 58, kind = 0) {
   const fascia = m.mat({ ramp: RS(kind ? '#ff60c0' : '#d8a848', 6, 3), k: 3, emi: kind ? [255, 90, 200, 230] : [255, 200, 110, 90] });
   const bulb = m.mat({ ramp: RS('#fff0c0', 5, 3), k: 4, emi: [255, 220, 150, 255], flag: F_NOCAST }), spot = m.mat({ ramp: RS('#fff4d8', 5, 3), k: 4, emi: [255, 226, 170, 255], flag: F_NOCAST });
   m.box(0, 0, h, w, d, h + 10, slab); m.box(2, 2, h + 10, w - 2, d - 2, h + 12, top);
+  // (12-30: its top laid in sheets with a coping round it, and a row of lights let into it - it was one plain slab)
+  const sheet = m.mat({ ramp: RS(kind ? '#4a3444' : '#c4b698'), k: 3, shade: (x, y) => (Math.floor(x / 2) % 10 === 0 ? -1 : 0) + (Math.floor(y / 2) % 16 === 0 ? -0.6 : 0) + (hash(Math.floor(x / 20), Math.floor(y / 32), 5) - 0.5) * 0.7 }), lite = m.mat({ ramp: RS('#6ab0c0', 6, 3), k: 3, flag: F_GLASS, emi: [255, 226, 170, 50], shade: (x, y) => ((Math.floor(x) + Math.floor(y)) % 14 < 4 ? 0.8 : 0) });
+  m.box(6, 6, h + 11, w - 6, d - 6, h + 12, sheet);
+  for (let x = Math.round((w % 48) / 2) + 24; x < w - 20; x += 48) { m.box(x - 14, d / 2 - 14, h + 12, x + 14, d / 2 + 14, h + 14, slab); m.box(x - 11, d / 2 - 11, h + 13, x + 11, d / 2 + 11, h + 15, lite); }
   // the fascia round the slab (the bulbs above and below it on a marquee)
   for (const [x0, y0, x1, y1] of [[0, d - 2, w, d], [0, 0, 2, d], [w - 2, 0, w, d], [0, 0, w, 2]]) {
     m.box(x0, y0, h + 3, x1, y1, h + 8, fascia);

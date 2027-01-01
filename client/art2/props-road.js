@@ -119,10 +119,16 @@ export function tollBooth(on = 1) {
 // a sailboat: white hull, a cockpit, a tall mast with the mainsail up or furled
 export function sailboat(len = 120, sail = true, color = '#f0eee8') {
   const W = 40, m = new Vox(len, W, 150);
-  const hull = m.mat({ ramp: R(color), k: 3 }), st = m.mat({ ramp: R('#2a3a6a'), k: 3 }), deckM = m.mat({ ramp: MAT.woodDock, k: 3 }), mast = m.mat({ ramp: MAT.chrome, k: 3 }), cl = m.mat({ ramp: R('#f4f2ea'), k: 4, flag: F_NOCAST }), cover = m.mat({ ramp: R('#2a4a8a'), k: 3 });
+  const hull = m.mat({ ramp: R(color), k: 3 }), st = m.mat({ ramp: R('#2a3a6a'), k: 3 }), deckM = m.mat({ ramp: MAT.woodDock, k: 3, shade: (x, y) => (Math.floor(y / 2) % 3 === 0 ? -0.9 : 0) }), mast = m.mat({ ramp: MAT.chrome, k: 3 }), cl = m.mat({ ramp: R('#f4f2ea'), k: 4, flag: F_NOCAST }), cover = m.mat({ ramp: R('#2a4a8a'), k: 3 });
   const cy = W / 2;
   m.fill((x, y, z) => { const t = x / len, bow = t > 0.7 ? (t - 0.7) / 0.3 : 0, half = (W / 2 - 2) * (1 - bow * bow * 0.95) * (0.7 + 0.3 * (z / 12)); if (Math.abs(y - cy) > half) return -1; if (z > 10) return Math.abs(y - cy) > half - 2.5 ? hull : deckM; return z > 5 && z < 7 ? st : hull; }, 0, 0, 0, len, W, 12);
-  m.box(len * 0.18, cy - 8, 12, len * 0.4, cy + 8, 16, hull); m.box(len * 0.42, cy - 7, 12, len * 0.58, cy + 7, 20, hull);
+  // (12-30: a cockpit with benches round it and a tiller, a cabin with its windows, a hatch and grab rails, a hatch forward, a rail at the bow, the shrouds - it had two white boxes on it)
+  const glass = m.mat({ ramp: MAT.glassDark, k: 3, flag: F_GLASS }), well = m.mat({ ramp: R('#5a4632'), k: 2 }), seat = m.mat({ ramp: R('#c8b48a'), k: 3 }), trim = m.mat({ ramp: MAT.woodDark, k: 3 }), rail = m.mat({ ramp: MAT.metal, k: 3, flag: F_THIN });
+  m.box(len * 0.1, cy - 10, 12, len * 0.36, cy + 10, 15, seat); m.box(len * 0.13, cy - 6, 12, len * 0.36, cy + 6, 15, 0); m.box(len * 0.13, cy - 6, 11, len * 0.36, cy + 6, 12, well); m.box(len * 0.06, cy - 1, 15, len * 0.2, cy + 1, 17, trim);
+  m.box(len * 0.38, cy - 9, 12, len * 0.62, cy + 9, 18, hull); m.box(len * 0.4, cy - 9.5, 14, len * 0.6, cy + 9.5, 17, glass); m.box(len * 0.38, cy - 4, 12, len * 0.39, cy + 4, 18, trim); m.box(len * 0.4, cy - 4, 18, len * 0.5, cy + 4, 19, trim);
+  for (const y of [cy - 7, cy + 6]) m.box(len * 0.42, y, 18, len * 0.6, y + 1, 20, trim);
+  m.box(len * 0.68, cy - 4, 12, len * 0.75, cy + 4, 13, glass);
+  for (let x = Math.round(len * 0.74); x < len - 2; x += 1) { const bow = (x / len - 0.7) / 0.3, h = (W / 2 - 2) * (1 - bow * bow * 0.95) - 1; if (h > 2) for (const q of [-1, 1]) { m.box(x, cy + q * h - 0.5, 17, x + 1, cy + q * h + 0.5, 18, rail); if (x % 7 === 0) m.box(x, cy + q * h - 0.5, 12, x + 1, cy + q * h + 0.5, 18, rail); } }
   m.box(len * 0.55, cy - 1, 12, len * 0.55 + 2, cy + 1, 148, mast); m.box(len * 0.15, cy - 1, 26, len * 0.55, cy + 1, 28, mast);
   if (sail) m.fill((x, y, z) => { const t = (x - len * 0.17) / (len * 0.38), top = 28 + (1 - t) * 118 * 0 + t * 118; return t > 0 && t < 1 && z > 28 && z < 28 + (1 - Math.abs(t - 0.95) * 0.1) * 118 * t && Math.abs(y - cy - Math.sin(t * 2) * 2) < 1 ? cl : -1; }, 0, 0, 28, len, W, 148);
   else m.box(len * 0.16, cy - 2, 28, len * 0.55, cy + 2, 32, cover);

@@ -51,8 +51,8 @@ import { foodLayout } from '../../../shared/foodrooms.js';
 import { cliffOutline, cliffTiers, CLIFF_PAD } from '../../../shared/cliffshape.js';   // (a cliff face's outline: the world build's solid rock under it is the same)   // (IN8: the diner, the fast-food place, the restaurant)
 import { shopRoom } from '../../../shared/shoprooms.js';   // (the shops fitted out by their trade)
 import { unitDoor, DOOR_COLS } from '../../../shared/doors.js';   // (the doors that open live)
-import { shopFloorPx, shopWallPx, drawShop } from '../shopart.js';
-import { casinoFloorPx, casinoWallPx, drawCasino } from '../casinoart.js';
+import { shopFloorPx, shopWallPx, drawShop, stockFloorPx, drawStock } from '../shopart.js';
+import { casinoFloorPx, casinoWallPx, drawCasino, countingFloorPx, drawCounting } from '../casinoart.js';
 import { casinoRoom } from '../../../shared/casinorooms.js';
 import { DISTRICTS, terrainAt, railAt, RAIL_GAP, routeBoardAt, SEA_ISLES, wildBiome, crossingGate, CANYON } from '../../../shared/mapcore.js';
 import { PREFABS } from '../../../shared/prefab-data.js';
@@ -240,6 +240,8 @@ export const dropIndex = (M) => INDEX.delete(M);   // (tools/tallblocks.mjs: the
 // a helicopter "should be on its own landing pad", not parked in a hospital's car park with nothing to show for it)
 function addPads(c, I) {
   for (const p of (c.M._airfields || computeAirfields(c.M)).pads) if (!p.roof) put(I, vitem('gpad:44', 'helipad', [44], Math.round(p.x), Math.round(p.y)));
+  for (const p of c.M.homePads || []) put(I, vitem('gpad:44', 'helipad', [44], p.x, p.y));   // (a mansion's own, and a pilot's)
+  for (const t of c.M.titleHomes || []) if (t.pad) put(I, vitem('gpad:44', 'helipad', [44], t.pad.x, t.pad.y));
 }
 export function staticIndex(M) {
   let I = INDEX.get(M);
@@ -397,7 +399,6 @@ export function makeStatic(r) {
     case 'rw': return r.k === 'stump' ? RW.oldStump(11 + r.s * 7, 26) : r.k === 'rootcave' ? RW.rootCave(3 + r.s * 11) : RW.nurseLog(5 + r.s * 13, r.len || 200, 18, r.flip);   // (redwoods.js: an old stump, a fallen giant)
     case 'deck': return makeDeck(r);
     case 'el': return makeEl(r);
-    case 'sg': return makeSignal(r);
     case 'span': return makeSpan(r);
     case 'wire': return makeWire(r);
     case 'flat': return makeFlat(r);
@@ -1135,6 +1136,7 @@ function falseFrontSigns(M, I, k) {
 // ---- the signs' faces and colours by trade (wave A1; signfont.js) ---------------------------------------------------
 // the POIs standing in each building (by the building's record)
 let PB_M = null, PB = null;
+export function letGo() { PB_M = PB = null; }   // (a window left behind was kept by this alone: worker.js, 12-30)
 // (World v3's window: the lists keep the world's indexes, so the places outside it are holes - every page bake of a
 // shop's sign threw here and fell back without the statics, and was never kept: baked again each time it came in view)
 function poisOf(M, b) {
@@ -2192,7 +2194,7 @@ function voxModel(m, a) {
     case 'raisedBed': return GD.raisedBed(60, 26, 9, (a[0] || 0) + 1); case 'gShed': return GD.gardenShed(52, 38, 32, '#3a6a8a'); case 'ladder': return GD.orchardLadder(46);
     case 'fruitCrate': return GD.fruitCrate('#c8302a', 2);
     case 'beaverDam': return GD.beaverDam(a[0] || 130, 26, 14, 0.6, 3); case 'lodge': return GD.beaverLodge(28, 22, 2);
-    case 'boardwalk': return GD.boardwalk(a[0] || 160, a[1] || 34, 8, 'ns'); case 'birdHide': return GD.birdHide(); case 'trailBlaze': return GD.trailBlaze(a[0]); case 'logSteps': return GD.logSteps(a[0] || 60); case 'logBridge': return GD.logBridge(a[0] || 140); case 'stickBridge': return GD.stickBridge(a[0] || 140, a[1] || 0); case 'ropeBridge': return GD.ropeBridge(a[0] || 240, a[1] || 44); case 'drinkFountain': return GD.drinkFountain(); case 'cairn': return GD.cairn(a[0] || 0, a[1] || 0); case 'stoneHut': return GD.stoneHut(); case 'mountainSpring': return GD.mountainSpring(); case 'tabletop': return GD.tabletop(a[0], a[1], a[2], a[3]); case 'berm': return GD.berm(a[0], a[1], a[2]); case 'tapeLine': return GD.tapeLine(a[0]); case 'startGate': return GD.startGate(a[0]); case 'timingTower': return GD.timingTower(); case 'floodMast': return GD.floodMast(a[0] || 220); case 'mxTrailer': return GD.mxTrailer(a[0] || 0); case 'rootPlate': return GD.rootPlate(); case 'viewPlatform': return GD.viewPlatform(a[0] || 160, a[1] || 160); case 'pier': return GD.fishingPier(a[0] || 120, a[1] || 30, 10, 0.7);
+    case 'boardwalk': return GD.boardwalk(a[0] || 160, a[1] || 34, 8, 'ns', a[2], a[3]); case 'birdHide': return GD.birdHide(); case 'trailBlaze': return GD.trailBlaze(a[0]); case 'logSteps': return GD.logSteps(a[0] || 60); case 'logBridge': return GD.logBridge(a[0] || 140); case 'stickBridge': return GD.stickBridge(a[0] || 140, a[1] || 0); case 'ropeBridge': return GD.ropeBridge(a[0] || 240, a[1] || 44); case 'drinkFountain': return GD.drinkFountain(); case 'cairn': return GD.cairn(a[0] || 0, a[1] || 0); case 'stoneHut': return GD.stoneHut(); case 'mountainSpring': return GD.mountainSpring(); case 'tabletop': return GD.tabletop(a[0], a[1], a[2], a[3]); case 'berm': return GD.berm(a[0], a[1], a[2]); case 'tapeLine': return GD.tapeLine(a[0]); case 'startGate': return GD.startGate(a[0]); case 'timingTower': return GD.timingTower(); case 'floodMast': return GD.floodMast(a[0] || 220); case 'mxTrailer': return GD.mxTrailer(a[0] || 0); case 'rootPlate': return GD.rootPlate(); case 'viewPlatform': return GD.viewPlatform(a[0] || 160, a[1] || 160); case 'pier': return GD.fishingPier(a[0] || 120, a[1] || 30, 10, 0.7);
     case 'cliffWall': return WT.cliffWall(a[0] || 160, a[1] || 70, a[2] || 56, a[3] || 1, a[4] || 0, a[5] || 0, a[6] || 0); case 'canoe': return WT.canoe(0, a[0] || '#b83a2e', null, { vox: true }); case 'caveMouth': return WT.caveMouth(a[0] || 96, a[1] || 72, a[2] || 0, a[3] || 0); case 'caveArch': return WT.caveArch(a[0] || 84, a[1] || 64); case 'rowboatS': return WT.rowboatProp(a[0] || '#3f6a7a'); case 'yacht': return P.yacht(); case 'sailboat': return RD.sailboat(a[0] || 120, a[1] !== 0, a[2] || '#f0eee8'); case 'poolHouse': return PK.poolHouse(a[0], a[1]); case 'hotTub': return PK.hotTub(a[0]); case 'divingBoard': return PK.divingBoard(a[0]); case 'laneRope': return PK.laneRope(a[0]); case 'swimRaft': return PK.swimRaft(); case 'swimBuoy': return PK.swimBuoy(a[0] || 0); case 'crashPad': return PK.crashPad(a[0] || 0); case 'ropeCoil': return PK.ropeCoil(); case 'weir': return PK.weir(a[0] || 320); case 'culvert': return PK.culvert(a[0], a[1], a[2]); case 'roadCulvert': return WT.culvert(a[0], a[1], a[2], a[3]); case 'basketHoop': return PK.basketHoop(); case 'tennisNet': return D.tennisNet(a[0] || 100); case 'skateQuarter': return PK.skateQuarter(a[0] || 128); case 'skateLedge': return PK.skateLedge(a[0] || 96, 20, 14, a[1] || 0); case 'skateRail': return PK.skateRail(a[0] || 96); case 'skateKicker': return PK.skateKicker(); case 'skatePyramid': return PK.skatePyramid(); case 'graffitiWall': return PK.graffitiWall(a[0] || 256, 40, a[1] || 1); case 'boombox': return PK.boombox(); case 'bleachers': return PK.bleachers(a[0], a[1]); case 'bathPavilion': return GD.bathPavilion(a[0] ?? 0.6); case 'onsenLodge': return GD.onsenLodge(a[0] ?? 0.6); case 'waterSlide': return PK.waterSlide(a[0], a[1], a[2], a[3], a[4]); case 'ringFloat': return PK.ringFloat(a[0]); case 'pierRail': return PK.pierRail(a[0] || 192); case 'baitShack': return PK.baitShack(a[0] ?? 0.5); case 'lifeRing': return PK.lifeRingPost(); case 'fishTable': return PK.fishTable(); case 'rodHolder': return PK.rodHolder(); case 'ferrisWheel': return PK.ferrisWheel(a[0] ?? 0.6, a[1] ?? 1); case 'marketStall': return PK.marketStall(a[0] || 0, a[1] || '#c8343a'); case 'clubhouse': return PK.clubhouse(a[0] ?? 0.6); case 'golfCart': return PK.golfCart(a[0] || '#f0eee8'); case 'golfPin': return PK.golfPin(a[0] ?? true); case 'slideTower': return PK.slideTower(a[0], a[1], a[2]); case 'bambooFence': return GD.bambooFence(a[0] || 80, a[1] || 30); case 'boathouse': return WL.boathouse(a[0] ?? 1); case 'kayakShack': return WL.kayakShack(); case 'swan': return GD.swan(); case 'duck': return PK.duck(a[0] ?? true);
     case 'beachBar': return WL.beachBar(a[0] ?? 0.5); case 'beachShower': return WL.beachShower(a[0] ?? 1); case 'showerHut': return WL.showerHut(); case 'driftShade': return WL.driftShade(a[0] || 70, a[1] || 50); case 'cliffStairs': return WL.cliffStairs(a[0] || 120, a[1] || 80, a[2] || 28, a[3]);
     case 'logCabin': return WL.logCabin(a[0] || 96, a[1] || 60, a[2] ?? 0.6); case 'lookout': return WL.lookoutTower(a[0] || 110, a[1] ?? 0.6);
@@ -2297,7 +2299,11 @@ function gatePier() {
 function dumpster(col = '#2f6a54') {
   const m = new Vox(32, 18, 20), R = (h) => ramp(h, 6, 3);
   const g = m.mat({ ramp: R(col), k: 3, shade: (x, y, z) => (Math.round(x) % 8 === 0 ? -0.6 : 0) }), lid = m.mat({ ramp: R('#2a2e30'), k: 3 }), w = m.mat({ ramp: MAT.tyre, k: 2 });
-  m.box(1, 1, 2, 31, 17, 16, g); m.box(0, 0, 16, 32, 18, 18, lid); for (const x of [4, 26]) m.cyl('y', x, 0, 2, 2, 1, 17, w);
+  m.box(1, 1, 2, 31, 17, 16, g); for (const x of [4, 26]) m.cyl('y', x, 0, 2, 2, 1, 17, w);
+  // (12-30: two lids with a gap and ribs, one not quite shut, the pockets a truck lifts it by, a pale label)
+  const rb = m.mat({ ramp: R('#3a4044'), k: 3, shade: (x) => (Math.floor(x / 2) % 3 === 0 ? -1 : 0.3) }), pk = m.mat({ ramp: R('#16181c'), k: 2 }), lb = m.mat({ ramp: R('#e4e0d4'), k: 3 });
+  m.box(0, 0, 16, 32, 18, 17, lid); m.box(0, 0, 17, 15, 18, 18, rb); m.box(17, 0, 17, 32, 18, 19, rb); m.box(0, 0, 17, 32, 2, 19, pk);
+  for (const x of [0, 30]) m.box(x, 4, 8, x + 2, 14, 11, pk); m.box(12, 17, 8, 20, 18, 13, lb); m.box(13, 17, 10, 19, 18, 11, pk); m.box(1, 17, 14, 31, 18, 16, g);
   return m;
 }
 function trashBags(n = 3, seed = 1) {
@@ -3393,7 +3399,7 @@ function propItems(c, p, pi, I) {
     case 'gnawlog': { const len = Math.round((p.len || 90) / 10) * 10, hd = qa(p.a || 0, 8); V(`glog:${len}:${hd.toFixed(2)}`, 'gnawLog', [len, 2], hd); return; }
     case 'hiderack': V(`hrack:${(p.v || 0) % 3}`, 'hideRack', [(p.v || 0) % 3]); return;   // (a hunting camp, a trapper's cabin)
     case 'lodge': V('lodge', 'lodge', []); return;
-    case 'boardwalk': { const len = Math.round((p.len || 160) / 8) * 8, w = p.w || 34, hd = p.a !== undefined ? qa(p.a, 32) : PI / 2; V(`bwalk:${len}:${w}:${hd.toFixed(3)}`, 'boardwalk', [len, w], hd); return; }
+    case 'boardwalk': { const len = Math.round((p.len || 160) / 8) * 8, w = p.w || 34, hd = p.a !== undefined ? qa(p.a, 32) : PI / 2; V(`bwalk:${len}:${w}:${hd.toFixed(3)}${p.cut ? `:${p.cut}:${p.gaps || ''}` : ''}`, 'boardwalk', p.cut ? [len, w, p.cut, p.gaps || null] : [len, w], hd); return; }
     // (the nature program, 2026-10-20: Highland Woods' trail furniture - shared/world3-trails.js)
     case 'blaze': { const c = BLAZES[p.c || 0] || BLAZES[0]; V(`blz:${c}`, 'trailBlaze', [c]); return; }
     case 'logsteps': { const w = Math.round((p.w || 60) / 4) * 4, hd = qa(p.a || 0, 16); V(`lsteps:${w}:${hd.toFixed(3)}`, 'logSteps', [w], hd); return; }
@@ -3412,7 +3418,7 @@ function propItems(c, p, pi, I) {
     case 'floodmast': V(`flood:${p.h || 220}`, 'floodMast', [p.h || 220]); lightAt(I, x, y, (p.h || 220) + 6, 520, [1, 0.96, 0.86], 2.4, 'lamp'); return;
     case 'rootplate': { const hd = qa(seed * 0.7, 8); V(`rootp:${hd.toFixed(2)}`, 'rootPlate', [], hd); return; }   // (the Highland Enduro's upturned root plate)
     case 'mxtrailer': { const hd = qa(p.a || 0, 4); V(`mxtr:${p.c || 0}:${hd.toFixed(2)}`, 'mxTrailer', [p.c || 0], hd); return; }
-    case 'birdhide': { const hd = qa(p.a || 0, 16); V(`bhide:${hd.toFixed(3)}`, 'birdHide', [], hd); return; }   // (Nature-C3: the marsh's bird hide on its piles)
+    case 'birdhide': { const hd = qa(p.a || 0, 32); V(`bhide:${hd.toFixed(3)}`, 'birdHide', [], hd); return; }   // (Nature-C3: the marsh's bird hide on its piles)
     case 'viewdeck': { const len = Math.round((p.len || 160) / 8) * 8, w = Math.round((p.w || 160) / 8) * 8, hd = qa(p.a || 0, 4); V(`vdeck:${len}:${w}:${hd.toFixed(2)}`, 'viewPlatform', [len, w], hd); return; }   // (Nature-C3: the marsh's viewing platform)
     case 'pier': { const len = p.len || 120, w = p.w || 30, hd = qa(p.a || 0, 4); V(`pier:${len}:${w}:${hd.toFixed(2)}`, 'pier', [len, w], hd); lightAt(I, x + Math.cos(hd) * (len / 2 - 10), y + Math.sin(hd) * (len / 2 - 10), 40, 110, [1, 0.8, 0.5], 1.4, 'lamp'); return; }
     case 'pierrail': { if (p.gap3) return; const len = Math.max(24, Math.round((p.len || 192) / 24) * 24), hd = qa(p.a || 0, 32); V(`prail:${len}:${hd.toFixed(3)}`, 'pierRail', [len], hd, null, { z0: p.z ?? 4 }); return; }
@@ -5337,6 +5343,16 @@ function cutRecipe(c, b, s, spec, base) {
     units.push({ x0: (ux0 - s.tx) * TILE, x1: (ux1 - s.tx + 1) * TILE, fx0: (u.x0 - s.tx) * TILE, fx1: (u.x1 - s.tx + 1) * TILE, cy: (u.counterRow - s.ty) * TILE, kind: u.kind, dx: (u.door.tx - s.tx) * TILE, dw: (u.door.w || 2) * TILE, cells, bowl, cine, food, shop, cs, trade: u.trade || null });
   }
   if (!units.length) return null;
+  // the parts of the room no shop has: the shops' stock (shopart.js drawStock) - or, where the gang is in the building, the Counting
+  // Room (casinoart.js) - each three tiles across at least, this section's share of it
+  const bare = [];
+  if (wi.south) for (let x = wi.x0, U = [...wi.units].sort((p, q) => p.x0 - q.x0), k = 0; ; k++) {
+    const e = k < U.length ? U[k].x0 : wi.x1 + 1;
+    if (e - x >= 3) { const a = Math.max(x, s.tx), z = Math.min(e, s.tx + s.tw); if (z > a) bare.push([(a - s.tx) * TILE, (z - s.tx) * TILE, x < a || a === wi.x0 ? 0 : 1, z < e || z === wi.x1 + 1 ? 0 : 1]); }
+    if (k >= U.length) break;
+    x = Math.max(x, U[k].x1 + 1);
+  }
+  const gang = bare.length === 1 && bare[0][1] - bare[0][0] >= 4 * TILE && c.M.pois.some((q) => q && q.kind === 'gang' && q.b === b.id) ? 1 : 0;
   const inY0 = (wi.y0 - s.ty) * TILE, inY1 = (wi.y1 - s.ty + 1) * TILE;
   // the back rooms behind the room's back wall, when they're in this section (the camera looks over them into the room
   // in front - a room with its door on the north side has them in front of it, cut low with the rest): the building's
@@ -5353,7 +5369,7 @@ function cutRecipe(c, b, s, spec, base) {
   // (north: the room's doorway is in its north wall - shared/map.js walkInSouth turned it round, or a hand plan faces a
   // street there - so that wall is drawn as its front, the glass and the doorways, and the south wall as its back, cut
   // low and shut: makeCut)
-  return { t: 'cut', w: W, d: Dd, H: Math.min(buildingH(spec), 120), Hb: buildingH(spec), wall: spec.style || 'stucco', wallColor: spec.wallColor || null, seed: spec.seed, units, inY0: inY0 === 0 ? 1 : inY0, inY1, back, ew: s.tx <= b.tx, ee: s.tx + s.tw >= b.tx + b.tw, ...(wi.south ? null : { north: true }) };
+  return { t: 'cut', w: W, d: Dd, H: Math.min(buildingH(spec), 120), Hb: buildingH(spec), wall: spec.style || 'stucco', wallColor: spec.wallColor || null, seed: spec.seed, units, inY0: inY0 === 0 ? 1 : inY0, inY1, back, ew: s.tx <= b.tx, ee: s.tx + s.tw >= b.tx + b.tw, ...(wi.south ? null : { north: true }), ...(bare.length ? { bare, ox: s.tx * TILE, oy: s.ty * TILE, ...(gang ? { gang } : null) } : null) };
 }
 function makeCut(r) {
   const { w, d } = r, CUT = 18, BY = r.inY0;
@@ -5423,6 +5439,12 @@ function makeCut(r) {
     const glass = !r.north && r.units.some((u) => u.kind === 'hospital' && x >= u.x0 && x < u.x1), mul = (x - 32) % 40 < 2;   // (IN1-B: the hospital's glass front)
     for (let Y = r.inY1; Y < d; Y++) px(x, Y, CUT, glass ? (mul || Y === r.inY1 || Y === d - 1 ? [112, 120, 130] : [150, 186, 204]) : CAP[2], [0, 0, 1]);
     for (let v = 0; v < CUT; v++) px(x, d, v, glass ? (mul || v < 3 || v > CUT - 3 ? [96, 104, 114] : [128 + v * 3, 172 + v * 2, 196]) : wallAt(x + 800, v), [0, 1, 0]);
+  }
+  for (const [a, e, wa, we] of r.bare || []) {   // (its floor, a low wall to the shop on either side with a doorway near the front, what stands in it)
+    const m0 = r.inY1 - 78, m1 = r.inY1 - 34;
+    for (let Y = r.inY0; Y < r.inY1; Y++) for (let x = a; x < e; x++) px(x, Y, 0, r.gang ? countingFloorPx(x, Y) : stockFloorPx(x + r.ox, Y + r.oy, r.seed), [0, 0, 1], F_GROUND);
+    for (const x of [wa ? a : -1, we ? e : -1]) if (x >= 0) { capRun(x - 4, x + 4, r.inY0, Math.max(r.inY0 + 8, m0)); if (m0 > r.inY0 + 8) capRun(x - 4, x + 4, m1, r.inY1); }
+    if (r.gang) drawCounting(px, a + 4, e, r.inY0, r.inY1); else drawStock(px, a + (wa ? 4 : 0), e - (we ? 4 : 0), r.inY0, r.inY1, r.ox, r.oy, r.seed);
   }
   // counters, back shelves with goods, a clerk's till
   for (const u of r.units) {
@@ -5895,6 +5917,36 @@ function lobbyRoom(u, r, px0_) {
   for (let Y = Yb - 13, row = 0; Y >= Ya && row < 2; Y -= 50, row++) for (const side of [-1, 1]) {
     const room = side < 0 ? dc - 44 - (X0 + 44) : X1u - 44 - (dc + 44), n = Math.max(0, Math.min(4, Math.floor(room / 13)));
     if (n >= 2) for (let g = 0; g < Math.min(3, Math.floor((room + 30) / (n * 13 + 30))); g++) chairs(side < 0 ? dc - 44 - n * 13 - g * (n * 13 + 30) : dc + 44 + g * (n * 13 + 30), n, Y);
+  }
+  // (12-30: the officers' side was bare floor from the cells to the desk, the lobby bare to the walls) an officer's desk with
+  // its screen and chair, the filing cabinets and a map table along the back of the front desk where there's depth; a
+  // bench down either side wall, the WANTED posters on an easel by the desk, a machine for coffee
+  const barY = k && k.bars.length ? Math.max(...k.bars.map((q) => Math.max(q[1], q[3]))) : r.inY0 + 10, deep = cy - barY;
+  if (!N && deep >= 34) {
+    const by = barY + 6, wood = ramp('#7a5a3e', 5, 2), steel = ramp('#8a9098', 5, 2);
+    // (each between two cell doors, never before one; the cabinets in the place nearest the middle)
+    const drs = k ? k.cells.map((c) => c.door[0]).sort((p, q) => p - q) : [], gaps = [];
+    for (let i = 0, g0 = X0 + 12; i <= drs.length; i++) { const g1 = i < drs.length ? drs[i] - 18 : X1u - (k ? 104 : 12); if (g1 - g0 >= 44) gaps.push(Math.round((g0 + g1) / 2)); g0 = (drs[i] || 0) + 18; }
+    const mid = gaps.reduce((b, g) => (Math.abs(g - wx(0.5)) < Math.abs(b - wx(0.5)) ? g : b), gaps[0]);
+    for (const g of gaps) {
+      if (g === mid && gaps.length > 1) continue;
+      const x = g - 20;
+      slab(x, x + 40, by, by + 16, 17, wood, ramp('#5e4430', 5, 2));
+      slab(x + 8, x + 20, by + 3, by + 6, 29, ramp('#22262e', 5, 2), ramp('#3a4a66', 5, 3), 17); slab(x + 26, x + 34, by + 5, by + 12, 18, ramp('#f0eee4', 5, 3), ramp('#d8d6cc', 5, 2), 17); slab(x + 2, x + 6, by + 9, by + 13, 21, ramp('#c8503a', 5, 2), ramp('#a83e2c', 5, 2), 17);
+      if (deep >= 48) { slab(x + 10, x + 22, by + 19, by + 28, 11, ramp('#2a3550', 5, 2), ramp('#1e2638', 5, 2)); slab(x + 10, x + 22, by + 28, by + 31, 22, ramp('#2a3550', 5, 3), ramp('#2a3550', 5, 2), 9); }
+    }
+    if (gaps.length > 1) for (let i = 0; i < 4; i++) { const x = mid - 28 + i * 14; slab(x, x + 13, by - 2, by + 8, 30, steel, ramp('#767c86', 5, 2)); for (const v of [7, 16, 25]) for (let xx = x + 4; xx < x + 9; xx++) px(xx, by + 8, v, [50, 54, 60], [0, 1, 0]); }
+  }
+  if (!N && fy - cy >= 96) {
+    const wood = ramp('#9a744c', 5, 3), wd = ramp('#74542f', 5, 2), y0 = cy + 58, y1 = fy - 46;
+    if (y1 - y0 >= 24) for (const side of [-1, 1]) { const x = side < 0 ? X0 + 4 : X1u - 18, back = side < 0 ? x : x + 11; slab(x, x + 14, y0, y1, 10, wood, wd); slab(back, back + 3, y0, y1, 21, wood, wd, 10); }
+    // the posters, on their easel west of the desk's middle
+    const ex = Math.round(lo + (gapR - lo) * 0.24), ey = cy + 44;
+    for (const q of [2, 26]) slab(ex + q, ex + q + 3, ey, ey + 2, 14, wd, wd);
+    slab(ex, ex + 31, ey - 1, ey + 2, 42, wd, wd, 12);
+    for (let x = 0; x < 31; x++) for (let v = 14; v < 41; v++) { const cx = (x - 2) % 14, cv = v - 15, face = Math.hypot(cx - 6, (cv - 13) * 0.9) < 3.6; if (x < 2 || x > 28 || cx < 0 || cx > 11) continue; px(ex + x, ey + 2, v, cv > 19 && cv < 24 ? (cx % 3 ? [170, 40, 36] : [236, 224, 190]) : face ? [[214, 170, 130], [150, 104, 74]][x > 15 ? 1 : 0] : cv > 5 && cv < 9 && cx > 2 && cx < 10 ? [60, 60, 70] : cv < 4 && cx > 1 && cx < 10 && cv % 2 ? [90, 80, 60] : [236, 224, 190], [0, 1, 0]); }
+    // the coffee machine at the desk's open end
+    if (gapR < X1u - 24) { const mx1 = X1u - 26; slab(mx1, mx1 + 18, cy + 8, cy + 20, 44, ramp('#3a4250', 5, 3), ramp('#2c333f', 5, 2)); for (let x = mx1 + 3; x < mx1 + 15; x++) for (let v = 20; v < 40; v++) px(x, cy + 20, v, v > 30 ? [196, 120, 60] : v < 23 ? [20, 22, 28] : [66, 76, 92], [0, 1, 0]); }
   }
   cooler(X0 + 12, fy - 80); plant(X0 + 22, fy - 32, 1.3); plant(X1u - 22, fy - 32, 1.3); plant(dc - 34, fy - 30, 1); plant(dc + 34, fy - 30, 1);
   mat(dc, fy - 44, 44, 16);

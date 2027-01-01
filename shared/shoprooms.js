@@ -511,7 +511,42 @@ FIT.bank = (c, court) => {
   for (let x = c.X0 + 40; x < c.X1 - 20; x += 90) lamp(c, x, c.Ya - 4, 40, WARM, 0.9);
   lamp(c, c.dc, c.Ya + STRIP + 30, 56, WARM, 0.7);
 };
-FIT.court = (c) => FIT.bank(c, true);
+// The courtroom (12-30: it was the bank's lobby with pews from the bench to the door): the judge's bench across the back, a
+// high-backed chair and the law's books behind it under the seal; the jury in its box along the west wall, the witness's
+// stand and the reporter's desk across from it; counsel's two tables, the bar with its gap for the aisle, and the pews
+// behind it for whoever came to watch. A room too small for that keeps the pews alone.
+FIT.court = (c) => {
+  if (c.W < 288 || c.FH < 200) return FIT.bank(c, true);
+  const { R, r } = c, top = c.Ya + STRIP + 2, L0 = c.X0 + 6, R1 = c.X1 - 6, aw = c.dx - 10, ae = c.dx + c.dw + 10, bar = top + Math.min(118, Math.round((c.Yb - top) * 0.52));
+  R.floor = F.court[0]; R.wall = W.posh[0];
+  R.counter = { top: '#7a5236', front: '#54341f', trim: '#c8a050', k: 'bench', on: ['gavel'] };
+  wall(c, 'jchair', c.tillX - 14, c.tillX + 14, 0, 46);
+  wall(c, 'seal', c.tillX - 16, c.tillX + 16, 50, 82);
+  for (const s of [-1, 1]) {
+    const f = c.tillX + s * 34; wall(c, 'flag', f - 10, f + 10, 4, 60, s > 0 ? { c: '#2a5a3a' } : {});
+    const a = s < 0 ? c.X0 + 12 : c.tillX + 54, b = s < 0 ? c.tillX - 54 : c.X1 - 12;
+    if (b - a >= 40) wall(c, 'lawbooks', a, b, 2, 50);
+  }
+  put(c, 'rug', c.dx - 4, bar + 8, c.dx + c.dw + 4, c.Yb - 2, 1, { c: '#2a3a6a', c2: '#c8a050', flat: true, under: true });
+  put(c, 'rug', c.dc - 52, top + 6, c.dc + 52, bar - 8, 1, { c: '#2a3a6a', c2: '#c8a050', flat: true, under: true });
+  // the jury: two rows in a box, facing across the floor
+  const jw = Math.min(60, aw - L0 - 80), J = jw >= 40 ? put(c, 'jury', L0, top + 4, L0 + jw, bar - 12, 15, { c: '#6a4630', c2: '#7a2430' }) : null;
+  if (J) for (let k = 0, y = J.y0 + 12; y < J.y1 - 8; y += 16, k++) if (r() < 0.6) shopper(c, J.x1 - 13, y, 0, 'sit');
+  // the witness and the reporter, across from them
+  const S = put(c, 'stand', Math.max(ae + 90, R1 - 96), top + 4, Math.max(ae + 90, R1 - 96) + 34, top + 30, 15, { c: '#6a4630' });
+  if (S && r() < 0.7) shopper(c, (S.x0 + S.x1) / 2, S.y0 + 14, Math.PI / 2, 'sit');
+  put(c, 'desk', R1 - 46, top + 24, R1 - 4, top + 42, 18, { c: '#6a4630' });
+  // counsel, either side of the aisle, their chairs' backs to the bar
+  for (const [x0, x1] of [[aw - 74, aw - 4], [ae + 4, ae + 74]]) put(c, 'counsel', x0, bar - 52, x1, bar - 16, 17, { c: '#7a5236', c2: '#2a2a34', k: x0 < c.dc ? 0 : 1 });
+  put(c, 'courtbar', L0, bar, aw, bar + 6, 18, { c: '#6a4630' }); put(c, 'courtbar', ae, bar, R1, bar + 6, 18, { c: '#6a4630' });
+  // the public's pews
+  for (const reg of c.regs) {
+    const q = { ...reg, y0: bar + 26 };
+    aisles(c, q, 10, 22, (x0, y, x1, y1) => { const p = put(c, 'bench', x0, y, x1, y1, 16, { c: '#6a4630' }); if (p && r() < 0.35) shopper(c, x0 + 14 + r() * Math.max(1, x1 - x0 - 28), y1 + 5, -Math.PI / 2, 'sit'); return p; });
+  }
+  for (let x = c.X0 + 40; x < c.X1 - 20; x += 90) lamp(c, x, c.Ya - 4, 44, WARM, 0.9);
+  lamp(c, c.dc, top + 40, 70, WARM, 0.8); lamp(c, L0 + 60, bar + 50, 54, WARM, 0.6); lamp(c, R1 - 60, bar + 50, 54, WARM, 0.6);
+};
 // IN6: the pharmacy counter at the back under its green cross, gondolas of boxes and bottles end-on to it, the
 // waiting chairs, the blood-pressure machine
 FIT.pharmacy = (c) => {

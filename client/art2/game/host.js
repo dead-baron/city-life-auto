@@ -47,7 +47,7 @@ const KNOCK_S = 20, BURST_GAP = 3, BUSH_CELL = 256, BUSH_PROPS = new Set(['shrub
 const WIN_TOP = 56, WIN_MIN = 14, WIN_SILL = 16, WIN_HEAD = 44, WIN_DROP = 14, WIN_TINT = [0.8, 0.86, 0.92];
 export const DOOR_LIFT = 600;   // (px of depth over a walk-in's front and roof while its cut-away isn't drawn yet: _ped - taller than any walk-in)
 const VEH_XRAY_LOW = 80;   // (px over a vehicle's ground: what's no taller than this never outlines it - _veh)
-import { WorkerPool, takeWarmPool, isPhone, artQ, SPRITE_LANE, laneSize, laneBudget } from './pool.js';
+import { WorkerPool, takeWarmPool, isPhone, shortHand, artQ, SPRITE_LANE, laneSize, laneBudget } from './pool.js';
 import { canopyGrid } from './canopy.js';
 import { FORAGE_KINDS } from '../../../shared/foraging.js';
 import { drawStandIn, STANDIN_PX } from './standin.js';
@@ -119,8 +119,7 @@ const WARM_MS = 40, OWN_MS = 8, GEN_MS = 4;
 // drawn, flipped when it isn't the heading itself), a car asks ahead only for the next heading the way it turns and has no sprites of its own with the brake or reversing lamps lit, and
 // what's off screen is readied over LITE_RING px round the view, not 520 (the way you go still stretched). ?crowd=full: all of it.
 const MIRROR = [0, 1, 2, 3, 4, 3, 2, 1], LITE_RING = 140;   // (a figure's headings: 0 facing you, round by the west to 4 its back, 5-7 the east side)
-// ...and of a stride's six frames four are drawn (a foot down, legs passing, the other foot down, passing), two while
-// the view moves at a car's pace (LITE_FAST px/s: nobody watches a stride from a moving car)
+// ...and of a stride's six frames four are drawn, two while the view moves at a car's pace (LITE_FAST px/s)
 const STRIDE4 = [0, 1, 1, 3, 4, 4], STRIDE2 = [0, 0, 0, 3, 3, 3], LITE_FAST = 240;
 export const upBudget = (spent, est, budget, first) => first || spent + est <= budget;
 const LOWMEM_CHUNKS = 10;
@@ -530,7 +529,7 @@ export class World2 {
     if (/[?&]art2nogl\b/.test(location.search)) { World2.lastWhy = 'no WebGL2 (?art2nogl)'; return null; } // (testing: as if there were no WebGL2)
     // the art pixel: 2 world px (the 16-bit look); ?artpx=1 draws the art at full resolution (comparisons)
     const artPx = /[?&]artpx=1\b/.test(location.search) ? 1 : 2;
-    if (E && E.Art2Engine) { try { engine = E.Art2Engine.create(o.canvas, { quality: q, lowMem: !!o.lowMem, artPx, halfLight: !!o.halfLight, moreChunks: !o.lowMem && ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8 ? 6 : 0 }); } catch (e) { console.error('[art2] engine', e); engine = null; why = String((e && e.message) || e); } if (!engine) why = why || E.Art2Engine.lastWhy || ''; }
+    if (E && E.Art2Engine) { try { engine = E.Art2Engine.create(o.canvas, { quality: q, lowMem: !!o.lowMem, artPx, halfLight: !!o.halfLight, moreChunks: o.lowMem ? 0 : shortHand() ? -8 : ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 0) >= 8 ? 6 : 0 }); } catch (e) { console.error('[art2] engine', e); engine = null; why = String((e && e.message) || e); } if (!engine) why = why || E.Art2Engine.lastWhy || ''; }
     if (!engine && /[?&]art2stub\b/.test(location.search)) { try { engine = new (await extra()).StubEngine(o.canvas); } catch (e) { console.error('[art2] stub', e); } }
     if (!engine) { World2.lastWhy = why || 'WebGL2 is not available'; console.warn('[art2] no engine:', World2.lastWhy); return null; }
     const w = new World2(o, engine, L, q);

@@ -291,12 +291,23 @@ export function volleyNet(len = 70) {
   m.box(3, 1, 22, len - 3, 3, 23, band);
   return m;
 }
+// a motor yacht at its mooring, bow to +x (12-30: a teak deck of planks, a rail, a windscreen, seats aft, a hatch, a radar arch - it was a hull
+// with a white box on it)
 export function yacht() {
-  const m = new Vox(110, 40, 30);
-  const hull = m.mat({ ramp: MAT.paintWhiteCar, k: 3 }), stripe = m.mat({ ramp: R('#2f4a8a'), k: 3 }), deck = m.mat({ ramp: MAT.woodDock, k: 3 }), glass = m.mat({ ramp: MAT.glassDark, k: 3, flag: F_GLASS });
-  m.fill((x, y, z) => { const taper = x > 80 ? (x - 80) / 30 : 0; const half = 19 * (1 - taper * taper * 0.9); return Math.abs(y - 20) < half && z < 12 ? (z > 7 && z < 9 ? stripe : z === 11.5 ? deck : hull) : -1; }, 0, 0, 0, 110, 40, 12);
-  m.fill((x, y) => { const taper = x > 80 ? (x - 80) / 30 : 0; return Math.abs(y - 20) < 17 * (1 - taper * taper * 0.9) ? deck : -1; }, 2, 0, 11, 108, 40, 12);
-  m.box(26, 9, 12, 74, 31, 22, hull); m.box(30, 10, 15, 72, 30, 20, glass); m.box(34, 12, 22, 66, 28, 28, hull); m.box(38, 12, 23, 62, 28, 26, glass);
+  const m = new Vox(110, 40, 30), half = (x, w) => { const t = x > 74 ? (x - 74) / 36 : 0; return w * (1 - t * t * 0.92); };
+  const hull = m.mat({ ramp: MAT.paintWhiteCar, k: 3 }), stripe = m.mat({ ramp: R('#2f4a8a'), k: 3 }), glass = m.mat({ ramp: MAT.glassDark, k: 3, flag: F_GLASS }), rail = m.mat({ ramp: MAT.metal, k: 3, flag: F_THIN }), dark = m.mat({ ramp: R('#23262e'), k: 2 });
+  const deck = m.mat({ ramp: MAT.woodDock, k: 3, shade: (x, y) => (Math.floor(y / 2) % 3 === 0 ? -0.9 : 0) + (hash(Math.floor(x / 14), Math.floor(y / 6), 3) - 0.5) * 0.6 }), roof = m.mat({ ramp: MAT.paintWhiteCar, k: 3, shade: (x) => (Math.floor(x / 2) % 8 === 0 ? -0.5 : 0) }), seat = m.mat({ ramp: R('#d8c8a4'), k: 3 }), blue = m.mat({ ramp: R('#3a6a9a'), k: 3 });
+  m.fill((x, y, z) => (Math.abs(y - 20) < half(x, 19) - (z < 4 ? (4 - z) * 0.7 : 0) && z < 12 ? (z > 7 && z < 9 ? stripe : hull) : -1), 6, 0, 0, 110, 40, 12);
+  m.fill((x, y) => (Math.abs(y - 20) < half(x, 16.5) ? deck : -1), 8, 0, 11, 106, 40, 12);
+  m.box(0, 5, 2, 7, 35, 5, deck);                                                                    // the platform to swim from
+  m.fill((x, y) => { const h = half(x, 18); return h > 3 && Math.abs(Math.abs(y - 20) - h) < 0.9 && x > 60 ? rail : -1; }, 60, 0, 16, 109, 40, 17);
+  for (let x = 62; x < 106; x += 8) for (const q of [-1, 1]) m.box(x, 20 + q * half(x, 18) - 0.5, 12, x + 1, 20 + q * half(x, 18) + 0.5, 17, rail);
+  m.box(12, 9, 12, 17, 31, 16, seat); m.box(10, 9, 12, 12, 31, 19, blue); m.box(17, 9, 12, 26, 13, 16, seat); m.box(17, 27, 12, 26, 31, 16, seat); m.box(19, 17, 12, 25, 23, 15, dark);   // seats round a table, aft
+  m.box(30, 8, 12, 72, 32, 20, hull); m.box(29, 10, 14, 73, 30, 18, glass); m.box(32, 7.5, 14, 68, 32.5, 18, glass); m.box(30, 8, 20, 70, 32, 21, roof);
+  m.fill((x, y, z) => (Math.abs(y - 20) < 11 && x > 70 && x < 80 - (z - 12) * 1.1 ? (z < 13.5 ? hull : glass) : -1), 70, 8, 12, 82, 32, 21);   // the windscreen, raked
+  m.box(36, 12, 21, 58, 28, 23, hull); m.box(38, 14, 23, 48, 26, 24, seat); m.box(50, 14, 23, 53, 26, 26, glass);          // the upper deck: a helm and its seat
+  for (const y of [10, 29]) m.box(33, y, 20, 36, y + 1, 28, hull); m.box(33, 10, 27, 36, 30, 29, hull); m.cyl('z', 34.5, 20, 0, 3, 28, 30, dark);   // the arch and the radar
+  m.box(86, 16, 12, 93, 24, 13, glass); m.box(100, 19, 12, 104, 21, 14, dark);                                    // the hatch, the anchor's winch
   return m;
 }
 export function piling(h = 20) { const m = new Vox(8, 8, h); const w = m.mat({ ramp: MAT.woodDark, k: 3 }); m.cyl('z', 4, 4, 0, 3.6, 0, h, w); return m; }
