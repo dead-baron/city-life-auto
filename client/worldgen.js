@@ -105,9 +105,9 @@ export async function fetchWindow(base, key, seed, at, { fetchFn = globalThis.fe
   if ((data.seed >>> 0) !== (seed >>> 0)) throw new Error('another seed');
   return { data, keeper, index, got, win: { keys: win.keys, rect: win.rect, sig: X.sig, kept: got.kept, fetched: got.fetched, told: !!got.told } };
 }
-// What a window leaves behind here (118 MB) lay uncollected until the next one: a worker's rubbish goes when it asks for
-// memory. So it asks, for room nobody writes in (12-31; the bake worker too).
-const tidyUp = (n = 8) => setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n === 8 ? 300 : 60);
+// What a window leaves here (118 MB) lay uncollected until the next: a worker's rubbish goes when it asks for memory.
+// So a small device's asks (12-31; worker.js too).
+const tidyUp = (n = 8) => WIN.keeper.small && setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n === 8 ? 300 : 60);
 let WIN = null, moving = false, WID = 0, STEADY = null, SPLIT = null;   // (worldwindow.js windowSteady, splitWindow: loaded with it)
 const PORTS = new Map();   // (the bake workers' channels: pool.js linkWindows - id -> port)
 // the player's tile from the page (main.js, on the server's welcome: { where0 }), for the first window

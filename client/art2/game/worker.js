@@ -42,6 +42,7 @@ import { packPlanes } from './chunkpack.js';
 import { readWorld } from '../../worldcache.js';
 import { getChunk, hasChunk, putChunk, putChunkZ, packChunk, unpackChunk, parseChunkFile, canKeep } from './chunkstore.js';
 import { prevArt, tidyKeep, getRaw, prevKey } from './chunkcarry.js';
+import { readBody, cdnFailed } from './chunkcarry.js';   // (a phone's downloads: read as they come, and what a failed one pauses)
 import { BARRIER_PIECE } from '../../../shared/levels.js';
 
 // A pause that lets the messages already waiting for this worker run first (a message to ourselves goes to the
@@ -102,7 +103,7 @@ async function init(args) {
   KEEP = args.artKey && canKeep() ? { art: args.artKey, n: 0, q: Promise.resolve(), tidy: !!args.tidy, cap: args.keepCap || 80 } : null;
   CDN.base = KEEP && typeof args.cdn === 'string' && /^https?:\/\//.test(args.cdn) && typeof fetch === 'function' ? args.cdn : null;
   CDN.saveData = !!args.saveData;
-  PHONE = !!args.phone; SHORT = PHONE || !!args.lowMem;
+  PHONE = !!args.phone; SHORT = !!args.short || !!args.lowMem;   // (short: a hand device that does not say it has 8 GB - pool.js shortHand)
   // (the build before's kept chunks stay, to be carried over when the server finds them unchanged: chunkcarry.js)
   if (KEEP) { KEEP.prev = null; KEEP.prevP = prevArt(KEEP.art).then((p) => { if (KEEP) KEEP.prev = p; return p; }); }
   if (KEEP && KEEP.tidy) setTimeout(() => tidy(KEEP.art, KEEP.cap), 4000);   // (once things have settled; and every so often after)
@@ -169,7 +170,8 @@ async function fromCdn(cx, cy, q, ck, o = null) {
   if (now < CDN.pauseUntil || (!(o && o.force) && (CDN.miss.get(mk) || 0) > now)) return null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, run = o && o.run;
   if (run) { if (run.off) throw new Error(CANCELLED); run.ctl = ctl; }
-  const timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
+  const why = { slow: false };
+  let timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
   try {
     // (the build before's chunk kept here: the server says when this build's is the same - x-art-same, no body - and the
     // page carries it over: chunkcarry.js)
@@ -194,7 +196,9 @@ async function fromCdn(cx, cy, q, ck, o = null) {
       return null;
     }
     const stale = hdr('x-art-stale') === '1', mine = had && (hdr('x-art-same') === '1' || (stale && hdr('x-art-yours') === '1'));
-    const f = mine ? await getRaw(pk) : parseChunkFile(await res.arrayBuffer());
+    // (a phone reads it as it comes, with its own clock from here on: chunkcarry.js readBody)
+    if (PHONE && !mine && ctl) { clearTimeout(timer); timer = 0; }
+    const f = mine ? await getRaw(pk) : parseChunkFile(await (PHONE ? readBody(res, ctl, now, !!(o && o.pre), why) : res.arrayBuffer()));
     if (mine && f && !stale) CDN.same = (CDN.same || 0) + 1;
     if (!f) return null;
     CDN.missRun = 0; CDN.fails = 0; CDN.offs = 0;
@@ -226,10 +230,10 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     if (run && run.off) throw new Error(CANCELLED);   // (called off by the page: not the network)
     // (the network failing - a timeout on a weak signal, a dropped connection: a pause, longer after a run of them;
     // only three runs without a single download in between switch it off for the session)
+    // (a phone's first two in a row pause nothing: that one is asked again in a moment - chunkcarry.js cdnFailed, 01-01.
+    // One that ran out of time with bytes still coming is not asked again: the screen's is baked here)
     CDN.err = String((e && e.message) || e).slice(0, 160);
-    CDN.pauseUntil = performance.now() + 20000;
-    if (++CDN.fails >= 4) { CDN.fails = 0; CDN.pauseUntil = performance.now() + 120000; if (++CDN.offs >= 3) CDN.off = true; }
-    return null;
+    return cdnFailed(CDN, PHONE, why.slow, performance.now()) || why.slow ? null : { soon: 400 };
   } finally { if (timer) clearTimeout(timer); }
 }
 
@@ -271,13 +275,14 @@ let baking = 0, restT = 0, SHORT = false;
 function rest() {
   if (baking) return;
   for (const m of [chunkProviders.ground, chunkProviders.statics]) if (m && m.letGo) m.letGo();
-  if (PHONE && statCache) statCache.clear();
+  if (SHORT && statCache) statCache.clear();
 }
 // (a device short of memory: at once, not 5 s on - the window coming in and the one left were both here for that long, 12-31)
 function emptied(old) { setTimeout(() => { if (baking) emptied(old); else for (const k of Object.keys(old)) try { old[k] = undefined; } catch { /* a constant */ } }, SHORT ? 50 : 5000); }
 // (what came with a window - its message, the one before it - is collected when something here next asks for memory, which with
-// the server's art may be minutes: asked for now, as client/worldgen.js tidyUp does and for its reasons)
-const tidyUp = (n = 8) => setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n < 8 ? 60 : SHORT ? 300 : 6000);
+// the server's art may be minutes: asked for now, as client/worldgen.js tidyUp does and for its reasons. Only where memory is
+// short (01-01): on a phone with 8 GB it was five workers collecting at once at every window of a flight, for nothing)
+const tidyUp = (n = 8) => SHORT && setTimeout(() => { try { new ArrayBuffer(16e6); } catch { /* none to be had */ } if (n > 1) tidyUp(n - 1); }, n < 8 ? 60 : 300);
 // the world as this worker's own CityMap (its methods back: shared/map.js cityFromData)
 function takeWorld(m, mapMod) {
   if (M && M !== m) emptied(M);
@@ -489,7 +494,7 @@ async function handle(msg) {
   }
   if (op === 'stats') {
     const c = (k) => (k ? { bytes: k.bytes, n: k.m.size, max: k.max, hits: k.hits, misses: k.misses } : null);
-    self.postMessage({ id, ok: true, result: { ...stats, cdn: { n: CDN.n, same: CDN.same || 0, ms: Math.round(CDN.ms), misses: CDN.misses, fails: CDN.fails, off: CDN.off, on: !!CDN.base, err: CDN.err || '', soon: CDN.soon, waited: CDN.waited, fetched: CDN.fetched, stale: CDN.stale, slow: CDN.slow, paused: performance.now() < CDN.pauseUntil, queued: CDN.queued || 0 }, statBytes: statCache ? statCache.bytes : 0, statN: statCache ? statCache.m.size : 0, sprBytes: sprCache ? sprCache.bytes : 0, sprN: sprCache ? sprCache.m.size : 0, stat: c(statCache), spr: c(sprCache) }, ms: 0 });
+    self.postMessage({ id, ok: true, result: { ...stats, cdn: { n: CDN.n, same: CDN.same || 0, ms: Math.round(CDN.ms), misses: CDN.misses, fails: CDN.fails, failN: CDN.failN || 0, slowN: CDN.slowN || 0, pauses: CDN.pauses || 0, off: CDN.off, on: !!CDN.base, err: CDN.err || '', soon: CDN.soon, waited: CDN.waited, fetched: CDN.fetched, stale: CDN.stale, slow: CDN.slow, paused: performance.now() < CDN.pauseUntil, queued: CDN.queued || 0 }, statBytes: statCache ? statCache.bytes : 0, statN: statCache ? statCache.m.size : 0, sprBytes: sprCache ? sprCache.bytes : 0, sprN: sprCache ? sprCache.m.size : 0, stat: c(statCache), spr: c(sprCache) }, ms: 0 });
     return;
   }
   throw new Error(`unknown op ${op}`);

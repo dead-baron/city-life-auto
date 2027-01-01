@@ -3087,7 +3087,7 @@ function perfReport(nowMs) {
   const at = LOAD.at.screen;
   if (at === undefined ? nowMs < 120000 : nowMs - at < 20000) return;
   LOAD.sent = true;
-  import('./diag.js').then((m) => { const r = m.perfPayload(ctx(), 'load'); send({ t: 'perf', r }); launchCall('perf', r); }, () => {});
+  import('./diag.js').then((m) => { const r = m.perfPayload(ctx(), 'load'); send({ t: 'perf', r }); launchCall('perf', r); m.watch(ctx, send); }, () => {});   // (watch: a rough stretch of play from here on is reported too - 01-01)
 }
 
 // ---- diagnostics overlay (?diag, or Settings) -----------------------------------------------------
