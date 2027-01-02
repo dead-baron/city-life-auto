@@ -155,8 +155,8 @@ async function bakeOf(it, id) {
 // do downloads that turn out slower than bakes here (a weak connection).
 // (a land chunk is 300-650 KB, not the 250 KB first thought - tools/artsize.mjs, 11-06 - and a phone flying fast has six or
 // eight on the way at once: 4 s cut good downloads off and paused the server's art; the slow check looks over more of them)
-const CDN_TIMEOUT_MS = 9000, CDN_SOON_MS = 6000, CDN_SLOW_N = 12, CDN_SLOW_X = 3;
-const CDN = { base: null, saveData: false, pauseUntil: 0, miss: new Map(), missRun: 0, fails: 0, offs: 0, off: false, n: 0, ms: 0, misses: 0, soon: 0, waited: 0, fetched: 0, stale: 0, slow: 0 };
+const CDN_TIMEOUT_MS = 9000, CDN_SOON_MS = 6000, CDN_SLOW_N = 12, CDN_SLOW_X = 3, CDN_SLOW_AGAIN_MS = 20000;
+const CDN = { base: null, saveData: false, pauseUntil: 0, miss: new Map(), missRun: 0, fails: 0, offs: 0, off: false, n: 0, ms: 0, misses: 0, soon: 0, waited: 0, fetched: 0, stale: 0, slow: 0, got: 0, idbMs: 0, headMs: 0, bodyMs: 0, bytes: 0 };   // (got ... bytes: where a download's time went - the store, the wait for an answer, the body - and how much came: the page's report, 01-01)
 // what a bake here takes, on average (none yet: a guess by device)
 const bakeHereMs = () => { const n = stats.chunks - (stats.kept || 0); return n >= 2 ? (stats.bakeOnlyMs || 0) / n : PHONE ? 1600 : 600; };
 // The server's chunk: { ...the chunk } (unpacked; kept in the store under ck), or null; { soon: ms } when the server is
@@ -171,16 +171,20 @@ async function fromCdn(cx, cy, q, ck, o = null) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, run = o && o.run;
   if (run) { if (run.off) throw new Error(CANCELLED); run.ctl = ctl; }
   const why = { slow: false };
-  let timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
+  let timer = 0;
   try {
     // (the build before's chunk kept here: the server says when this build's is the same - x-art-same, no body - and the
     // page carries it over: chunkcarry.js)
     const pk = prevKey(ck, KEEP.art, KEEP.prev), had = pk && (await hasChunk(pk)) ? KEEP.prev : null;
+    // (the wait for the server's answer counts from here: the look in the store before it - up to 3 s on a phone whose store
+    // is busy - was part of the nine seconds, and a download cut off for it)
+    const tA = performance.now();
+    timer = ctl ? setTimeout(() => ctl.abort(), CDN_TIMEOUT_MS) : 0;
     const qs = [o && o.pre ? 'pre=1' : '', had ? `had=${had}` : '', cut >= 0 ? `cut=${cut}` : '', cut >= 0 && o.ask ? 'ask=1' : ''].filter(Boolean).join('&');
     // (the network's priority: what the screen waits for first, the downloads ahead after it - fetch's priority hint, 12-04:
     // a phone's chunks on screen waited behind eight downloads ahead)
     const res = await fetch(`${CDN.base}${KEEP.art}/${q}/${ART}/${cx}/${cy}${qs ? '?' + qs : ''}`, { priority: o && o.pre ? 'low' : 'high', ...(ctl ? { signal: ctl.signal } : null) });
-    const hdr = (k) => (res.headers && res.headers.get ? res.headers.get(k) : null);
+    const hdr = (k) => (res.headers && res.headers.get ? res.headers.get(k) : null), tB = performance.now();
     const eta = Number(hdr('x-art-eta')) || 0, soon = eta > 0 && eta < CDN_SOON_MS ? eta : 0;
     if (res.status !== 200) {
       CDN.misses++;
@@ -198,7 +202,9 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     const stale = hdr('x-art-stale') === '1', mine = had && (hdr('x-art-same') === '1' || (stale && hdr('x-art-yours') === '1'));
     // (a phone reads it as it comes, with its own clock from here on: chunkcarry.js readBody)
     if (PHONE && !mine && ctl) { clearTimeout(timer); timer = 0; }
-    const f = mine ? await getRaw(pk) : parseChunkFile(await (PHONE ? readBody(res, ctl, now, !!(o && o.pre), why) : res.arrayBuffer()));
+    const buf = mine ? null : await (PHONE ? readBody(res, ctl, tA, !!(o && o.pre), why) : res.arrayBuffer());
+    const f = mine ? await getRaw(pk) : parseChunkFile(buf);
+    { const tC = performance.now(); CDN.got++; CDN.headMs += tB - tA; CDN.idbMs += tA - now + (mine ? tC - tB : 0); if (buf) { CDN.bodyMs += tC - tB; CDN.bytes += buf.byteLength; } }
     if (mine && f && !stale) CDN.same = (CDN.same || 0) + 1;
     if (!f) return null;
     CDN.missRun = 0; CDN.fails = 0; CDN.offs = 0;
@@ -231,8 +237,9 @@ async function fromCdn(cx, cy, q, ck, o = null) {
     // (the network failing - a timeout on a weak signal, a dropped connection: a pause, longer after a run of them;
     // only three runs without a single download in between switch it off for the session)
     // (a phone's first two in a row pause nothing: that one is asked again in a moment - chunkcarry.js cdnFailed, 01-01.
-    // One that ran out of time with bytes still coming is not asked again: the screen's is baked here)
+    // One that ran out of time with bytes still coming is not asked again for a while: the screen's is baked here)
     CDN.err = String((e && e.message) || e).slice(0, 160);
+    if (why.slow) CDN.miss.set(mk, performance.now() + CDN_SLOW_AGAIN_MS);
     return cdnFailed(CDN, PHONE, why.slow, performance.now()) || why.slow ? null : { soon: 400 };
   } finally { if (timer) clearTimeout(timer); }
 }
@@ -494,7 +501,7 @@ async function handle(msg) {
   }
   if (op === 'stats') {
     const c = (k) => (k ? { bytes: k.bytes, n: k.m.size, max: k.max, hits: k.hits, misses: k.misses } : null);
-    self.postMessage({ id, ok: true, result: { ...stats, cdn: { n: CDN.n, same: CDN.same || 0, ms: Math.round(CDN.ms), misses: CDN.misses, fails: CDN.fails, failN: CDN.failN || 0, slowN: CDN.slowN || 0, pauses: CDN.pauses || 0, off: CDN.off, on: !!CDN.base, err: CDN.err || '', soon: CDN.soon, waited: CDN.waited, fetched: CDN.fetched, stale: CDN.stale, slow: CDN.slow, paused: performance.now() < CDN.pauseUntil, queued: CDN.queued || 0 }, statBytes: statCache ? statCache.bytes : 0, statN: statCache ? statCache.m.size : 0, sprBytes: sprCache ? sprCache.bytes : 0, sprN: sprCache ? sprCache.m.size : 0, stat: c(statCache), spr: c(sprCache) }, ms: 0 });
+    self.postMessage({ id, ok: true, result: { ...stats, cdn: { n: CDN.n, same: CDN.same || 0, ms: Math.round(CDN.ms), misses: CDN.misses, fails: CDN.fails, failN: CDN.failN || 0, slowN: CDN.slowN || 0, pauses: CDN.pauses || 0, got: CDN.got, idbMs: Math.round(CDN.idbMs), headMs: Math.round(CDN.headMs), bodyMs: Math.round(CDN.bodyMs), bytes: CDN.bytes, off: CDN.off, on: !!CDN.base, err: CDN.err || '', soon: CDN.soon, waited: CDN.waited, fetched: CDN.fetched, stale: CDN.stale, slow: CDN.slow, paused: performance.now() < CDN.pauseUntil, queued: CDN.queued || 0 }, statBytes: statCache ? statCache.bytes : 0, statN: statCache ? statCache.m.size : 0, sprBytes: sprCache ? sprCache.bytes : 0, sprN: sprCache ? sprCache.m.size : 0, stat: c(statCache), spr: c(sprCache) }, ms: 0 });
     return;
   }
   throw new Error(`unknown op ${op}`);

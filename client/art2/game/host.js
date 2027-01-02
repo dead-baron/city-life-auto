@@ -893,7 +893,9 @@ export class World2 {
     need.clear(); bake.clear();
     const v = this._camVel(F), P = S.pred;
     if (this.low) this.low.want();
-    this.hi = !!this.LR && !!P && !!P.air && this.LR.highAir(P.s.alt || 0, Math.hypot(v.x, v.y), this.hi);   // (high and fast: the low-detail ground, no bakes here)
+    // (high and fast: the low-detail ground, no bakes here - a phone on the wings too, 01-01)
+    const sv = Math.hypot(v.x, v.y);
+    this.hi = !!this.LR && (P && P.air ? this.LR.highAir(P.s.alt || 0, sv, this.hi) : !P && S.ctrlKind === 4 && isPhone() && !!(S.ents.get(S.myPedId) || {}).sky && this.LR.highAir(1e3, sv, this.hi));
     // the view the camera is easing toward (it zooms out with speed): the sweep uses the larger of the two
     const zt = Math.min(F.z, (S.cam && S.cam.tz) || F.z), grow = Math.max(0, (this.W / 2 / zt) - (this.W / 2 / F.z)), growY = Math.max(0, (this.H / 2 / zt) - (this.H / 2 / F.z));
     const soon = planBake(need, bake, { x0: this.vx0, y0: this.vy0, x1: this.vx1, y1: this.vy1, cx: this.camX, cy: this.camY, gx: grow, gy: growY }, v.x, v.y, E.margins || [36, 200, 300, 300][this.q], this.soonKeys || (this.soonKeys = []), this.grid);
@@ -1178,7 +1180,7 @@ export class World2 {
     const pre = this.pre || (this.pre = { list: [], at: -1e9, out: new Set(), kept: new Set(), cx: -99, cy: -99, n: 0, done: 0, had: 0 });
     if (P.waiting && P.waiting((k) => k[0] === 'c' && k[1] !== 'B') > 0) return;   // a bake for the screen or the road ahead waits
     for (const k of this.wantChunks.keys()) { const cx = k % 1000, cy = Math.floor(k / 1000); if (!this.E.hasChunk(cx, cy) && !this.results.has(`c${cx},${cy},-1,${this.ver.get(k) || 0}`)) return; }
-    // (a phone: two at most - all of them busy for minutes ran one hot, 11-06; the screen's take all)
+    // (a phone: two at most - all busy for minutes ran one hot, 11-06)
     const room = Math.max(1, Math.min(isPhone() ? 2 : 99, (P.size || 1) - 1)) - pre.out.size;
     if (room <= 0) return;
     const now = F.now, pcx = Math.floor(this.camX / CHUNK), pcy = Math.floor(this.camY / CHUNK);
@@ -1274,11 +1276,10 @@ export class World2 {
       if (c === undefined || p < c) out.set(k, p);
     };
     const x0 = this.camX, y0 = this.camY;
-    // 1. the way you're heading, past the stretch _chunks bakes: a band three chunks wide, up to AHEAD_S s on. Flying
-    // (straight over the blocks): the band as wide as the view and nothing along the roads (10-11)
+    // 1. the way you're heading, past what _chunks bakes: a band three chunks wide, up to AHEAD_S s on. Flying: the band
+    // as wide as the view, nothing along the roads (10-11)
     const v = this.camV ? this.camV.out : null, sp = v ? Math.hypot(v.x, v.y) : 0, air = !!(this.S.pred && this.S.pred.air);
-    // 1a. riding a train: along the line ahead (it bends where a straight band doesn't: 10-15), ~20 s of it, as wide as the
-    // view; no roads
+    // 1a. riding a train: ~20 s of the line ahead (it bends: 10-15), as wide as the view; no roads
     const rail = this.S.rideTrain && sp > 60 ? this._railAhead(x0, y0, v.x, v.y, Math.min(sp * 20, 16000)) : null;
     if (rail) {
       const w = Math.max(1, Math.min(2, Math.round(Math.max(this.vx1 - this.vx0, this.vy1 - this.vy0) / 2 / CHUNK + 0.25)));

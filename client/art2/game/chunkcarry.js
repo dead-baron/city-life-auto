@@ -74,7 +74,10 @@ export const prevKey = (ck, art, prev) => (prev && ck && ck.startsWith(`${art}|`
 //    waits for WAIT.head - and WAIT.more besides when more than half is here by then; WAIT.stall with no byte at all
 //    is the connection gone. why.slow says it ran out of time with bytes still coming;
 //  - the first two failures in a row pause nothing (cdnFailed: false - the worker asks that one again); the third
-//    pauses as every failure did, the sixth for two minutes, three such runs switch the server's art off.
+//    pauses as every failure did, the sixth for two minutes, three such runs switch the server's art off;
+//  - out of time is never a failure there (01-01, the afternoon: he was on mobile data - a slow connection is not a
+//    dead one, and a pause on a phone is no ground at all): that piece is not asked for again for a while (the
+//    worker's miss mark: the screen's is baked on the phone, or waits while it is carried fast), and nothing pauses.
 // A computer: as ever (a pause at each, the fourth for two minutes) - it bakes through one.
 export const WAIT = { head: 9000, more: 6000, ahead: 25000, stall: 6000 };
 export async function readBody(res, ctl, t0, ahead, why, { now = () => performance.now(), later = setTimeout, never = clearTimeout } = {}) {
@@ -100,6 +103,7 @@ export async function readBody(res, ctl, t0, ahead, why, { now = () => performan
 // a download that failed, or ran out of time (slow): counted, and the server's art paused or not (true: paused)
 export function cdnFailed(CDN, phone, slow, now) {
   if (slow) CDN.slowN = (CDN.slowN || 0) + 1; else CDN.failN = (CDN.failN || 0) + 1;
+  if (slow && phone) return false;
   const run = ++CDN.fails;
   if (phone && run < 3) return false;
   CDN.pauseUntil = now + 20000; CDN.pauses = (CDN.pauses || 0) + 1;

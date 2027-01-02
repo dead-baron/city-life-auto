@@ -63,7 +63,7 @@ const fresh = () => ({ gaps: [], starved: 0, snapMax: 0, snapLate: 0, rttN: 0, r
 // the bake workers' own counts of the server's art, summed (each asked directly: the pool has no such job; 400 ms at most)
 function artSays(S, env) {
   const P = S.art2 && S.art2.pool, ws = P && P.workers ? P.workers.filter((x) => x.alive && x.wk && x.wk.addEventListener) : [];
-  const out = { n: 0, ms: 0, failN: 0, slowN: 0, pauses: 0, misses: 0, same: 0, off: 0, paused: 0, err: '' };
+  const out = { n: 0, ms: 0, failN: 0, slowN: 0, pauses: 0, misses: 0, same: 0, got: 0, idbMs: 0, headMs: 0, bodyMs: 0, bytes: 0, off: 0, paused: 0, err: '' };
   if (!ws.length) return Promise.resolve(out);
   return new Promise((res) => {
     const id = `dg${Math.round(env.now())}`;
@@ -75,7 +75,7 @@ function artSays(S, env) {
         if (!m || m.id !== id) return;
         x.wk.removeEventListener('message', on);
         const c = m.result && m.result.cdn;
-        if (c) { for (const k of ['n', 'ms', 'failN', 'slowN', 'pauses', 'misses', 'same']) out[k] += c[k] || 0; if (c.off) out.off++; if (c.paused) out.paused++; if (c.err && !out.err) out.err = String(c.err).slice(0, 60); }
+        if (c) { for (const k of ['n', 'ms', 'failN', 'slowN', 'pauses', 'misses', 'same', 'got', 'idbMs', 'headMs', 'bodyMs', 'bytes']) out[k] += c[k] || 0; if (c.off) out.off++; if (c.paused) out.paused++; if (c.err && !out.err) out.err = String(c.err).slice(0, 60); }
         if (--left <= 0) end();
       };
       x.wk.addEventListener('message', on);
@@ -152,6 +152,9 @@ export function watch(ctx, send, env0 = null) {
         parts: top(Object.entries(w.parts).filter(([, v]) => v >= 4), 5).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ').slice(0, 120),
         late: L.of ? +(100 * L.frames / L.of).toFixed(1) : 0, here: nn.here || 0, cdn: nn.cdn || 0, cdnMs: art.n ? Math.round(art.ms / art.n) : 0,
         fails: art.failN, slows: art.slowN, pauses: art.pauses, paused: art.paused, cdnOff: art.off || (fa.off ? 1 : 0), misses: art.misses, same: art.same, err: art.err,
+        // (a download's time on average: the store, the wait for the server's answer, the body; a stream's speed; all that came)
+        idb: art.got ? Math.round(art.idbMs / art.got) : 0, head: art.got ? Math.round(art.headMs / art.got) : 0, body: art.got > art.same ? Math.round(art.bodyMs / (art.got - art.same)) : 0,
+        kbps: art.bodyMs > 0 ? Math.round(8 * art.bytes / art.bodyMs) : 0, dlMB: +(art.bytes / 1e6).toFixed(1), interp: S.interp ? +S.interp.d.toFixed(1) : 0,
         upMax: Math.round(t.upMax || 0), up: nn.chunkUp ? +((t.upSum || 0) / nn.chunkUp).toFixed(1) : 0, win: ws.n || 0, winMs: Math.round(ws.ms || 0),
         heap: typeof performance !== 'undefined' && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0,
       } });

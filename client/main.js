@@ -64,7 +64,7 @@ import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShado
 import { registerNewProps } from './render/newprops.js';
 import { LOW_MEM, TIGHT, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
-import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue, lightHalf } from './gfx.js';
+import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue, lightHalf, INTERP, interpStep } from './gfx.js';
 initGfx();
 import { registerCountryProps, COUNTRY_TALL, GROW as COUNTRY_GROW, drawWires, drawCountryEmissive, countryLightY } from './render/country.js';
 import { lightOf, GLOW_COLS } from '../shared/lights.js';   // lights to carry (#359): each light's beam, reach and colour
@@ -81,14 +81,13 @@ let v1ArtP = null; // the classic art, once something asked for it (ensureV1Art)
 const g = canvas.getContext('2d', { alpha: ART2_WANTED });
 
 const VIEW_H = 660;           // world px visible vertically in 16:9 landscape
-const INTERP_TICKS = 2.2;     // render others ~110 ms in the past
 
 const S = {
   ws: null, token: null, pid: null, welcomed: false, playing: false, dev: false, reconnectIn: 1000,
   map: null, ground: null, hud: null, fx: new FX(),
   // the classic renderer's highway deck (render/highway.js): made the first time something draws it, not for every city
   _hw: null, get highway() { return this._hw || (this._hw = this.map ? new Highway(this.map) : null); },
-  ents: new Map(), latestTick: 0, renderTick: 0, loopTime: 60, weather: 0,
+  ents: new Map(), latestTick: 0, renderTick: 0, interp: { d: INTERP.base, out: false }, loopTime: 60, weather: 0,   // (interp: others drawn ~110 ms in the past, more on a connection that needs it - gfx.js interpStep)
   ctrlKind: 0, ctrlId: 0, me: null, seq: 0, pending: [], pred: null, acc: 0, lastAim: 0,
   cam: { x: 4400, y: 2200, zoom: 1, shake: 0 }, smooth: { x: 0, y: 0 }, geysers: [], flashes: [], camAlert: new Map(), spikes: new Map(),
   rtt: 0, bigmap: false, rain: [], fps: 0,
@@ -633,7 +632,7 @@ function onBinary(buf) {
   const s = decodeSnapshot(dv);
   if (s.tick <= S.latestTick && S.latestTick - s.tick < 1000) return;
   S.latestTick = s.tick;
-  if (Math.abs(S.renderTick - (s.tick - INTERP_TICKS)) > 8) S.renderTick = s.tick - INTERP_TICKS;
+  if (Math.abs(S.renderTick - (s.tick - S.interp.d)) > 8) S.renderTick = s.tick - S.interp.d;
   // the clock turning past 06:00 (or set back past it): a new day, as the server counts them (world.js day)
   if (S.snapLoop !== undefined && s.loopTime < S.snapLoop - DAY_LOOP_S / 2) S.day = (S.day || 0) + 1;
   S.snapLoop = s.loopTime;
@@ -3393,9 +3392,11 @@ function frameBody(nowMs) {
     while (S.acc >= DT && steps < 4) { fixedStep(); S.acc -= DT; steps++; }
     if (steps >= 4) S.acc = 0;
     S.renderTick += dt * 20;
-    const target = S.latestTick - INTERP_TICKS;
+    const target = S.latestTick - S.interp.d;
     S.renderTick += (target - S.renderTick) * Math.min(1, dt * 2);
-    if (S.renderTick > S.latestTick) S.renderTick = S.latestTick;
+    const none = S.renderTick > S.latestTick;   // (no newer snapshot to show: it stands still - and the delay grows, unless this frame itself was the late one)
+    if (none) S.renderTick = S.latestTick;
+    interpStep(S.interp, none && dt < 0.05 && S.playing && !document.hidden, dt);
     S.loopTime += dt;
     S.loopClock = (S.loopClock || 0) + dt;
     // corrections decay over ~150 ms in a car (smoother), ~100 ms on foot (snappier)

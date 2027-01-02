@@ -203,3 +203,19 @@ export function stepDown() {
   applyPreset(next);
   return next;
 }
+
+// ---- how far behind the newest snapshot the page draws (01-01) ---------------------------------------------------
+// In ticks (main.js frame, onBinary). INTERP.base on a connection that keeps time - 110 ms. A frame with no newer
+// snapshot to show is everyone else standing still and then jumping - and the whole view of someone carried (a train,
+// the sky: nothing of that is predicted; the owner on the wings on mobile data, "choppy and laggy"): the delay is too
+// short for this connection. It grows by INTERP.step then, to INTERP.max at most, and eases back by INTERP.ease a
+// second while there is always one to show - so it settles where a snapshot is late about twice a minute.
+// st: { d: the delay, out: none to show last frame }; none: this frame had no newer snapshot (and the page's own
+// frame was not what was late: main.js).
+export const INTERP = { base: 2.2, step: 0.7, max: 5, ease: 0.02 };
+export function interpStep(st, none, dt) {
+  if (none) { if (!st.out) st.d = Math.min(INTERP.max, st.d + INTERP.step); st.out = true; }
+  else { st.out = false; if (st.d > INTERP.base) st.d = Math.max(INTERP.base, st.d - dt * INTERP.ease); }
+  return st.d;
+}
+
