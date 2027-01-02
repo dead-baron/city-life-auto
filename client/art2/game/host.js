@@ -895,7 +895,7 @@ export class World2 {
     if (this.low) this.low.want();
     // (high and fast: the low-detail ground, no bakes here - a phone on the wings too, 01-01)
     const sv = Math.hypot(v.x, v.y);
-    this.hi = !!this.LR && (P && P.air ? this.LR.highAir(P.s.alt || 0, sv, this.hi) : !P && S.ctrlKind === 4 && isPhone() && !!(S.ents.get(S.myPedId) || {}).sky && this.LR.highAir(1e3, sv, this.hi));
+    this.hi = !!this.LR && (P && P.air ? this.LR.highAir(P.s.alt || 0, sv, this.hi) : S.ctrlKind === 4 && isPhone() && !!(S.ents.get(S.myPedId) || {}).sky && this.LR.highAir(1e3, sv, this.hi));
     // the view the camera is easing toward (it zooms out with speed): the sweep uses the larger of the two
     const zt = Math.min(F.z, (S.cam && S.cam.tz) || F.z), grow = Math.max(0, (this.W / 2 / zt) - (this.W / 2 / F.z)), growY = Math.max(0, (this.H / 2 / zt) - (this.H / 2 / F.z));
     const soon = planBake(need, bake, { x0: this.vx0, y0: this.vy0, x1: this.vx1, y1: this.vy1, cx: this.camX, cy: this.camY, gx: grow, gy: growY }, v.x, v.y, E.margins || [36, 200, 300, 300][this.q], this.soonKeys || (this.soonKeys = []), this.grid);

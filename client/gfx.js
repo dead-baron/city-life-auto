@@ -219,3 +219,33 @@ export function interpStep(st, none, dt) {
   return st.d;
 }
 
+// ---- frames late at speed: the view pulls back less (01-01) -----------------------------------------------------
+// The sharpness has a floor - a pixel a CSS pixel: a phone on Medium stands on it from the start, with nothing for the
+// governor to give - and what the chip draws grows with how much of the world is in view: at speed the view pulls back
+// by half as much again (main.js zoMax), 2.25 times the ground. The owner's Pixel on the wings over the redwoods:
+// the chip 25 ms a frame, one frame in five to ten a refresh late, every look of the governor's "fine" (it asks for
+// a quarter of them late: p75), and with the ground's stand-ins on screen it does not look at all. So the share of
+// frames late is looked at too (lateShare: 1.4 times the usual frame, and more): LATE.on of them - or the governor's
+// own line crossed, every frame slow alike - for LATE.looks looks running, the page's own work under half a frame and
+// the sharpness at its floor: the pull-back's cap comes down (main.js: as it does while the art is late), to give the
+// chip less ground. LATE.off or fewer late, and under that line, for three times as many looks: it is let back up.
+export const LATE = { x: 1.4, on: 0.1, off: 0.05, looks: 2 };
+// the share of these frame times (ms) that were late
+export function lateShare(times) {
+  const n = times.length;
+  if (n < 8) return 0;
+  const s = times.slice().sort((a, b) => a - b), lim = s[n >> 1] * LATE.x;
+  let c = 0;
+  for (const t of times) if (t > lim) c++;
+  return c / n;
+}
+// L: { hot, cool, on } (kept between looks); m: { late (the share), p75, work, floor (the sharpness has nothing left) }
+export function lateStep(L, m) {
+  const hot = (m.late >= LATE.on || m.p75 > GOV_SLOW_MS) && m.floor && m.work < m.p75 * GOV_PAGE;
+  L.hot = hot ? (L.hot || 0) + 1 : 0;
+  L.cool = m.late <= LATE.off && m.p75 <= GOV_SLOW_MS ? (L.cool || 0) + 1 : 0;
+  if (!L.on && L.hot >= LATE.looks) L.on = true;
+  else if (L.on && L.cool >= LATE.looks * 3) L.on = false;
+  return !!L.on;
+}
+

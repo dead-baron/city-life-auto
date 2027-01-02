@@ -155,6 +155,8 @@ export function watch(ctx, send, env0 = null) {
         // (a download's time on average: the store, the wait for the server's answer, the body; a stream's speed; all that came)
         idb: art.got ? Math.round(art.idbMs / art.got) : 0, head: art.got ? Math.round(art.headMs / art.got) : 0, body: art.got > art.same ? Math.round(art.bodyMs / (art.got - art.same)) : 0,
         kbps: art.bodyMs > 0 ? Math.round(8 * art.bytes / art.bodyMs) : 0, dlMB: +(art.bytes / 1e6).toFixed(1), interp: S.interp ? +S.interp.d.toFixed(1) : 0,
+        // (what the page steps of its own - ped, veh, fly - and how far the view may pull back at speed just now: main.js zoMax)
+        pr: S.pred ? String(S.pred.kind || '') : '', zo: +(S.zoMax ?? 0.5).toFixed(2),
         upMax: Math.round(t.upMax || 0), up: nn.chunkUp ? +((t.upSum || 0) / nn.chunkUp).toFixed(1) : 0, win: ws.n || 0, winMs: Math.round(ws.ms || 0),
         heap: typeof performance !== 'undefined' && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0,
       } });

@@ -64,7 +64,7 @@ import { drawBuildingShadows, drawPropShadows, drawContactShade, drawSpriteShado
 import { registerNewProps } from './render/newprops.js';
 import { LOW_MEM, TIGHT, canvasStats, setDeviceKind } from './platform.js';
 import { Flora, FLORA_PROPS, wind } from './render/flora/index.js';
-import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, frameDue, lightHalf, INTERP, interpStep } from './gfx.js';
+import { gfx, initGfx, applyPreset, setOption, stepDown, gfxChosen, getDevice, PRESET_NAMES, OPTIONS, worldArtWanted, renderDpr, fpsCap, governStep, govFloor, frameDue, lightHalf, INTERP, interpStep, lateShare, lateStep } from './gfx.js';
 initGfx();
 import { registerCountryProps, COUNTRY_TALL, GROW as COUNTRY_GROW, drawWires, drawCountryEmissive, countryLightY } from './render/country.js';
 import { lightOf, GLOW_COLS } from '../shared/lights.js';   // lights to carry (#359): each light's beam, reach and colour
@@ -666,11 +666,14 @@ function pedModsFrom(flags, speedMul) {
 function reconcile(s) {
   S.pending = S.pending.filter((p) => p.seq > s.ack);
   if (S.fish) S.fish.reconcile(s); else if (s.self && s.self.k && s.self.k[0] >= 1 && !(s.selfFlags & 64)) loadFish();   // (your line: predicted - client/fishing.js)
-  const kind = s.ctrlKind === CTRL.PED ? 'ped' : s.ctrlKind === CTRL.DRIVER ? 'veh' : null;
+  // (on the wings - carried, flag 1: the server steps him an input a step, and so does the page once shared/wings.js is in)
+  const wings = s.ctrlKind === CTRL.RIDER && !!(s.selfFlags & 1);
+  if (wings && !S.wings) loadWings();
+  const kind = s.ctrlKind === CTRL.PED ? 'ped' : s.ctrlKind === CTRL.DRIVER ? 'veh' : wings && S.wings ? 'fly' : null;
   if (!kind) { S.pred = null; S.ctrlKind = s.ctrlKind; S.ctrlId = s.ctrlId; if ((s.ctrlKind === CTRL.NONE || s.ctrlKind === CTRL.RIDER) && s.ctrlId) S.myPedId = s.ctrlId; return; }
   const switched = !S.pred || S.pred.kind !== kind || S.ctrlId !== s.ctrlId;
   S.ctrlKind = s.ctrlKind; S.ctrlId = s.ctrlId;
-  if (kind === 'ped') S.myPedId = s.ctrlId;
+  if (kind !== 'veh') S.myPedId = s.ctrlId;
   // Where the character is drawn right now (interpolated between the last two steps). The new
   // prediction must keep drawing from the same spot, or every snapshot makes it hop.
   const alpha = Math.min(1, S.acc / DT);
@@ -681,6 +684,9 @@ function reconcile(s) {
     st = { x: s.self.x, y: s.self.y, a: s.self.a, vx: s.self.vx, vy: s.self.vy, stamina: s.self.stamina, rollT: s.self.rollT, rdx: s.self.rdx, rdy: s.self.rdy, hop: s.selfFlags & 64 ? 0 : s.self.av, prevBits: s.prevBits, under: !!(S.ents.get(s.ctrlId) || {}).swim, lz: s.self.lz, ug: S.ugLayer || 0 };
     if ((s.selfFlags & 64) && S.skate) S.skate.boardIn(st, s.self);   // (on a skateboard: its kick, grind, manual and air - shared/board.js boardOut)
     S.pred = { kind, s: st, mods: pedModsFrom(s.selfFlags, s.self.speedMul), prev: null };
+  } else if (kind === 'fly') {   // (net.js: how long the stick has been held, the take-off's crouch left, coming down)
+    st = S.wings.wingState(s.self, s.prevBits);
+    S.pred = { kind, s: st, prev: null };
   } else {
     const e = S.ents.get(s.ctrlId);
     const def = e && e.d ? VEHICLE_BY_INDEX[e.d.m] : null;
@@ -724,6 +730,7 @@ function stepPred(inp) {
   const P = S.pred;
   if (!P) return;
   if (P.kind === 'ped') { pedStep(P.s, inp, DT, S.map, P.mods); pushOutOfTrains(P.s); }
+  else if (P.kind === 'fly') { const fr = S.map.frame; S.wings.wingStep(P.s, inp, DT, fr ? fr.w * TILE : Infinity, fr ? fr.h * TILE : Infinity); }   // (on the wings, as the server steps it: shared/wings.js)
   else if (P.air) S.airMod.predict(P.s, inp, DT, S.map, P.def, !P.s.dead);   // (flying: shared/flight.js)
   else {
     const lb = rampFoot(S.map, P.s);   // (shared/onramp.js: as the server steps it)
@@ -2968,7 +2975,7 @@ $('radar').addEventListener('touchstart', (e) => { e.preventDefault(); if (S.pla
 let W = 0, H = 0, DPR = 1;
 // (the frame record and the sharpness governor: see "smooth first" below - declared here, onResize reads GOV)
 const FR = { t: new Float32Array(240), at: new Float64Array(240), w: new Float32Array(240), n: 0, cur: -1 };   // (each frame drawn: the time since the one before, when, and the page's own work in it - ms)
-const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, need: 6, tried: null, rest: 0, steps: 0, fails: 0, light: 0, lightNo: false, upAt: 0 };
+const GOV = { scale: 1, base: 1, next: 0, slow: 0, fast: 0, need: 6, tried: null, rest: 0, steps: 0, fails: 0, light: 0, lightNo: false, upAt: 0, L: { hot: 0, cool: 0, on: false } };   // (L: frames late with nothing left to give - gfx.js lateStep)
 // a desktop's screens scale with the window (style.css --zk: zoom on the panels): 1.25 at 768 px tall, 1.6 at 1080
 function uiScale(w, h) { return Math.round(Math.min(1.6, Math.max(1, Math.min(h / 615, w / 1090))) * 20) / 20; }
 function onResize() {
@@ -3049,15 +3056,18 @@ function framesSince(p, sinceMs) {
   const N = Math.min(FR.n, 240), a = [], w = [];
   for (let i = 0; i < N; i++) { const j = (FR.n - 1 - i) % 240; if (FR.at[j] < sinceMs) break; a.push(FR.t[j]); w.push(FR.w[j]); }
   const n = a.length, at = (v) => (n ? v.sort((x, y) => x - y)[Math.min(n - 1, Math.floor(n * p))] : 0);
-  return { n, p75: at(a), work: at(w) };
+  const late = lateShare(a);   // (before the sorts below)
+  return { n, p75: at(a), work: at(w), late };
 }
 function govern(nowMs) {
   if (nowMs < GOV.next) return;
   GOV.next = nowMs + 2000;
-  if (!S.playing || !S.art2 || !S.art2.ready || document.hidden || settings.smooth === false || LOAD.at.screen === undefined || nowMs - LOAD.at.screen < 6000) { GOV.slow = GOV.fast = 0; return; }
+  if (!S.playing || !S.art2 || !S.art2.ready || document.hidden || settings.smooth === false || LOAD.at.screen === undefined || nowMs - LOAD.at.screen < 6000) { GOV.slow = GOV.fast = 0; GOV.L.hot = 0; return; }
   const L = S.art2.E && S.art2.E.light;
   if (GOV.light && !(L && L.halfX)) GOV.light = S.govLight = 0;   // (a new renderer: full lights)
   const now2 = framesSince(0.75, nowMs - 2000), tr = GOV.tried;
+  // (frames late, the sharpness at its floor: the view pulls back less at speed - prepFrame, zoMax)
+  lateStep(GOV.L, { late: now2.late, p75: now2.p75, work: now2.work, floor: !tr && GOV.scale <= govFloor(GOV.base) + 1e-3 && nowMs - (S.swapAt || -1e9) > 4000 });
   const r = governStep(GOV, { now: nowMs, p75: now2.p75, work: now2.work, canLight: !!L && !(L.T && L.T.half) && !L.halfX,
     loading: !!(S.art2.late && S.art2.late.miss) || nowMs - (S.swapAt || -1e9) < 4000, after: tr ? framesSince(0.75, tr.at + 400) : null });
   if (r.light !== undefined) govLight(r.light);
@@ -3255,6 +3265,11 @@ function selfPos() {
 
 // ---- flying (shared/flight.js): the aircraft's module loads the first time one is near or you take its controls ----
 function airDefOf(e) { const d = e && e.kind === K.VEH && e.d ? VEHICLE_BY_INDEX[e.d.m] : null; return d && d.kind === 'air' ? d : null; }
+// the wings' step across the ground (shared/wings.js): loaded the first time the server says you are on them
+function loadWings() {
+  if (S.wings || S.wingsP) return;
+  S.wingsP = import('../shared/wings.js').then((m) => { S.wings = m; }).catch((e) => console.warn('[wings]', e)).finally(() => { S.wingsP = null; });
+}
 function loadAir() {
   if (S.airMod || S.airP) return;
   S.airP = import('./render/aircraft.js').then((m) => { S.airMod = m; }).catch((e) => console.warn('[aircraft]', e)).finally(() => { S.airP = null; });
@@ -3589,7 +3604,7 @@ function prepFrame(dt) {
   }
   // camera
   let speed = 0;
-  if (S.pred && S.pred.kind === 'veh') speed = Math.hypot(S.pred.s.vx, S.pred.s.vy);
+  if (S.pred && S.pred.kind !== 'ped') speed = Math.hypot(S.pred.s.vx, S.pred.s.vy);   // (driving, or on the wings: your own speed as the page steps it)
   else if (S.ctrlKind === CTRL.PASSENGER || S.ctrlKind === CTRL.RIDER) { const e = S.ents.get(S.ctrlId); if (e && e.buf.length > 1) { const b = e.buf; speed = Math.hypot(b[b.length - 1].x - b[b.length - 2].x, b[b.length - 1].y - b[b.length - 2].y) * 20; } }
   // riding a train: its speed from how fast you're carried along (smoothed) - the camera pulls back at full speed and
   // comes back in as it slows into a station (the owner, 10-16: "Zoom out at full speed on a train, back in at stations")
@@ -3603,7 +3618,7 @@ function prepFrame(dt) {
   const pull = downFor ? 1 + (DOWN_PULL - 1) * Math.min(1, downFor / 9) * (0.5 - 0.5 * Math.cos(Math.min(1, downFor / 9) * Math.PI)) : 1;
   // the pull-back at speed (up to 1.5x): while the art can't keep up with it (a chunk on screen still a stand-in at
   // speed: a phone's bakes), it eases off - down to 1.25x - and comes back slowly once the art keeps up again
-  if (S.art2 && S.art2.lateNow && speed > 300 && S.art2.lateNow()) S.zoMax = Math.max(0.25, (S.zoMax ?? 0.5) - 0.12 * dt);
+  if (S.art2 && speed > 300 && (GOV.L.on || (S.art2.lateNow && S.art2.lateNow()))) S.zoMax = Math.max(GOV.L.on ? 0.1 : 0.25, (S.zoMax ?? 0.5) - 0.12 * dt);   // (GOV.L.on: the chip behind with nothing else to give - gfx.js lateStep)
   else if ((S.zoMax ?? 0.5) < 0.5) S.zoMax = Math.min(0.5, S.zoMax + 0.015 * dt);
   const myAir = S.airMod && (S.ctrlKind === CTRL.DRIVER || S.ctrlKind === CTRL.PASSENGER) ? S.ents.get(S.ctrlId) : null;
   // flying: the higher, the more you see - instead of the pull-back at speed, not on top of it (both made 3.4x), and no
@@ -3946,7 +3961,7 @@ function drawWorldV1(F) {
   if (S.pred && S.pred.kind === 'veh') { const me = S.ents.get(S.ctrlId); const d = me && me.d ? VEHICLE_BY_INDEX[me.d.m] : null; if (d && d.kind === 'boat' && underBridge(me.rx, me.ry, d.L / 2)) outlineVehicle(me, d); }
   else if (S.pred) { const me = S.ents.get(S.ctrlId); if (me && me.swim && S.map.tileAtPx(me.rx, me.ry) === T.BRIDGE) { g.save(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.arc(me.rx, me.ry, 13, 0, 6.28); g.stroke(); g.restore(); } }
   // ...and so do you, walking or driving under the elevated highway
-  if (S.pred) {
+  if (S.pred && S.pred.kind !== 'fly') {
     const me = S.ents.get(S.ctrlId);
     if (me && (me.rz || 0) < 0.3 && underDeck(S.map, me.rx, me.ry)) {
       const d = S.pred.kind === 'veh' && me.d ? VEHICLE_BY_INDEX[me.d.m] : null;
