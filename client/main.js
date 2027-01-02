@@ -700,7 +700,11 @@ function reconcile(s) {
   }
   // replay unacknowledged inputs; keep the state before the last one as `prev` so the render
   // interpolation continues exactly as fixedStep would have left it
-  for (let i = 0; i < S.pending.length; i++) { if (i === S.pending.length - 1) S.pred.prev = { ...S.pred.s }; stepPred(S.pending[i]); }
+  // (a guess is not taken twice: the server took s.owed steps on his last input while his own were late, and as many of
+  // those still on their way give their buttons and take no step - there and here. Never the last of them: only a
+  // backlog pays - server/systems/players.js inputsOf)
+  const paid = Math.min(s.owed | 0, S.pending.length - 1);
+  for (let i = 0; i < S.pending.length; i++) { if (i === S.pending.length - 1) S.pred.prev = { ...S.pred.s }; stepPred(S.pending[i], i < paid); }
   if (!S.pending.length) S.pred.prev = { ...S.pred.s };
   if (old && !switched) {
     const now = drawn(S.pred);
@@ -726,11 +730,11 @@ function pushOutOfTrains(s) {
     if (h) { s.x += h.nx * h.depth; s.y += h.ny * h.depth; }
   }
 }
-function stepPred(inp) {
+function stepPred(inp, paid) {
   const P = S.pred;
-  if (!P) return;
+  if (!P || (paid && P.kind !== 'fly')) return;   // (paid: a late input whose step the server took on a guess - reconcile; the wings' buttons are still read)
   if (P.kind === 'ped') { pedStep(P.s, inp, DT, S.map, P.mods); pushOutOfTrains(P.s); }
-  else if (P.kind === 'fly') { const fr = S.map.frame; S.wings.wingStep(P.s, inp, DT, fr ? fr.w * TILE : Infinity, fr ? fr.h * TILE : Infinity); }   // (on the wings, as the server steps it: shared/wings.js)
+  else if (P.kind === 'fly') { const fr = S.map.frame; S.wings.wingStep(P.s, inp, DT, fr ? fr.w * TILE : Infinity, fr ? fr.h * TILE : Infinity, !!paid); }   // (on the wings, as the server steps it: shared/wings.js)
   else if (P.air) S.airMod.predict(P.s, inp, DT, S.map, P.def, !P.s.dead);   // (flying: shared/flight.js)
   else {
     const lb = rampFoot(S.map, P.s);   // (shared/onramp.js: as the server steps it)

@@ -33,9 +33,11 @@ export function decodeInput(dv) {
 }
 
 // ---- Server -> client snapshot ---------------------------------------------
-// (the self record: 12 floats, then a rider's board state - 7 more: shared/physics.js boardOut)
+// (the self record: 12 floats, then a rider's board state - 7 more: shared/physics.js boardOut; then the flags, the
+// buttons held at his last step, and owed - the steps the server has taken on a guess while his inputs were late, which
+// as many of the inputs still on their way will not take again: server/systems/players.js inputsOf, client/main.js reconcile)
 export const SELF_K = 7;
-export const SNAP_HEADER = 1 + 4 + 4 + 4 + 1 + 1 + 4 + (12 + SELF_K) * 4 + 1 + 2 + 2;
+export const SNAP_HEADER = 1 + 4 + 4 + 4 + 1 + 1 + 4 + (12 + SELF_K) * 4 + 1 + 2 + 1 + 2;
 // entity: id, kind, flags, x, y, angle, hp, parent, extra, level height (a byte: LZ_SCALE a level - 0 the ground, 1 the
 // highway deck, 1.45 the El's platforms - World v3's main line over Midtown)
 export const SNAP_ENTITY = 4 + 1 + 2 + 4 + 4 + 2 + 1 + 4 + 1 + 1;
@@ -48,7 +50,7 @@ export class SnapshotWriter {
     this.max = maxEntities;
     this.count = 0;
   }
-  begin(tick, ackSeq, loopTime, weather, ctrlKind, ctrlId, self, selfFlags, prevBits) {
+  begin(tick, ackSeq, loopTime, weather, ctrlKind, ctrlId, self, selfFlags, prevBits, owed = 0) {
     const dv = this.dv;
     dv.setUint8(0, MSG_SNAPSHOT);
     dv.setUint32(1, tick >>> 0, true);
@@ -74,6 +76,7 @@ export class SnapshotWriter {
     for (let i = 0; i < SELF_K; i++) { dv.setFloat32(o, (f.k && f.k[i]) || 0, true); o += 4; }
     dv.setUint8(o, selfFlags); o += 1;
     dv.setUint16(o, prevBits & 0xffff, true); o += 2;
+    dv.setUint8(o, owed > 255 ? 255 : owed > 0 ? owed : 0); o += 1;
     this.countOffset = o;
     this.count = 0;
   }
@@ -123,6 +126,7 @@ export function decodeSnapshot(dv) {
   snap.self = self;
   snap.selfFlags = dv.getUint8(o); o += 1;
   snap.prevBits = dv.getUint16(o, true); o += 2;
+  snap.owed = dv.getUint8(o); o += 1;
   const count = dv.getUint16(o, true); o += 2;
   const ents = new Array(count);
   for (let i = 0; i < count; i++) {

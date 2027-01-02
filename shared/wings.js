@@ -43,21 +43,20 @@ export function wingMove(s, mx, my, fast, dt, fw, fh) {
 
 // ---- the page's own step of it (client/main.js reconcile, stepPred) -----------------------------------------------
 // What the page steps from: the server's word of him in a snapshot (server/net.js: self, with the seconds the stick has
-// been held in rdx, what is left of the take-off's crouch in rdy, coming down in stamina, and in rollT the steps the
-// server has taken on a guess while his inputs were late - skip: that many of the inputs still on their way take no
-// step of their own, there or here: baronfly.js move) and the buttons held at it.
+// been held in rdx, what is left of the take-off's crouch in rdy, coming down in stamina) and the buttons held at it.
 export function wingState(self, prevBits) {
-  return { x: self.x, y: self.y, a: self.a, vx: self.vx, vy: self.vy, run: self.rdx || 0, wind: self.rdy || 0, land: self.stamina > 0.5 ? 1 : 0, skip: Math.max(0, Math.round(self.rollT || 0)), prevBits: prevBits | 0, lz: 0 };
+  return { x: self.x, y: self.y, a: self.a, vx: self.vx, vy: self.vy, run: self.rdx || 0, wind: self.rdy || 0, land: self.stamina > 0.5 ? 1 : 0, prevBits: prevBits | 0, lz: 0 };
 }
 // One input's step, as the server applies one (baronfly.js input, move): the roll or action button brings him down, the
 // roll button on the way down takes him up again - taken at its word here (where there is no room to land, the
-// server's next snapshot says so) - then the step across the ground. inp: { bits, mx, my }.
+// server's next snapshot says so) - then the step across the ground. inp: { bits, mx, my }. paid: a late input whose
+// step the server took on a guess (players.js inputsOf): its buttons, not its step.
 const STK = [0, 0];
-export function wingStep(q, inp, dt, fw, fh) {
+export function wingStep(q, inp, dt, fw, fh, paid = false) {
   const pressed = inp.bits & ~q.prevBits;
   q.prevBits = inp.bits;
   if ((pressed & IN.DIVE) && q.land) q.land = 0; else if (pressed & (IN.DIVE | IN.ACTION)) q.land = 1;
-  if (q.skip > 0) { q.skip--; return false; }
+  if (paid) return false;
   wingStick(inp.mx, inp.my, STK);
   return wingMove(q, STK[0], STK[1], !!(inp.bits & IN.SPRINT), dt, fw, fh);
 }
